@@ -95,7 +95,8 @@ internal object CampaignMeterConverter {
     ): CampaignMeterSnapshot {
         val statToValue = mutableMapOf<String, Double>()
         val other = mutableMapOf<String, String>()
-        measurements.forEach { measurement ->
+        // A percentile without any value recorded since the previous snapshot is NaN: there is nothing to publish.
+        measurements.filter { isFinite(it.value) }.forEach { measurement ->
             val key = measurement.statistic.value
             when (measurement) {
                 is DistributionMeasurementMetric ->
@@ -122,7 +123,8 @@ internal object CampaignMeterConverter {
     ): CampaignMeterSnapshot {
         val statToValue = mutableMapOf<String, Double>()
         val other = mutableMapOf<String, String>()
-        measurements.forEach { measurement ->
+        // A percentile without any value recorded since the previous snapshot is NaN: there is nothing to publish.
+        measurements.filter { isFinite(it.value) }.forEach { measurement ->
             val key = measurement.statistic.value
             when (measurement) {
                 is DistributionMeasurementMetric ->
@@ -156,7 +158,8 @@ internal object CampaignMeterConverter {
     ): CampaignMeterSnapshot {
         val statToValue = mutableMapOf<String, Double>()
         val other = mutableMapOf<String, String>()
-        measurements.forEach { measurement ->
+        // A percentile without any value recorded since the previous snapshot is NaN: there is nothing to publish.
+        measurements.filter { isFinite(it.value) }.forEach { measurement ->
             val key = measurement.statistic.value
             when (measurement) {
                 is DistributionMeasurementMetric ->
