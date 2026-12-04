@@ -420,4 +420,68 @@ internal class CampaignAutoStarterTest {
             }
         }
 
+    @Test
+    @Timeout(10)
+    internal fun `given a running campaign when the process is interrupted then the campaign is hard-aborted`() =
+        testCoroutineDispatcher.run {
+            // given
+            val runningCampaign = relaxedMockk<RunningCampaign> { every { key } returns "my-campaign-key" }
+            coEvery { campaignExecutor.start(any(), any(), any()) } returns runningCampaign
+            val campaignAutoStarter = CampaignAutoStarter(
+                factoryService,
+                campaignExecutorProvider,
+                campaignReportStateKeeper,
+                autostartConfiguration,
+                headChannel
+            )
+            val scenario = relaxedMockk<ScenarioSummary> {
+                every { name } returns "scenario-1"
+                every { minionsCount } returns 10
+            }
+            coEvery { factoryService.getActiveScenarios(any(), setOf("scenario-1")) } returns listOf(scenario)
+            campaignAutoStarter.notify(relaxedMockk<HandshakeRequest> {
+                every { scenarios } returns listOf(relaxedMockk { every { name } returns "scenario-1" })
+            })
+            campaignAutoStarter.notify(Heartbeat("node-1", "my-tenant", Instant.now()))
+
+            // when
+            campaignAutoStarter.interrupt()
+
+            // then
+            coVerifyOnce {
+                campaignExecutor.abort(Defaults.TENANT, Defaults.USERNAME, "my-campaign-key", true)
+            }
+            // The process is released only when the aborted campaign is complete.
+            assertThat(campaignAutoStarter.campaignLatch().isLocked).isTrue()
+        }
+
+    @Test
+    @Timeout(10)
+    internal fun `given no running campaign when the process is interrupted then the process is released and no campaign starts`() =
+        testCoroutineDispatcher.run {
+            // given
+            val campaignAutoStarter = CampaignAutoStarter(
+                factoryService,
+                campaignExecutorProvider,
+                campaignReportStateKeeper,
+                autostartConfiguration,
+                headChannel
+            )
+            campaignAutoStarter.notify(relaxedMockk<HandshakeRequest> {
+                every { scenarios } returns listOf(relaxedMockk { every { name } returns "scenario-1" })
+            })
+
+            // when
+            campaignAutoStarter.interrupt()
+            campaignAutoStarter.notify(Heartbeat("node-1", "my-tenant", Instant.now()))
+
+            // then
+            assertThat(campaignAutoStarter.campaignLatch().isLocked).isFalse()
+            assertThat(campaignAutoStarter.await()).isEmpty()
+            coVerifyNever {
+                campaignExecutor.start(any(), any(), any())
+                campaignExecutor.abort(any(), any(), any(), any())
+            }
+        }
+
 }

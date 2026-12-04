@@ -54,6 +54,7 @@ import io.qalipsis.core.heartbeat.Heartbeat
 import io.qalipsis.core.lifetime.HeadStartupComponent
 import io.qalipsis.core.lifetime.ProcessBlocker
 import io.qalipsis.core.lifetime.ProcessExitCodeSupplier
+import io.qalipsis.core.lifetime.ProcessInterruptionHandler
 import jakarta.annotation.PreDestroy
 import jakarta.inject.Provider
 import jakarta.inject.Singleton
@@ -83,7 +84,7 @@ class CampaignAutoStarter(
     private val autostartCampaignConfiguration: AutostartCampaignConfiguration,
     private val headChannel: HeadChannel
 ) : ProcessBlocker, ProcessExitCodeSupplier, HeadStartupComponent, HeartbeatListener, HandshakeRequestListener,
-    CampaignReportPublisher {
+    CampaignReportPublisher, ProcessInterruptionHandler {
 
     @KTestable
     private val campaignLatch = Latch(true, "campaign-auto-starter")
@@ -112,6 +113,11 @@ class CampaignAutoStarter(
 
     private var runningCampaign = AtomicBoolean(false)
 
+    /**
+     * Set when the process was interrupted, to prevent a campaign from being started afterwards.
+     */
+    private val interrupted = AtomicBoolean(false)
+
     @KTestable
     private lateinit var campaign: RunningCampaign
 
@@ -133,6 +139,7 @@ class CampaignAutoStarter(
             if (heartbeat.state == Heartbeat.State.IDLE && healthyFactories.add(heartbeat.nodeId)) {
                 log.debug { "Healthy factories: $healthyFactories" }
                 if (healthyFactories.size >= autostartCampaignConfiguration.requiredFactories
+                    && !interrupted.get()
                     && runningCampaign.compareAndSet(false, true)
                 ) {
                     log.debug { "Registered scenarios: $registeredScenarios" }
@@ -140,8 +147,10 @@ class CampaignAutoStarter(
                         val delay = autostartCampaignConfiguration.triggerOffset.toMillis()
                         log.info { "Starting the campaign ${autostartCampaignConfiguration.name} for the scenario(s) ${registeredScenarios.joinToString()} in $delay ms" }
                         delay(delay)
-                        campaignLatch.lock()
-                        startCampaign()
+                        if (!interrupted.get()) {
+                            campaignLatch.lock()
+                            startCampaign()
+                        }
                     } else {
                         exitCode = EXIT_CODE_NO_SCENARIO
                         log.error { "No executable scenario was found" }
@@ -232,6 +241,25 @@ class CampaignAutoStarter(
         }
         runningCampaign.set(false)
         campaignLatch.release()
+    }
+
+    /**
+     * Hard-aborts the running campaign when the process is interrupted, so that its closing states, the report
+     * publications and the release of the factories are executed before the process exits.
+     * When no campaign is running, the process blocker is released right away.
+     */
+    override suspend fun interrupt() {
+        interrupted.set(true)
+        // Waits for a campaign start in progress, if any, in order to abort it.
+        notificationMutex.withLock {
+            if (runningCampaign.get() && ::campaign.isInitialized) {
+                log.warn { "The process was interrupted, aborting the campaign ${campaign.key}" }
+                campaignExecutor.get().abort(Defaults.TENANT, Defaults.USERNAME, campaign.key, hard = true)
+            } else {
+                log.info { "The process was interrupted, no campaign is running" }
+                campaignLatch.release()
+            }
+        }
     }
 
     override suspend fun await(): Optional<Int> {

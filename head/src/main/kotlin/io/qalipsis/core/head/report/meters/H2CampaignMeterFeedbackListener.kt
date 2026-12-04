@@ -29,6 +29,15 @@ import jakarta.inject.Singleton
 import org.h2.jdbcx.JdbcDataSource
 import javax.sql.DataSource
 
+/**
+ * URL of the in-memory H2 database storing the campaign meters.
+ *
+ * The database is not closed by the H2 shutdown hook (DB_CLOSE_ON_EXIT=FALSE), otherwise its content would be
+ * dropped as soon as the process is interrupted, before the reports of the aborted campaign are published.
+ */
+internal const val H2_CAMPAIGN_METERS_JDBC_URL =
+    "jdbc:h2:mem:qalipsis_campaign_meters;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE;MODE=PostgreSQL"
+
 @Singleton
 @Requirements(
     Requires(env = [TRANSIENT]),
@@ -39,7 +48,7 @@ internal class H2CampaignMeterFeedbackListener(
 ) : AbstractCampaignMeterFeedbackListener(campaignOwnershipChecker) {
 
     override val dataSource: DataSource = JdbcDataSource().also {
-        it.setURL("jdbc:h2:mem:qalipsis_campaign_meters;DB_CLOSE_DELAY=-1;MODE=PostgreSQL")
+        it.setURL(H2_CAMPAIGN_METERS_JDBC_URL)
         it.connection.use { conn ->
             conn.createStatement().use { stmt -> stmt.execute(CREATE_TABLE_SQL) }
         }

@@ -43,7 +43,7 @@ internal class H2CampaignTimeSeriesDataProvider(
 ) : AbstractCampaignTimeSeriesDataProvider(objectMapper) {
 
     private val dataSource: DataSource = JdbcDataSource().also {
-        it.setURL("jdbc:h2:mem:qalipsis_campaign_meters;DB_CLOSE_DELAY=-1;MODE=PostgreSQL")
+        it.setURL(H2_CAMPAIGN_METERS_JDBC_URL)
     }
 
     override suspend fun retrieveCampaignMeters(
