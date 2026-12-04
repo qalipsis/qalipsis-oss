@@ -49,6 +49,8 @@ import io.qalipsis.api.query.QueryAggregationOperator
 import io.qalipsis.api.query.QueryClause
 import io.qalipsis.api.query.QueryClauseOperator
 import io.qalipsis.api.query.QueryDescription
+import io.qalipsis.api.report.DataField
+import io.qalipsis.api.report.DataFieldType
 import io.qalipsis.core.head.jdbc.entity.DataSeriesEntity
 import io.qalipsis.core.head.jdbc.entity.DataSeriesFilterEntity
 import io.qalipsis.core.head.jdbc.repository.DataSeriesRepository
@@ -114,6 +116,7 @@ internal class DataSeriesServiceImplTest {
             coEvery { userProvider.findIdByUsername("my-user") } returns 456L
             coEvery { idGenerator.short() } returns "the-reference"
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
 
             val dataSeries = DataSeriesCreationRequest(
                 displayName = "the-name",
@@ -214,6 +217,7 @@ internal class DataSeriesServiceImplTest {
             coEvery { userProvider.findIdByUsername("my-user") } returns 456L
             coEvery { idGenerator.short() } returns "the-reference"
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             val dataSeries = DataSeriesCreationRequest(
                 displayName = "the-name",
                 sharingMode = SharingMode.WRITE,
@@ -295,6 +299,86 @@ internal class DataSeriesServiceImplTest {
                         prop(DataSeriesEntity::query).isEqualTo("the-query")
                         prop(DataSeriesEntity::colorOpacity).isNull()
                     }
+                })
+            }
+        }
+
+    @Test
+    internal fun `given filters on fields and tags when creating a data series then fields are kept and tags are prefixed once`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { dataSeriesRepository.existsByTenantReferenceAndDisplayNameAndIdNot(any(), any(), any()) } returns false
+            coEvery { dataSeriesRepository.save(any()) } returnsArgument 0
+            coEvery { tenantProvider.findIdByReference("my-tenant") } returns 123L
+            coEvery { userProvider.findIdByUsername("my-user") } returns 456L
+            coEvery { idGenerator.short() } returns "the-reference"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
+            coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-query"
+            val dataSeries = DataSeriesCreationRequest(
+                displayName = "the-name",
+                dataType = DataType.EVENTS,
+                valueName = "my-event",
+                color = null,
+                filters = setOf(
+                    DataSeriesFilter("number", QueryClauseOperator.IS_GREATER_THAN, "12"),
+                    DataSeriesFilter("tag.step", QueryClauseOperator.IS, "the-step"),
+                    DataSeriesFilter("tags.zone", QueryClauseOperator.IS, "the-zone"),
+                    DataSeriesFilter("status", QueryClauseOperator.IS_NOT, "ok")
+                ),
+                fieldName = null,
+                aggregationOperation = null,
+                timeframeUnit = null,
+                displayFormat = null
+            )
+
+            // when
+            dataSeriesService.create(creator = "my-user", tenant = "my-tenant", dataSeries = dataSeries)
+
+            // then
+            coVerifyOrder {
+                dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event")
+                dataProvider.createQuery("my-tenant", DataType.EVENTS, withArg {
+                    assertThat(it.filters.toList()).containsExactly(
+                        QueryClause("number", QueryClauseOperator.IS_GREATER_THAN, "12"),
+                        QueryClause("tag.step", QueryClauseOperator.IS, "the-step"),
+                        QueryClause("tags.zone", QueryClauseOperator.IS, "the-zone"),
+                        QueryClause("tag.status", QueryClauseOperator.IS_NOT, "ok"),
+                        QueryClause("name", QueryClauseOperator.IS, "my-event")
+                    )
+                })
+            }
+        }
+
+    @Test
+    internal fun `given no filter when creating a data series then the fields are not listed`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { dataSeriesRepository.existsByTenantReferenceAndDisplayNameAndIdNot(any(), any(), any()) } returns false
+            coEvery { dataSeriesRepository.save(any()) } returnsArgument 0
+            coEvery { tenantProvider.findIdByReference("my-tenant") } returns 123L
+            coEvery { userProvider.findIdByUsername("my-user") } returns 456L
+            coEvery { idGenerator.short() } returns "the-reference"
+            coEvery { dataProvider.createQuery("my-tenant", DataType.METERS, any()) } returns "the-query"
+            val dataSeries = DataSeriesCreationRequest(
+                displayName = "the-name",
+                dataType = DataType.METERS,
+                valueName = "my-meter",
+                color = null,
+                filters = emptySet(),
+                fieldName = "count",
+                aggregationOperation = null,
+                timeframeUnit = null,
+                displayFormat = null
+            )
+
+            // when
+            dataSeriesService.create(creator = "my-user", tenant = "my-tenant", dataSeries = dataSeries)
+
+            // then
+            coVerifyNever { dataProvider.listFields(any(), any(), any()) }
+            coVerifyOnce {
+                dataProvider.createQuery("my-tenant", DataType.METERS, withArg {
+                    assertThat(it.filters.toList()).containsExactly(QueryClause("name", QueryClauseOperator.IS, "my-meter"))
                 })
             }
         }
@@ -511,6 +595,7 @@ internal class DataSeriesServiceImplTest {
                 )
             } returns false
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the new query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             coEvery { dataSeriesRepository.update(any()) } returnsArgument 0
             val entity = DataSeriesEntity(
                 id = 6432,
@@ -671,6 +756,7 @@ internal class DataSeriesServiceImplTest {
             } returns false
             coEvery { dataSeriesRepository.update(any()) } returnsArgument 0
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the new query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             val entity = DataSeriesEntity(
                 id = 6432,
                 version = Instant.now(),
@@ -1743,7 +1829,10 @@ internal class DataSeriesServiceImplTest {
                 valueName = "my-meter",
                 sharingMode = SharingMode.READONLY,
                 color = "#FF761C",
-                filters = setOf(DataSeriesFilterEntity("field-1", QueryClauseOperator.IS_IN, "A,B")),
+                filters = setOf(
+                    DataSeriesFilterEntity("field-1", QueryClauseOperator.IS_IN, "A,B"),
+                    DataSeriesFilterEntity("count", QueryClauseOperator.IS_GREATER_THAN, "10")
+                ),
                 fieldName = "the field",
                 aggregationOperation = QueryAggregationOperator.COUNT,
                 timeframeUnitMs = 2_000,
@@ -1781,6 +1870,8 @@ internal class DataSeriesServiceImplTest {
             coEvery { tenantProvider.findReferenceById(any()) } returns "my-tenant"
             coEvery { dataProvider.createQuery("my-tenant", DataType.METERS, any()) } returns "the-updated-query-1"
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-updated-query-2"
+            coEvery { dataProvider.listFields("my-tenant", DataType.METERS, "my-meter") } returns METER_FIELDS
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             excludeRecords { dataProvider.toString() }
 
             // when
@@ -1794,6 +1885,7 @@ internal class DataSeriesServiceImplTest {
                         QueryDescription(
                             filters = listOf(
                                 QueryClause("tag.field-1", QueryClauseOperator.IS_IN, "A,B"),
+                                QueryClause("count", QueryClauseOperator.IS_GREATER_THAN, "10"),
                                 QueryClause("name", QueryClauseOperator.IS, "my-meter")
                             ),
                             fieldName = "the field",
@@ -1894,4 +1986,10 @@ internal class DataSeriesServiceImplTest {
         }
     }
 
+    private companion object {
+
+        val EVENT_FIELDS = listOf(DataField("number", DataFieldType.NUMBER), DataField("duration_nano", DataFieldType.NUMBER))
+
+        val METER_FIELDS = listOf(DataField("count", DataFieldType.NUMBER), DataField("value", DataFieldType.NUMBER))
+    }
 }
