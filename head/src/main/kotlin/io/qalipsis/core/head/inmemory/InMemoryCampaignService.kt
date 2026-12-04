@@ -37,6 +37,7 @@ import io.qalipsis.core.head.model.Campaign
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.head.model.Scenario
 import io.qalipsis.core.head.model.converter.CampaignConfigurationConverter
+import io.qalipsis.core.head.orchestration.CampaignReportStateKeeper
 import jakarta.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -49,7 +50,8 @@ import java.time.Instant
 )
 class InMemoryCampaignService(
     private val campaignConfigurationConverter: CampaignConfigurationConverter,
-    private val hooks: List<CampaignHook>
+    private val hooks: List<CampaignHook>,
+    private val campaignReportStateKeeper: CampaignReportStateKeeper
 ) : CampaignService {
 
     private var currentCampaign: Campaign? = null
@@ -140,7 +142,7 @@ class InMemoryCampaignService(
         result: ExecutionStatus,
         failureReason: String?
     ): Campaign {
-        return updateLock.withLock {
+        val campaign = updateLock.withLock {
             if (currentCampaign?.end == null) {
                 val currentFailureReason = currentCampaign?.failureReason
                 currentCampaign = currentCampaign!!.copy(
@@ -151,6 +153,10 @@ class InMemoryCampaignService(
             }
             currentCampaign!!
         }
+        // Like the persistent service, the status of the first close is kept, and the report has to reflect it
+        // (e.g. ABORTED after a hard abort, rather than the FAILED of the subsequent failure state).
+        campaignReportStateKeeper.complete(campaignKey, campaign.status, campaign.failureReason ?: failureReason)
+        return campaign
     }
 
     override suspend fun search(
