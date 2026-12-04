@@ -34,6 +34,7 @@ import com.varabyte.kotter.terminal.system.SystemTerminal
 import com.varabyte.kotter.terminal.virtual.VirtualTerminal
 import io.micronaut.context.annotation.Requirements
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.order.Ordered
 import io.qalipsis.api.context.CampaignKey
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.context.StepName
@@ -71,9 +72,11 @@ class ConsoleCampaignProgressionReporter(
 
     private val processBlocker = Latch(false)
 
-    override fun getOrder(): Int {
-        return super<CampaignHook>.getOrder()
-    }
+    /**
+     * The hook is executed after all the others, so that the console logging is only disabled once the campaign
+     * passed all the checks: when a campaign is refused, the reason remains visible in the console.
+     */
+    override fun getOrder() = Ordered.LOWEST_PRECEDENCE
 
     override suspend fun join() {
         processBlocker.await()
