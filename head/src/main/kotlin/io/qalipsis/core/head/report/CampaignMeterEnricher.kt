@@ -42,19 +42,21 @@ class CampaignMeterEnricher(@Nullable private val timeSeriesDataProvider: TimeSe
     /**
      * Loads all meters for the given campaigns and partitions them by campaign, then by scenario and step.
      *
+     * The meters are not restricted to the scenarios of the campaigns, so that the meters without scenario
+     * are kept for the campaign level. A meter without scenario (or with a blank one) is a campaign meter,
+     * a meter of a scenario without step (or with a blank one) is a scenario meter.
+     *
      * @param tenant the reference of the tenant owning the data.
      * @param campaignKeys the unique keys of the campaigns; must not be empty.
-     * @param scenarioNames names of the scenarios executed during the campaigns.
      * @return a map from campaign key to [MeterDistribution] ready to be applied to each campaign's report.
      */
     suspend fun distribute(
         tenant: String,
-        campaignKeys: Collection<CampaignKey>,
-        scenarioNames: Collection<String>
+        campaignKeys: Collection<CampaignKey>
     ): Map<CampaignKey, MeterDistribution> {
         if (campaignKeys.isEmpty()) return emptyMap()
         val all = timeSeriesDataProvider
-            ?.retrieveCampaignMeters(tenant, campaignKeys, scenarioNames)
+            ?.retrieveCampaignMeters(tenant, campaignKeys)
             ?: return campaignKeys.associateWith { MeterDistribution(emptyList(), emptyMap(), emptyMap()) }
 
         val byCampaign = all.groupBy { it.campaign }
@@ -64,8 +66,8 @@ class CampaignMeterEnricher(@Nullable private val timeSeriesDataProvider: TimeSe
             val byScenario = mutableMapOf<String, MutableList<TimeSeriesMeter>>()
             val byScenarioAndStep = mutableMapOf<String, MutableMap<String, MutableList<TimeSeriesMeter>>>()
             byCampaign[campaignKey]?.forEach { meter ->
-                val scenario = meter.scenario
-                val step = meter.tags?.get(TAG_STEP)
+                val scenario = meter.scenario?.takeIf(String::isNotBlank)
+                val step = meter.tags?.get(TAG_STEP)?.takeIf(String::isNotBlank)
                 when {
                     scenario == null -> campaignMeters += meter
                     step == null -> byScenario.getOrPut(scenario) { mutableListOf() } += meter
