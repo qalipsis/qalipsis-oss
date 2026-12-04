@@ -133,6 +133,91 @@ internal class ReportControllerIntegrationTest {
     }
 
     @Test
+    fun `given a creation request without sharing mode when creating a report then the request is accepted without sharing mode`() {
+        // given
+        val requestBody = """{"displayName":"report without sharing mode"}"""
+        val createdReport = Report(
+            reference = "qoi78wizened",
+            version = Instant.EPOCH,
+            creator = "my name",
+            displayName = "report without sharing mode",
+            campaignKeys = emptyList(),
+            campaignNamesPatterns = emptyList(),
+            resolvedCampaigns = emptyList(),
+            scenarioNamesPatterns = emptyList(),
+            resolvedScenarioNames = emptyList(),
+            dataComponents = emptyList()
+        )
+        coEvery { reportService.create(any(), any(), any()) } returns createdReport
+
+        // when
+        val response = httpClient.toBlocking().exchange(
+            HttpRequest.POST("/", requestBody).contentType(MediaType.APPLICATION_JSON_TYPE),
+            Report::class.java
+        )
+
+        // then
+        coVerifyOnce {
+            reportService.create(
+                tenant = Defaults.TENANT,
+                creator = Defaults.USERNAME,
+                reportCreationAndUpdateRequest = ReportCreationAndUpdateRequest(
+                    displayName = "report without sharing mode",
+                    sharingMode = null
+                )
+            )
+        }
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
+            transform("body") { it.body() }.isDataClassEqualTo(createdReport)
+        }
+        confirmVerified(reportService)
+    }
+
+    @Test
+    fun `given an update request without sharing mode when updating a report then the request is accepted without sharing mode`() {
+        // given
+        val requestBody = """{"displayName":"report without sharing mode"}"""
+        val updatedReport = Report(
+            reference = "q721wx52",
+            version = Instant.EPOCH,
+            creator = "my name",
+            displayName = "report without sharing mode",
+            campaignKeys = emptyList(),
+            campaignNamesPatterns = emptyList(),
+            resolvedCampaigns = emptyList(),
+            scenarioNamesPatterns = emptyList(),
+            resolvedScenarioNames = emptyList(),
+            dataComponents = emptyList()
+        )
+        coEvery { reportService.update(any(), any(), any(), any()) } returns updatedReport
+
+        // when
+        val response = httpClient.toBlocking().exchange(
+            HttpRequest.PUT("/q721wx52", requestBody).contentType(MediaType.APPLICATION_JSON_TYPE),
+            Report::class.java
+        )
+
+        // then
+        coVerifyOnce {
+            reportService.update(
+                tenant = Defaults.TENANT,
+                username = Defaults.USERNAME,
+                reference = "q721wx52",
+                reportCreationAndUpdateRequest = ReportCreationAndUpdateRequest(
+                    displayName = "report without sharing mode",
+                    sharingMode = null
+                )
+            )
+        }
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
+            transform("body") { it.body() }.isDataClassEqualTo(updatedReport)
+        }
+        confirmVerified(reportService)
+    }
+
+    @Test
     fun `should successfully create report with all fields`() {
         // given
         val reportCreationAndUpdateRequest = ReportCreationAndUpdateRequest(

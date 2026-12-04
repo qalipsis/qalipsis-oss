@@ -942,6 +942,101 @@ internal class ReportServiceImplTest {
         }
 
     @Test
+    internal fun `given an update request without sharing mode when updating a report then the current sharing mode is kept`() =
+        testDispatcherProvider.runTest {
+            // given
+            val reportServiceImpl = buildReportService()
+            val reportEntity = ReportEntity(
+                reference = "report-ref",
+                tenantId = 123L,
+                creatorId = 456L,
+                displayName = "report-name",
+                sharingMode = SharingMode.WRITE
+            ).copy(id = 6165)
+            val convertedReport = mockk<Report>()
+            coEvery { userProvider.findIdByUsername(refEq("the-user")) } returns 456L
+            coEvery {
+                reportRepository.getReportIfUpdatable(
+                    tenant = refEq("my-tenant"),
+                    reference = refEq("report-ref"),
+                    creatorId = 456L
+                )
+            } returns reportEntity
+            coEvery {
+                reportRepository.existsByTenantReferenceAndDisplayNameAndIdNot(
+                    refEq("my-tenant"),
+                    refEq("new-report-name"),
+                    6165
+                )
+            } returns false
+            coJustRun { reportDataComponentRepository.deleteByReportId(6165) }
+            val updatedEntity = slot<ReportEntity>()
+            coEvery { reportRepository.update(capture(updatedEntity)) } returnsArgument 0
+            coEvery { reportConverter.convertToModel(any()) } returns convertedReport
+
+            // when
+            val result = reportServiceImpl.update(
+                tenant = "my-tenant",
+                username = "the-user",
+                reference = "report-ref",
+                reportCreationAndUpdateRequest = ReportCreationAndUpdateRequest(displayName = "new-report-name")
+            )
+
+            // then
+            assertThat(result).isSameInstanceAs(convertedReport)
+            assertThat(updatedEntity.captured).all {
+                prop(ReportEntity::displayName).isEqualTo("new-report-name")
+                prop(ReportEntity::sharingMode).isEqualTo(SharingMode.WRITE)
+            }
+        }
+
+    @Test
+    internal fun `given an update request without sharing mode nor other change when updating a report then nothing is saved`() =
+        testDispatcherProvider.runTest {
+            // given
+            val reportServiceImpl = buildReportService()
+            val reportEntity = ReportEntity(
+                reference = "report-ref",
+                tenantId = 123L,
+                creatorId = 456L,
+                displayName = "report-name",
+                sharingMode = SharingMode.WRITE
+            ).copy(id = 6165)
+            val convertedReport = mockk<Report>()
+            coEvery { userProvider.findIdByUsername(refEq("the-user")) } returns 456L
+            coEvery {
+                reportRepository.getReportIfUpdatable(
+                    tenant = refEq("my-tenant"),
+                    reference = refEq("report-ref"),
+                    creatorId = 456L
+                )
+            } returns reportEntity
+            coEvery {
+                reportRepository.existsByTenantReferenceAndDisplayNameAndIdNot(
+                    refEq("my-tenant"),
+                    refEq("report-name"),
+                    6165
+                )
+            } returns false
+            coEvery { reportConverter.convertToModel(refEq(reportEntity)) } returns convertedReport
+
+            // when
+            val result = reportServiceImpl.update(
+                tenant = "my-tenant",
+                username = "the-user",
+                reference = "report-ref",
+                reportCreationAndUpdateRequest = ReportCreationAndUpdateRequest(displayName = "report-name")
+            )
+
+            // then
+            assertThat(result).isSameInstanceAs(convertedReport)
+            coVerify(exactly = 0) {
+                reportRepository.update(any())
+                reportDataComponentRepository.deleteByReportId(any())
+            }
+        }
+
+    @Test
     internal fun `should do nothing when updating a report shared in write mode without change`() =
         testDispatcherProvider.runTest {
             // given

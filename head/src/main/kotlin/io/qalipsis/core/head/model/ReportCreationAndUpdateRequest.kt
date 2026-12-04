@@ -29,6 +29,9 @@ import javax.validation.constraints.NotBlank
 import javax.validation.constraints.Size
 
 /**
+ * The optional properties are nullable because the JSON deserialization relies on the bean introspection, which
+ * ignores the Kotlin default values and refuses missing non-nullable properties. A missing collection is empty.
+ *
  * @author Joël Valère
  */
 @Introspected
@@ -46,31 +49,38 @@ data class ReportCreationAndUpdateRequest(
     @field:Schema(description = "Description of the report, e.g. to explain its purpose", required = false)
     val description: String? = null,
 
-    @field:Schema(description = "Sharing mode with the other members of the tenant", required = false)
-    val sharingMode: SharingMode = SharingMode.READONLY,
+    /**
+     * A missing value means [SharingMode.READONLY] for a creation and keeps the current sharing mode for an update.
+     */
+    @field:Schema(
+        description = "Sharing mode with the other members of the tenant, READONLY by default for a new report, unchanged when missing in an update",
+        required = false,
+        defaultValue = "READONLY"
+    )
+    val sharingMode: SharingMode? = null,
 
     @field:Schema(
         description = "List of keys that represent campaigns to include in the report",
         required = false
     )
-    val campaignKeys: Collection<String> = emptyList(),
+    val campaignKeys: Collection<String>? = null,
 
     @field:Schema(
         description = "List of keys that represent campaigns to include in the report",
         required = false
     )
-    val campaignNamesPatterns: Collection<String> = emptyList(),
+    val campaignNamesPatterns: Collection<String>? = null,
 
     @field:Schema(
         description = "List of scenarios to include in the report",
         required = false
     )
-    val scenarioNamesPatterns: Collection<String> = emptyList(),
+    val scenarioNamesPatterns: Collection<String>? = null,
 
     @field:Schema(
         description = "List of data component to include in the report",
         required = false
     )
-    val dataComponents: List<@Valid DataComponentCreationAndUpdateRequest> = emptyList(),
+    val dataComponents: List<@Valid DataComponentCreationAndUpdateRequest>? = null,
 )
 
