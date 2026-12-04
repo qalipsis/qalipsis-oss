@@ -37,7 +37,6 @@ import io.qalipsis.api.query.QueryClauseOperator.IS
 import io.qalipsis.api.query.QueryDescription
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.head.jdbc.entity.DataSeriesEntity
-import io.qalipsis.core.head.jdbc.entity.DataSeriesFilterEntity
 import io.qalipsis.core.head.jdbc.repository.DataSeriesRepository
 import io.qalipsis.core.head.model.DataSeries
 import io.qalipsis.core.head.model.DataSeriesCreationRequest
@@ -107,7 +106,7 @@ class DataSeriesServiceImpl(
                 displayFormat = dataSeries.displayFormat,
                 query = dataProvider.createQuery(
                     tenant, dataSeries.dataType, QueryDescription(
-                        filters = convertFilters(dataSeries.filters, dataSeries.valueName),
+                        filters = convertFilters(tenant, dataSeries.dataType, dataSeries.valueName, dataSeries.filters),
                         fieldName = dataSeries.fieldName,
                         aggregationOperation = aggregationOperation ?: QueryAggregationOperator.COUNT,
                         timeframeUnit = dataSeries.timeframeUnit
@@ -119,9 +118,28 @@ class DataSeriesServiceImpl(
         return DataSeries(createdDataSeries, creator)
     }
 
-    private fun convertFilters(filters: Collection<DataSeriesFilter>, valueName: String): Collection<QueryClause> {
-        return filters.map { QueryClause("tag.${it.name}", it.operator, it.value) } + QueryClause("name", IS, valueName)
+    /**
+     * Converts the filters of a data series into query clauses: a filter on a field known by the data provider for
+     * the [valueName] is kept as a field clause, any other filter applies to a tag and is prefixed with [TAG_PREFIX],
+     * unless already prefixed.
+     */
+    private suspend fun convertFilters(
+        tenant: String,
+        dataType: DataType,
+        valueName: String,
+        filters: Collection<DataSeriesFilter>,
+    ): Collection<QueryClause> {
+        val fieldNames = if (filters.isEmpty()) {
+            emptySet()
+        } else {
+            dataProvider.listFields(tenant, dataType, valueName).mapTo(mutableSetOf()) { it.name }
+        }
+        return filters.map { QueryClause(toClauseName(it.name, fieldNames), it.operator, it.value) } +
+                QueryClause("name", IS, valueName)
     }
+
+    private fun toClauseName(filterName: String, fieldNames: Set<String>): String =
+        if (filterName in fieldNames || TAG_PREFIXES.any(filterName::startsWith)) filterName else "$TAG_PREFIX$filterName"
 
     override suspend fun update(
         tenant: String,
@@ -142,7 +160,12 @@ class DataSeriesServiceImpl(
         val updatedDataSeries = if (dataSeriesWasUpdated) {
             dataSeriesEntity.query = dataProvider.createQuery(
                 tenant, dataSeriesEntity.dataType, QueryDescription(
-                    filters = convertFiltersEntity(dataSeriesEntity.filters, dataSeriesEntity.valueName),
+                    filters = convertFilters(
+                        tenant,
+                        dataSeriesEntity.dataType,
+                        dataSeriesEntity.valueName,
+                        dataSeriesEntity.filters.map { it.toModel() }
+                    ),
                     fieldName = dataSeriesEntity.fieldName,
                     aggregationOperation = dataSeriesEntity.aggregationOperation ?: QueryAggregationOperator.COUNT,
                     timeframeUnit = dataSeriesEntity.timeframeUnitAsDuration
@@ -163,13 +186,6 @@ class DataSeriesServiceImpl(
             dataSeriesEntity
         }
         return DataSeries(updatedDataSeries, creatorName)
-    }
-
-    private fun convertFiltersEntity(
-        filters: Collection<DataSeriesFilterEntity>,
-        valueName: String,
-    ): Collection<QueryClause> {
-        return filters.map { QueryClause("tag.${it.name}", it.operator, it.value) } + QueryClause("name", IS, valueName)
     }
 
     override suspend fun delete(tenant: String, username: String, references: Set<String>) {
@@ -275,7 +291,12 @@ class DataSeriesServiceImpl(
                 }
                 dataSeriesEntity.query = dataProvider.createQuery(
                     tenant, dataSeriesEntity.dataType, QueryDescription(
-                        filters = convertFiltersEntity(dataSeriesEntity.filters, dataSeriesEntity.valueName),
+                        filters = convertFilters(
+                            tenant,
+                            dataSeriesEntity.dataType,
+                            dataSeriesEntity.valueName,
+                            dataSeriesEntity.filters.map { it.toModel() }
+                        ),
                         fieldName = dataSeriesEntity.fieldName,
                         aggregationOperation = dataSeriesEntity.aggregationOperation ?: QueryAggregationOperator.COUNT,
                         timeframeUnit = dataSeriesEntity.timeframeUnitAsDuration
@@ -292,5 +313,15 @@ class DataSeriesServiceImpl(
     companion object {
         val logger = logger()
         private const val SIZE = 10
+
+        /**
+         * Prefix of the clause names that apply to tags.
+         */
+        private const val TAG_PREFIX = "tag."
+
+        /**
+         * Prefixes the data providers accept to identify a clause on a tag.
+         */
+        private val TAG_PREFIXES = listOf(TAG_PREFIX, "tags.")
     }
 }
