@@ -23,6 +23,7 @@ package io.qalipsis.core.head.web
 
 import io.micronaut.context.annotation.Requires
 import io.micronaut.core.version.annotation.Version
+import io.micronaut.http.HttpResponse
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.annotation.QueryValue
@@ -41,10 +42,12 @@ import io.qalipsis.core.head.report.AggregationQueryExecutionRequest
 import io.qalipsis.core.head.report.CampaignSummaryResult
 import io.qalipsis.core.head.report.DataRetrievalQueryExecutionRequest
 import io.qalipsis.core.head.report.TimeSeriesDataQueryService
+import io.qalipsis.core.head.report.TimeSeriesQueryResult
 import io.qalipsis.core.head.report.WidgetService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.enums.ParameterIn
+import io.swagger.v3.oas.annotations.headers.Header
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
@@ -76,7 +79,12 @@ class TimeSeriesController(
         responses = [
             ApiResponse(
                 responseCode = "200",
-                description = "Aggregation results retrieved successfully."
+                description = "Aggregation results retrieved successfully.",
+                headers = [
+                    Header(name = APPLIED_FROM_HEADER, description = APPLIED_FROM_DESCRIPTION),
+                    Header(name = APPLIED_UNTIL_HEADER, description = APPLIED_UNTIL_DESCRIPTION),
+                    Header(name = APPLIED_TIMEFRAME_HEADER, description = APPLIED_TIMEFRAME_DESCRIPTION),
+                ]
             ),
             ApiResponse(responseCode = "400", description = "Invalid request parameters."),
             ApiResponse(responseCode = "401", description = "Missing permissions to execute the operation."),
@@ -137,7 +145,7 @@ class TimeSeriesController(
             `in` = ParameterIn.QUERY
         )
         @Nullable @PositiveDuration @QueryValue("timeframe") timeframe: Duration?
-    ): Map<String, TimeSeriesValues> {
+    ): HttpResponse<Map<String, TimeSeriesValues>> {
         require(from == null || until == null || from < until) { "Start instant must be before end instant; check 'from' and 'until'." }
         return timeSeriesDataQueryService.render(
             tenant, dataSeriesReferences, AggregationQueryExecutionRequest(
@@ -150,7 +158,7 @@ class TimeSeriesController(
                 aggregationTimeframe = timeframe
             ),
             authentication.name
-        )
+        ).toHttpResponse()
     }
 
 
@@ -161,7 +169,12 @@ class TimeSeriesController(
         responses = [
             ApiResponse(
                 responseCode = "200",
-                description = "Time-series records retrieved successfully."
+                description = "Time-series records retrieved successfully.",
+                headers = [
+                    Header(name = APPLIED_FROM_HEADER, description = APPLIED_FROM_DESCRIPTION),
+                    Header(name = APPLIED_UNTIL_HEADER, description = APPLIED_UNTIL_DESCRIPTION),
+                    Header(name = APPLIED_TIMEFRAME_HEADER, description = APPLIED_TIMEFRAME_DESCRIPTION),
+                ]
             ),
             ApiResponse(responseCode = "400", description = "Invalid request parameters."),
             ApiResponse(responseCode = "401", description = "Missing permissions to execute the operation."),
@@ -239,7 +252,7 @@ class TimeSeriesController(
             required = false,
             `in` = ParameterIn.QUERY
         ) @Nullable @Pattern(regexp = SORT_DIRECTION_PATTERN) @QueryValue("sort") sort: String?
-    ): Map<String, Page<out TimeSeriesRecord>> {
+    ): HttpResponse<Map<String, Page<out TimeSeriesRecord>>> {
         require(from < until) { "Start instant must be before end instant; check 'from' and 'until'." }
         return timeSeriesDataQueryService.search(
             tenant, dataSeriesReferences, DataRetrievalQueryExecutionRequest(
@@ -255,7 +268,7 @@ class TimeSeriesController(
                 sort = sort
             ),
             authentication.name
-        )
+        ).toHttpResponse()
     }
 
     @Get("/summary/campaign-status")
@@ -312,11 +325,51 @@ class TimeSeriesController(
         return widgetService.aggregateCampaignResult(tenant, from, until, timeOffset, timeframe)
     }
 
-    private companion object {
+    /**
+     * Returns the data as body and the applied time window, when known, as headers, so that the callers know
+     * the actual bucket size and bounds of the data, which might differ from the requested ones.
+     */
+    private fun <T> TimeSeriesQueryResult<T>.toHttpResponse(): HttpResponse<T> =
+        HttpResponse.ok(data).apply {
+            appliedWindow?.let { window ->
+                header(APPLIED_FROM_HEADER, window.from.toString())
+                header(APPLIED_UNTIL_HEADER, window.until.toString())
+                header(APPLIED_TIMEFRAME_HEADER, window.timeframe.toString())
+            }
+        }
+
+    companion object {
 
         /**
          * Accepted values for the direction of the sorting of the time-series records by time.
          */
-        const val SORT_DIRECTION_PATTERN = "(?i)asc|desc"
+        private const val SORT_DIRECTION_PATTERN = "(?i)asc|desc"
+
+        /**
+         * Response header containing the start of the window actually applied to the query, as ISO-8601 instant.
+         */
+        const val APPLIED_FROM_HEADER = "X-Applied-From"
+
+        /**
+         * Response header containing the end of the window actually applied to the query, as ISO-8601 instant.
+         */
+        const val APPLIED_UNTIL_HEADER = "X-Applied-Until"
+
+        /**
+         * Response header containing the size of the time-buckets actually applied to the query, as ISO-8601 duration.
+         */
+        const val APPLIED_TIMEFRAME_HEADER = "X-Applied-Timeframe"
+
+        private const val APPLIED_FROM_DESCRIPTION =
+            "Start of the window actually applied, as ISO-8601 instant: " +
+                    "the requested one, not earlier than the start of the campaigns."
+
+        private const val APPLIED_UNTIL_DESCRIPTION =
+            "End of the window actually applied, as ISO-8601 instant: " +
+                    "the requested one, not later than the end of the campaigns."
+
+        private const val APPLIED_TIMEFRAME_DESCRIPTION =
+            "Size of the time-buckets actually applied, as ISO-8601 duration: " +
+                    "the requested one, not less than the minimum for the duration of the campaigns."
     }
 }

@@ -29,15 +29,38 @@ export interface AggregationArgs {
   timeframe?: string
 }
 
-export const generateAggregation = (args: AggregationArgs): Record<string, TimeSeriesAggregationResult[]> => {
+/**
+ * Window and size of the time-buckets actually applied to an aggregation, as reported by the Head in the headers
+ * X-Applied-From, X-Applied-Until and X-Applied-Timeframe.
+ */
+export interface AppliedTimeWindow {
+  from: DateTime
+  until: DateTime
+  timeframe: Duration
+}
+
+/**
+ * Resolves the window and timeframe of an aggregation from the request, or returns undefined when they are invalid.
+ */
+export const resolveAppliedWindow = (args: AggregationArgs): AppliedTimeWindow | undefined => {
   const until = args.until ? DateTime.fromISO(args.until) : DateTime.utc()
   const from = args.from ? DateTime.fromISO(args.from) : until.minus({ hours: 1 })
-  const bucket = args.timeframe ? Duration.fromISO(args.timeframe) : Duration.fromObject({ seconds: 30 })
-  const bucketMs = bucket.as('milliseconds')
+  const timeframe = args.timeframe ? Duration.fromISO(args.timeframe) : Duration.fromObject({ seconds: 30 })
 
-  if (bucketMs <= 0 || !from.isValid || !until.isValid || until <= from) {
+  return timeframe.as('milliseconds') > 0 && from.isValid && until.isValid && until > from
+    ? { from, until, timeframe }
+    : undefined
+}
+
+export const generateAggregation = (
+  args: AggregationArgs,
+  window: AppliedTimeWindow | undefined = resolveAppliedWindow(args),
+): Record<string, TimeSeriesAggregationResult[]> => {
+  if (!window) {
     return Object.fromEntries(args.series.map((s) => [s, []]))
   }
+  const { from, until } = window
+  const bucketMs = window.timeframe.as('milliseconds')
 
   const result: Record<string, TimeSeriesAggregationResult[]> = {}
 

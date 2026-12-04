@@ -6,7 +6,7 @@ import { campaignsRouter } from './routes/campaigns.js'
 import { dataSeriesRouter } from './routes/dataSeries.js'
 import { reportsRouter } from './routes/reports.js'
 import { scenariosRouter } from './routes/scenarios.js'
-import { timeSeriesRouter } from './routes/timeSeries.js'
+import { APPLIED_WINDOW_HEADERS, timeSeriesRouter } from './routes/timeSeries.js'
 import { usersRouter } from './routes/users.js'
 import { zonesRouter } from './routes/zones.js'
 import { configurationRouter } from './routes/configuration.js'
@@ -18,7 +18,7 @@ seed()
 
 const app = express()
 
-app.use(cors())
+app.use(cors({ exposedHeaders: ['Content-Disposition', ...Object.values(APPLIED_WINDOW_HEADERS)] }))
 app.use(morgan('dev'))
 app.use(express.json({ limit: '5mb' }))
 

@@ -42,12 +42,12 @@ class NoOpTimeSeriesDataQueryServiceImpl : TimeSeriesDataQueryService {
         dataSeriesReferences: Set<String>,
         queryExecutionRequest: AggregationQueryExecutionRequest,
         username: String?
-    ): Map<String, TimeSeriesValues> = emptyMap()
+    ): TimeSeriesQueryResult<Map<String, TimeSeriesValues>> = TimeSeriesQueryResult(emptyMap())
 
     override suspend fun search(
         tenant: String,
         dataSeriesReferences: Set<String>,
         queryExecutionContext: DataRetrievalQueryExecutionRequest,
         username: String?
-    ): Map<String, Page<TimeSeriesRecord>> = emptyMap()
+    ): TimeSeriesQueryResult<Map<String, Page<out TimeSeriesRecord>>> = TimeSeriesQueryResult(emptyMap())
 }
