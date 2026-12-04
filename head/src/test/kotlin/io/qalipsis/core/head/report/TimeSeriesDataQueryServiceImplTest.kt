@@ -26,6 +26,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.prop
 import io.mockk.coEvery
@@ -53,6 +54,7 @@ import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyOnce
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -668,6 +670,56 @@ internal class TimeSeriesDataQueryServiceImplTest {
             prop(DataRetrievalQueryExecutionContext::size).isEqualTo(165)
         }
     }
+
+    @ParameterizedTest(name = "should normalize the sort direction: ${ParameterizedTest.ARGUMENTS_PLACEHOLDER}")
+    @CsvSource("asc,ASC", "Asc,ASC", "DESC,DESC", "desc,DESC")
+    internal fun `given a valid sort direction when sanitizing the retrieval request then the normalized direction is kept`(
+        requestedSort: String,
+        expectedSort: String
+    ) {
+        // given
+        val request = retrievalRequest(sort = requestedSort)
+
+        // when
+        val result = timeSeriesDataQueryService.sanitizeRetrievalRequest(request, campaignsInstantsAndDurationFor(request))
+
+        // then
+        assertThat(result).prop(DataRetrievalQueryExecutionContext::sort).isEqualTo(expectedSort)
+    }
+
+    @Test
+    internal fun `given no sort direction when sanitizing the retrieval request then the provider default is kept`() {
+        // given
+        val request = retrievalRequest(sort = null)
+
+        // when
+        val result = timeSeriesDataQueryService.sanitizeRetrievalRequest(request, campaignsInstantsAndDurationFor(request))
+
+        // then
+        assertThat(result).prop(DataRetrievalQueryExecutionContext::sort).isNull()
+    }
+
+    @Test
+    internal fun `given an unsupported sort direction when sanitizing the retrieval request then it is refused`() {
+        // given
+        val request = retrievalRequest(sort = "timestamp; DROP TABLE meters")
+
+        // when + then
+        assertThrows<IllegalArgumentException> {
+            timeSeriesDataQueryService.sanitizeRetrievalRequest(request, campaignsInstantsAndDurationFor(request))
+        }
+    }
+
+    private fun retrievalRequest(sort: String?) = DataRetrievalQueryExecutionRequest(
+        tenant = "my-tenant",
+        campaignsReferences = setOf("camp-1"),
+        from = Instant.now() - Duration.ofMinutes(2),
+        until = Instant.now(),
+        sort = sort
+    )
+
+    private fun campaignsInstantsAndDurationFor(request: DataRetrievalQueryExecutionRequest) =
+        CampaignsInstantsAndDuration(minStart = request.from, maxEnd = request.until, maxDurationSec = 120)
 
     @ParameterizedTest(name = "should calculate the minimal aggregation stage: ${ParameterizedTest.ARGUMENTS_PLACEHOLDER}")
     @CsvSource(

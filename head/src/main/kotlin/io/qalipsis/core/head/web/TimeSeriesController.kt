@@ -54,6 +54,7 @@ import java.time.Instant
 import javax.validation.constraints.Max
 import javax.validation.constraints.NotBlank
 import javax.validation.constraints.NotEmpty
+import javax.validation.constraints.Pattern
 import javax.validation.constraints.Positive
 import javax.validation.constraints.PositiveOrZero
 
@@ -231,8 +232,13 @@ class TimeSeriesController(
             description = "Number of time-series records per page.",
             required = false,
             `in` = ParameterIn.QUERY
-        ) @Nullable @QueryValue("size", defaultValue = "500") @Positive @Max(10_000) size: Int
-
+        ) @Nullable @QueryValue("size", defaultValue = "500") @Positive @Max(10_000) size: Int,
+        @Parameter(
+            description = "Direction of the sorting of the records by time, asc or desc (case-insensitive); " +
+                    "defaults to the order of the time-series data provider, generally desc.",
+            required = false,
+            `in` = ParameterIn.QUERY
+        ) @Nullable @Pattern(regexp = SORT_DIRECTION_PATTERN) @QueryValue("sort") sort: String?
     ): Map<String, Page<out TimeSeriesRecord>> {
         require(from < until) { "Start instant must be before end instant; check 'from' and 'until'." }
         return timeSeriesDataQueryService.search(
@@ -245,7 +251,8 @@ class TimeSeriesController(
                 until = until,
                 aggregationTimeframe = timeframe,
                 page = page,
-                size = size
+                size = size,
+                sort = sort
             ),
             authentication.name
         )
@@ -303,5 +310,13 @@ class TimeSeriesController(
     ): List<CampaignSummaryResult> {
         require(until == null || from < until) { "Start instant must be before end instant; check 'from' and 'until'." }
         return widgetService.aggregateCampaignResult(tenant, from, until, timeOffset, timeframe)
+    }
+
+    private companion object {
+
+        /**
+         * Accepted values for the direction of the sorting of the time-series records by time.
+         */
+        const val SORT_DIRECTION_PATTERN = "(?i)asc|desc"
     }
 }
