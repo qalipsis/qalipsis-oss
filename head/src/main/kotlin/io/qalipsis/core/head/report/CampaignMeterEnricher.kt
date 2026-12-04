@@ -22,17 +22,19 @@
 package io.qalipsis.core.head.report
 
 import io.qalipsis.api.context.CampaignKey
+import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.report.TimeSeriesDataProvider
 import io.qalipsis.api.report.TimeSeriesMeter
 import jakarta.annotation.Nullable
 import jakarta.inject.Singleton
+import kotlinx.coroutines.CancellationException
 
 /**
  * Helper that fetches all campaign meters from an available [TimeSeriesDataProvider] and distributes
  * them by scenario and step so that each level of the execution report receives only the relevant subset.
  *
  * When no [TimeSeriesDataProvider] is present in the context (e.g., transient standalone mode without
- * H2 or PostgreSQL), the result contains only empty lists.
+ * H2 or PostgreSQL) or when it fails, the result contains only empty lists.
  *
  * @author Eric Jessé
  */
@@ -55,8 +57,7 @@ class CampaignMeterEnricher(@Nullable private val timeSeriesDataProvider: TimeSe
         campaignKeys: Collection<CampaignKey>
     ): Map<CampaignKey, MeterDistribution> {
         if (campaignKeys.isEmpty()) return emptyMap()
-        val all = timeSeriesDataProvider
-            ?.retrieveCampaignMeters(tenant, campaignKeys)
+        val all = retrieveMeters(tenant, campaignKeys)
             ?: return campaignKeys.associateWith { MeterDistribution(emptyList(), emptyMap(), emptyMap()) }
 
         val byCampaign = all.groupBy { it.campaign }
@@ -80,8 +81,26 @@ class CampaignMeterEnricher(@Nullable private val timeSeriesDataProvider: TimeSe
         }
     }
 
+    /**
+     * Retrieves the meters from the [TimeSeriesDataProvider], if any. A failure of the storage behind the provider
+     * must not prevent the campaign details from being returned, so it is logged and the meters are left out.
+     */
+    private suspend fun retrieveMeters(
+        tenant: String,
+        campaignKeys: Collection<CampaignKey>
+    ): List<TimeSeriesMeter>? = try {
+        timeSeriesDataProvider?.retrieveCampaignMeters(tenant, campaignKeys)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.error(e) { "The meters of the campaigns $campaignKeys could not be retrieved, they are omitted: ${e.message}" }
+        null
+    }
+
     private companion object {
         const val TAG_STEP = "step"
+
+        val log = logger()
     }
 }
 
