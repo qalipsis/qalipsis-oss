@@ -18,6 +18,8 @@
 
 package io.qalipsis.api.events
 
+import assertk.assertThat
+import assertk.assertions.contains
 import io.mockk.every
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Test
@@ -246,6 +248,34 @@ internal class EventJsonConverterTest {
             """{"@timestamp":${expectedTimestamp(event)},"name":"my-event","level":"info","duration":12.123456789}""",
             result, false
         )
+    }
+
+    @Test
+    fun `given a duration with less than 9 digits of nanoseconds when converting then the decimal seconds are padded`() {
+        val event = Event("my-event", EventLevel.INFO, emptyList(), Duration.ofSeconds(1, 5_000_000))
+        val result = converter.convert(event)
+
+        assertThat(result).contains(""","duration":1.005000000""")
+        JSONAssert.assertEquals(
+            """{"@timestamp":${expectedTimestamp(event)},"name":"my-event","level":"info","duration":1.005}""",
+            result, false
+        )
+    }
+
+    @Test
+    fun `given a duration of a single nanosecond when converting then the decimal seconds keep the nanosecond`() {
+        val event = Event("my-event", EventLevel.INFO, emptyList(), Duration.ofNanos(1))
+        val result = converter.convert(event)
+
+        assertThat(result).contains(""","duration":0.000000001""")
+    }
+
+    @Test
+    fun `given a negative duration when converting then the decimal seconds are negative`() {
+        val event = Event("my-event", EventLevel.INFO, emptyList(), Duration.ofMillis(-1_500))
+        val result = converter.convert(event)
+
+        assertThat(result).contains(""","duration":-1.500000000""")
     }
 
     @Test

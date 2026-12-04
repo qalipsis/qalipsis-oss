@@ -24,6 +24,7 @@ import org.apache.commons.text.StringEscapeUtils
 import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -107,7 +108,7 @@ class EventJsonConverter : EventConverter<String> {
             }
 
             value is Duration -> {
-                sb.append(""","duration":${value.seconds}.${value.nano}""")
+                sb.append(""","duration":""").append(toDecimalSeconds(value).toPlainString())
             }
 
             value is EventGeoPoint -> {
@@ -153,6 +154,12 @@ class EventJsonConverter : EventConverter<String> {
     }
 
     /**
+     * Converts a [Duration] into seconds with nanosecond precision, the sign applying to the whole value.
+     */
+    private fun toDecimalSeconds(duration: Duration): BigDecimal =
+        BigDecimal.valueOf(duration.seconds).add(BigDecimal.valueOf(duration.nano.toLong(), NANOSECONDS_SCALE))
+
+    /**
      * Converts the stack trace of a [Throwable] into a [String].
      */
     private fun stackTraceToString(throwable: Throwable): String {
@@ -191,6 +198,11 @@ class EventJsonConverter : EventConverter<String> {
             Throwable::class to "error",
             EventRange::class to "numeric-range"
         )
+
+        /**
+         * Number of decimals of a duration in seconds to keep the nanoseconds.
+         */
+        private const val NANOSECONDS_SCALE = 9
 
         @JvmStatic
         private val TIMESTAMP_FORMATTER = DateTimeFormatter.ISO_INSTANT
