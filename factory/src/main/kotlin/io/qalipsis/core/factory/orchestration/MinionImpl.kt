@@ -79,6 +79,13 @@ open class MinionImpl(
     private var stopped = false
 
     /**
+     * Whether the minion was stopped while interrupting its running jobs, rather than after its completion.
+     */
+    @Volatile
+    var isInterrupted = false
+        private set
+
+    /**
      * Actions to perform when the minion normally completes.
      */
     private val onCompleteHooks: MutableList<suspend (() -> Unit)> = mutableListOf()
@@ -125,6 +132,7 @@ open class MinionImpl(
     suspend fun restart(paused: Boolean = false) {
         log.trace { "Restarting the minion $id in ${if (paused) "paused" else "non-paused"} mode" }
         stopped = false
+        isInterrupted = false
         if (paused) {
             startLatch.lock()
         } else {
@@ -184,6 +192,7 @@ open class MinionImpl(
     override suspend fun stop(interrupt: Boolean) {
         completeMdcContext()
         log.trace { "Cancelling minion $id" }
+        isInterrupted = interrupt
         stopped = true
         startLatch.cancel()
         if (interrupt) {

@@ -27,11 +27,14 @@ import io.qalipsis.api.context.CompletionContext
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.context.StepError
+import io.qalipsis.api.context.StepName
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.CampaignMeterRegistry
 import io.qalipsis.api.meters.Counter
 import io.qalipsis.api.meters.Gauge
+import io.qalipsis.api.report.CampaignReportLiveStateRegistry
+import io.qalipsis.api.report.ReportMessageSeverity
 import io.qalipsis.api.runtime.DirectedAcyclicGraph
 import io.qalipsis.api.runtime.Minion
 import io.qalipsis.api.steps.ErrorProcessingStep
@@ -39,6 +42,7 @@ import io.qalipsis.api.steps.Step
 import io.qalipsis.api.steps.StepDecorator
 import io.qalipsis.api.steps.StepExecutor
 import io.qalipsis.api.sync.Latch
+import io.qalipsis.api.sync.SuspendedCountLatch
 import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.campaign.Campaign
@@ -46,12 +50,17 @@ import io.qalipsis.core.factory.campaign.CampaignLifeCycleAware
 import io.qalipsis.core.factory.context.StepContextBuilder
 import io.qalipsis.core.factory.context.StepContextImpl
 import io.qalipsis.core.factory.context.TailStepContext
+import io.qalipsis.core.factory.steps.ReportingStepDecorator
 import jakarta.inject.Named
 import jakarta.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * The Runner is the masterpiece of the factory and drives the minions to execute directed acyclic graphs (aka DAGs)
@@ -68,17 +77,38 @@ import java.util.concurrent.ConcurrentHashMap
 @Requires(env = [ExecutionEnvironments.FACTORY, ExecutionEnvironments.STANDALONE])
 class RunnerImpl(
     @Named(Executors.CAMPAIGN_EXECUTOR_NAME) private val coroutineScope: CoroutineScope,
-    private val meterRegistry: CampaignMeterRegistry
+    private val meterRegistry: CampaignMeterRegistry,
+    private val reportLiveStateRegistry: CampaignReportLiveStateRegistry
 ) : StepExecutor, Runner, CampaignLifeCycleAware {
+
+    /**
+     * When true, the records left unprocessed by an interrupted minion are counted as failed step executions.
+     */
+    @Volatile
+    private var failRecordsOfInterruptedMinions = false
+
+    /**
+     * Count of records by step, that could not be processed because their minion was completed before.
+     */
+    private val recordsDroppedByCompletedMinions = ConcurrentHashMap<StepName, AtomicInteger>()
 
     @Suppress("NULLABILITY_MISMATCH_BASED_ON_JAVA_ANNOTATIONS")
     private val runningStepsGauges = ConcurrentHashMap<ScenarioName, Gauge>()
 
     private val executedStepCounters = ConcurrentHashMap<ScenarioName, Counter>()
 
+    override suspend fun init(campaign: Campaign) {
+        failRecordsOfInterruptedMinions = false
+        recordsDroppedByCompletedMinions.clear()
+    }
+
     override suspend fun close(campaign: Campaign) {
         runningStepsGauges.clear()
         executedStepCounters.clear()
+    }
+
+    override fun failRecordsOfInterruptedMinions() {
+        failRecordsOfInterruptedMinions = true
     }
 
     @LogInput
@@ -157,33 +187,41 @@ class RunnerImpl(
      * @param step step to execute prior to its successors
      * @param stepContext [StepContext] to apply to the execution of [step]
      * @param completionConsumer action to execute after the lately executed step of the tree
+     * @param recordsLatch latch counting the jobs processing a record preceding the tail, if any
      */
     private suspend fun propagateStepExecution(
         minionScope: CoroutineScope,
         minion: Minion,
         step: Step<*, *>,
         stepContext: StepContext<*, *>,
-        completionConsumer: (suspend (stepContext: StepContext<*, *>) -> Unit)?
+        completionConsumer: (suspend (stepContext: StepContext<*, *>) -> Unit)?,
+        recordsLatch: SuspendedCountLatch? = null
     ) {
         log.trace { "Executing step ${step.name} with context $stepContext" }
         var latchForExternalCompletion: Latch? = null
+        var outputConsumptionRefused = false
         if (step.next.isEmpty() && completionConsumer != null) {
             // If the step is the latest one of the chain and a completion operation is provided, the output channel
             // is provided to completion operation.
             log.trace { "Launching the completionConsumer for the latest step of the graph ${step.name}" }
             latchForExternalCompletion = Latch(true, "step-execution-propagation")
-            minion.launch(minionScope) {
+            minion.launch(minionScope, countLatch = recordsLatch) {
                 latchForExternalCompletion.await() // Blocks the execution of the completion block until the step is really executed.
                 completionConsumer(stepContext)
             }
         } else if (step.next.isNotEmpty()) {
             // The output of the context is consumed asynchronously to release the current coroutine and let the step execute.
-            minion.launch(minionScope) {
-                consumeOutputAndExecuteNextSteps(minionScope, minion, step.next, stepContext, completionConsumer)
-            }
+            outputConsumptionRefused = minion.launch(minionScope, countLatch = recordsLatch) {
+                consumeOutputAndExecuteNextSteps(minionScope, minion, step.next, stepContext, completionConsumer, recordsLatch)
+            } == null
         }
 
         executeSingleStep(minion, step, stepContext)
+        if (outputConsumptionRefused) {
+            (stepContext as? StepContextImpl<*, *>)?.pendingOutputRecordsCount?.takeIf { it > 0 }?.let { pending ->
+                step.next.forEach { reportUnprocessedRecords(minion, it, stepContext, pending.toInt()) }
+            }
+        }
 
         // Once the execution is done - successfully or not - and the tail is received, we notify the step
         // with the completion of the minion workflow at its level.
@@ -198,49 +236,72 @@ class RunnerImpl(
      * Consumes the records from the output of [stepContext] and starts the [Job]s to execute the successor steps
      * for each record.
      *
+     * The records of a context are processed concurrently, but the tail has to remain the latest record of the
+     * minion reaching the next steps, because its processing completes the steps and eventually the minion: the
+     * processing of the tail only starts once all the jobs processing the records preceding it are complete.
+     *
      * @param minionScope the [CoroutineScope] to use to execute the [Job] related to the minion
      * @param minion the minion owning the execution workflow
      * @param nextSteps successors to make consume the output of [stepContext] and execute each of its records
      * @param stepContext [StepContext] to apply to the execution of [step]
      * @param completionConsumer action to execute after the lately executed step of the tree
+     * @param recordsLatch latch counting the jobs processing a record preceding the tail, if any
      */
     private suspend fun consumeOutputAndExecuteNextSteps(
         minionScope: CoroutineScope,
         minion: Minion,
         nextSteps: Collection<Step<*, *>>,
         stepContext: StepContext<*, *>,
-        completionConsumer: (suspend (stepContext: StepContext<*, *>) -> Unit)?
+        completionConsumer: (suspend (stepContext: StepContext<*, *>) -> Unit)?,
+        recordsLatch: SuspendedCountLatch?
     ) {
         log.trace { "Starting the coroutine to consume output and execute next steps of step ${stepContext.stepName} with context $stepContext" }
 
         var propagatedTail = false
-        (stepContext as? StepContextImpl<*, *>)?.consume { outputRecord ->
-            // Mark that the tail is already propagated to the next steps.
-            propagatedTail = propagatedTail || outputRecord.isTail
-            nextSteps.forEach { nextStep ->
-                // Each next step is executed in its individual coroutine and with a dedicated context.
-                @Suppress("UNCHECKED_CAST")
-                val nextContext = StepContextBuilder.next<Any?, Any?, Any?>(
-                    outputRecord.value,
-                    stepContext as StepContext<Any?, Any?>,
-                    nextStep.name
-                )
-                nextContext.isTail = outputRecord.isTail
-                minion.launch(minionScope) {
-                    log.trace { "Launching the coroutine for the next step ${nextStep.name}" }
-                    propagateStepExecution(minionScope, minion, nextStep, nextContext, completionConsumer)
+        // Latch of the records preceding the tail, only created when the context is not already one of them,
+        // since the step might generate several records, then a tail (and flag its context accordingly meanwhile).
+        var recordsBeforeTailLatch: SuspendedCountLatch? = null
+        try {
+            (stepContext as? StepContextImpl<*, *>)?.consume { outputRecord ->
+                // Mark that the tail is already propagated to the next steps.
+                propagatedTail = propagatedTail || outputRecord.isTail
+                val outputRecordLatch = when {
+                    outputRecord.isTail || recordsLatch != null -> recordsLatch
+                    else -> recordsBeforeTailLatch ?: SuspendedCountLatch().also { recordsBeforeTailLatch = it }
+                }
+                val precedingRecordsLatch = recordsBeforeTailLatch.takeIf { outputRecord.isTail }
+                nextSteps.forEach { nextStep ->
+                    // Each next step is executed in its individual coroutine and with a dedicated context.
+                    @Suppress("UNCHECKED_CAST")
+                    val nextContext = StepContextBuilder.next<Any?, Any?, Any?>(
+                        outputRecord.value,
+                        stepContext as StepContext<Any?, Any?>,
+                        nextStep.name
+                    )
+                    nextContext.isTail = outputRecord.isTail
+                    launchNextStep(
+                        minionScope, minion, nextStep, nextContext, completionConsumer, outputRecordLatch, precedingRecordsLatch
+                    )
                 }
             }
+        } catch (e: CancellationException) {
+            // The records generated but not consumed yet are left unprocessed.
+            (stepContext as? StepContextImpl<*, *>)?.pendingOutputRecordsCount?.takeIf { it > 0 }?.let { pending ->
+                nextSteps.forEach { reportUnprocessedRecords(minion, it, stepContext, pending.toInt()) }
+            }
+            throw e
         }
 
+        // The contexts derived from the current one, now completely executed, are tails when it is, and should then
+        // follow its other records.
+        val precedingRecordsLatch = recordsBeforeTailLatch.takeIf { stepContext.isTail }
         if (stepContext.isExhausted) {
             log.trace { "The context is exhausted" }
             nextSteps.forEach { nextStep ->
                 val nextContext = StepContextBuilder.next(stepContext, nextStep.name)
-                minion.launch(minionScope) {
-                    log.trace { "Launching the coroutine for the next error processing step ${nextStep.name}" }
-                    propagateStepExecution(minionScope, minion, nextStep, nextContext, completionConsumer)
-                }
+                launchNextStep(
+                    minionScope, minion, nextStep, nextContext, completionConsumer, recordsLatch, precedingRecordsLatch
+                )
             }
         } else if (!stepContext.generatedOutput) {
             log.trace { "The context $stepContext generated no output" }
@@ -248,7 +309,7 @@ class RunnerImpl(
             // is executed.
             if (completionConsumer != null) {
                 log.trace { "Executing the completion consumer" }
-                minion.launch(minionScope) {
+                minion.launch(minionScope, countLatch = recordsLatch) {
                     completionConsumer(stepContext)
                 }
             }
@@ -266,16 +327,90 @@ class RunnerImpl(
             log.trace { "Propagating completion for minion ${stepContext.minionId} from context $stepContext" }
             val tailContext = TailStepContext(stepContext)
             nextSteps.forEach { nextStep ->
-                minion.launch(minionScope) {
-                    log.trace { "Launching the coroutine for the next step ${nextStep.name}" }
-                    propagateStepExecution(
-                        minionScope,
-                        minion,
-                        nextStep,
-                        tailContext.copy(stepName = nextStep.name),
-                        completionConsumer
+                launchNextStep(
+                    minionScope, minion, nextStep, tailContext.copy(stepName = nextStep.name), completionConsumer,
+                    recordsLatch, precedingRecordsLatch
+                )
+            }
+        }
+    }
+
+    /**
+     * Launches the [Job] executing [nextStep] and its successors with [nextContext], once the jobs counted by
+     * [precedingRecordsLatch] are complete.
+     *
+     * @param recordsLatch latch counting the jobs processing a record preceding the tail, if any
+     * @param precedingRecordsLatch latch counting the jobs processing the records preceding [nextContext] as tail
+     */
+    private suspend fun launchNextStep(
+        minionScope: CoroutineScope,
+        minion: Minion,
+        nextStep: Step<*, *>,
+        nextContext: StepContext<*, *>,
+        completionConsumer: (suspend (stepContext: StepContext<*, *>) -> Unit)?,
+        recordsLatch: SuspendedCountLatch?,
+        precedingRecordsLatch: SuspendedCountLatch?
+    ) {
+        val job = minion.launch(minionScope, countLatch = recordsLatch) {
+            var processing = false
+            try {
+                precedingRecordsLatch?.let {
+                    log.trace { "Waiting for the records preceding the tail to be processed before executing the step ${nextStep.name}" }
+                    it.await()
+                }
+                log.trace { "Launching the coroutine for the next step ${nextStep.name}" }
+                processing = true
+                propagateStepExecution(minionScope, minion, nextStep, nextContext, completionConsumer, recordsLatch)
+            } catch (e: CancellationException) {
+                if (!processing) {
+                    reportUnprocessedRecords(minion, nextStep, nextContext, 1)
+                }
+                throw e
+            }
+        }
+        if (job == null) {
+            reportUnprocessedRecords(minion, nextStep, nextContext, 1)
+        }
+    }
+
+    /**
+     * Reports [count] records of [context] that [step] could not process because [minion] was stopped:
+     * - when the minion completed while the records were still in progress, an error is attached to the step,
+     *   making the campaign fail;
+     * - when the minion was interrupted and [failRecordsOfInterruptedMinions] was called, the records are counted as
+     *   failed executions of the step;
+     * - otherwise, the minion was deliberately interrupted and the records are ignored.
+     *
+     * Only the records of steps visible in the report and actually to execute are considered.
+     */
+    private suspend fun reportUnprocessedRecords(minion: Minion, step: Step<*, *>, context: StepContext<*, *>, count: Int) {
+        if (count <= 0 || context is TailStepContext || context.isExhausted || !isReportedStep(step)) {
+            return
+        }
+        withContext(NonCancellable) {
+            when {
+                (minion as? MinionImpl)?.isInterrupted == false -> {
+                    val droppedRecords = recordsDroppedByCompletedMinions.computeIfAbsent(step.name) { AtomicInteger() }
+                        .addAndGet(count)
+                    log.error { "$droppedRecords record(s) could not be processed by the step ${step.name}, because their minion completed before" }
+                    reportLiveStateRegistry.put(
+                        context.campaignKey,
+                        context.scenarioName,
+                        step.name,
+                        ReportMessageSeverity.ERROR,
+                        "$DROPPED_RECORDS_MESSAGE_ID_PREFIX${step.name}",
+                        "$droppedRecords record(s) could not be processed, because their minion completed before"
                     )
                 }
+
+                failRecordsOfInterruptedMinions -> reportLiveStateRegistry.recordFailedStepExecution(
+                    context.campaignKey,
+                    context.scenarioName,
+                    step.name,
+                    count
+                )
+
+                else -> log.trace { "$count record(s) not processed by the step ${step.name}, because their minion was interrupted" }
             }
         }
     }
@@ -332,6 +467,12 @@ class RunnerImpl(
     }
 
 
+    private fun isReportedStep(step: Step<*, *>): Boolean = when (step) {
+        is ReportingStepDecorator<*, *> -> true
+        is StepDecorator<*, *> -> isReportedStep(step.decorated)
+        else -> false
+    }
+
     private fun isErrorProcessingStep(step: Step<*, *>): Boolean {
         return if (step is StepDecorator<*, *>) {
             isErrorProcessingStep(step.decorated)
@@ -341,6 +482,8 @@ class RunnerImpl(
     }
 
     companion object {
+
+        private const val DROPPED_RECORDS_MESSAGE_ID_PREFIX = "dropped-records-"
 
         @JvmStatic
         private val log = logger()

@@ -21,15 +21,27 @@
 
 package io.qalipsis.core.factory.orchestration
 
+import assertk.assertThat
+import assertk.assertions.containsExactly
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.confirmVerified
 import io.mockk.slot
+import io.qalipsis.api.context.CompletionContext
 import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.StepStartStopContext
 import io.qalipsis.api.meters.CampaignMeterRegistry
+import io.qalipsis.api.report.CampaignReportLiveStateRegistry
+import io.qalipsis.api.report.ReportMessageSeverity
 import io.qalipsis.api.retry.RetryPolicy
+import io.qalipsis.api.runtime.DirectedAcyclicGraph
 import io.qalipsis.api.sync.SuspendedCountLatch
+import io.qalipsis.core.factory.ForwarderTestStep
+import io.qalipsis.core.factory.TestStep
 import io.qalipsis.core.factory.generate
 import io.qalipsis.core.factory.noOutput
 import io.qalipsis.core.factory.steps
+import io.qalipsis.core.factory.steps.ReportingStepDecorator
 import io.qalipsis.core.factory.testDag
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
@@ -37,6 +49,13 @@ import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.time.QalipsisTimeAssertions
 import io.qalipsis.test.time.measureTime
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
@@ -44,6 +63,8 @@ import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * @author Eric Jessé
@@ -56,6 +77,8 @@ internal class RunnerImplTest {
     val testCoroutineDispatcher = TestDispatcherProvider()
 
     private val meterRegistry = relaxedMockk<CampaignMeterRegistry>()
+
+    private val reportLiveStateRegistry = relaxedMockk<CampaignReportLiveStateRegistry>()
 
     @Test
     @Timeout(30)
@@ -70,7 +93,7 @@ internal class RunnerImplTest {
                 }
             }
         }
-        val runner = RunnerImpl(this, meterRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -124,7 +147,7 @@ internal class RunnerImplTest {
             noOutput<Int>("step-1", generateException = true).forward("step-2").processError("step-3").forward("step-4")
                 .decoratedProcessError("step-5")
         }
-        val runner = RunnerImpl(this, meterRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -163,7 +186,7 @@ internal class RunnerImplTest {
             noOutput<Int>("step-1", generateException = true)
                 .forward("step-2").recoverError("step-3", 2).forward("step-4")
         }
-        val runner = RunnerImpl(this, meterRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -202,7 +225,7 @@ internal class RunnerImplTest {
                     forward("step-5")
                 }
             }
-            val runner = RunnerImpl(this, meterRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
             val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
             // when
@@ -245,7 +268,7 @@ internal class RunnerImplTest {
             generate("step-1", output = 12, retryPolicy = retryPolicy)
                 .forward("step-2")
         }
-        val runner = RunnerImpl(this, meterRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -279,7 +302,7 @@ internal class RunnerImplTest {
                     }
                 }
             }
-            val runner = RunnerImpl(this, meterRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
             val minion1 = MinionImpl("my-minion-1", "my-campaign", "my-scenario", false, false)
             val minion2 = MinionImpl("my-minion-2", "my-campaign", "my-scenario", false, false)
 
@@ -326,7 +349,7 @@ internal class RunnerImplTest {
                     }
                 }
             }
-            val runner = RunnerImpl(this, meterRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
             val minion1 = MinionImpl("my-minion-1", "my-campaign", "my-scenario", false, false)
             val minion2 = MinionImpl("my-minion-2", "my-campaign", "my-scenario", false, false)
 
@@ -352,4 +375,325 @@ internal class RunnerImplTest {
             }
         }
 
+    @Test
+    @Timeout(10)
+    fun `given records before the tail when they are slower then the next steps complete after all of them`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val witness = CompletionWitnessTestStep<Int>("step-4")
+            val dag = testDag {
+                generate("step-1", 1).repeated("step-2", 5).addNext(SlowBeforeTailTestStep<Int>("step-3").also {
+                    it.addNext(witness)
+                })
+            }
+
+            // when
+            runAndJoin(dag)
+
+            // then
+            witness.apply {
+                assertExecutionCount(5)
+                assertCompletionCount(1)
+                assertThat(executionsAtCompletion).containsExactly(5)
+            }
+        }
+
+    @Test
+    @Timeout(10)
+    fun `given records without tail when slower than the generated tail then the next steps complete after them`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val witness = CompletionWitnessTestStep<Int>("step-3")
+            val dag = testDag {
+                addStep(RecordsBeforeTailTestStep("step-1", recordsCount = 3, failing = false).also { root ->
+                    root.addNext(SlowBeforeTailTestStep<Int>("step-2").also { it.addNext(witness) })
+                })
+            }
+
+            // when
+            runAndJoin(dag)
+
+            // then
+            witness.apply {
+                assertExecutionCount(3)
+                assertCompletionCount(1)
+                assertThat(executionsAtCompletion).containsExactly(3)
+            }
+        }
+
+    @Test
+    @Timeout(10)
+    fun `given records before a failure when slower than the exhausted tail then the next steps complete after them`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val witness = CompletionWitnessTestStep<Int>("step-3")
+            val dag = testDag {
+                addStep(RecordsBeforeTailTestStep("step-1", recordsCount = 2, failing = true).also { root ->
+                    root.addNext(SlowBeforeTailTestStep<Int>("step-2").also { it.addNext(witness) })
+                })
+            }
+
+            // when
+            runAndJoin(dag)
+
+            // then
+            witness.apply {
+                assertExecutionCount(2)
+                assertCompletionCount(1)
+                assertThat(executionsAtCompletion).containsExactly(2)
+            }
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given a minion interrupted to fail its records when records are in flight then they are counted as failures`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val blockingStep = BlockingTestStep<Int>("step-2")
+            val dag = testDag {
+                addStep(RecordsAndTailTestStep("step-1", recordsCount = 2).also { it.addNext(reported(blockingStep)) })
+            }
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+            runner.failRecordsOfInterruptedMinions()
+            runner.run(minion, dag)
+            // The records before the tail are being executed, the tail waits for them.
+            repeat(2) { blockingStep.entered.receive() }
+
+            // when
+            interruptWhileBlocked(minion, blockingStep)
+
+            // then
+            coVerifyOnce {
+                reportLiveStateRegistry.recordFailedStepExecution("my-campaign", "my-scenario", "step-2", 1)
+            }
+            confirmVerified(reportLiveStateRegistry)
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given a minion interrupted without failing its records when records are in flight then they are ignored`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val blockingStep = BlockingTestStep<Int>("step-2")
+            val dag = testDag {
+                addStep(RecordsAndTailTestStep("step-1", recordsCount = 2).also { it.addNext(reported(blockingStep)) })
+            }
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+            runner.run(minion, dag)
+            repeat(2) { blockingStep.entered.receive() }
+
+            // when
+            interruptWhileBlocked(minion, blockingStep)
+
+            // then
+            confirmVerified(reportLiveStateRegistry)
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given a minion completed when records are still generated then an error is reported`() =
+        // The jobs waiting for the completion of the refused records are never completed, and are cancelled after the test.
+        testCoroutineDispatcher.run {
+            // given
+            val generator = GatedRecordsTestStep("step-1")
+            val nextStep = SignalingTestStep<Int>("step-2")
+            val dag = testDag {
+                addStep(generator.also { it.addNext(reported(nextStep)) })
+            }
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+            runner.run(minion, dag)
+            nextStep.entered.receive()
+
+            // when
+            minion.stop(interrupt = false)
+            generator.gate.complete(Unit)
+            generator.completed.await()
+
+            // then
+            // The refused record is reported by the coroutine consuming the output, concurrently to the step.
+            coVerify(exactly = 1, timeout = 2000) {
+                reportLiveStateRegistry.put(
+                    "my-campaign",
+                    "my-scenario",
+                    "step-2",
+                    ReportMessageSeverity.ERROR,
+                    "dropped-records-step-2",
+                    "1 record(s) could not be processed, because their minion completed before"
+                )
+            }
+            coVerify(exactly = 0) { reportLiveStateRegistry.recordFailedStepExecution(any(), any(), any(), any(), any()) }
+            confirmVerified(reportLiveStateRegistry)
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given a minion completing normally when all the records are processed then neither error nor failure is reported`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val generator = GatedRecordsTestStep("step-1").also { it.gate.complete(Unit) }
+            val dag = testDag {
+                addStep(generator.also { it.addNext(reported(TestStep<Int, Unit>("step-2"))) })
+            }
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            runner.failRecordsOfInterruptedMinions()
+            val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+
+            // when
+            runner.run(minion, dag)
+            withTimeout(5000) {
+                minion.join()
+            }
+
+            // then
+            confirmVerified(reportLiveStateRegistry)
+        }
+
+    /**
+     * Interrupts [minion], while the records being executed by [blockingStep] are still not released.
+     */
+    private suspend fun interruptWhileBlocked(minion: MinionImpl, blockingStep: BlockingTestStep<*>) {
+        minion.stop(interrupt = true)
+        blockingStep.release.complete(Unit)
+        // Lets the cancelled jobs complete.
+        delay(100)
+    }
+
+    /**
+     * Wraps [step] into a started [ReportingStepDecorator], reporting to a registry other than [reportLiveStateRegistry].
+     */
+    private suspend fun <I, O> reported(step: TestStep<I, O>): ReportingStepDecorator<I, O> =
+        ReportingStepDecorator(step, false, relaxedMockk(), relaxedMockk(), relaxedMockk()).also {
+            it.start(StepStartStopContext("my-campaign", "my-scenario", "my-dag", step.name, 1))
+        }
+
+    private suspend fun CoroutineScope.runAndJoin(dag: DirectedAcyclicGraph) {
+        val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+        RunnerImpl(this, meterRegistry, reportLiveStateRegistry).run(minion, dag)
+        withTimeout(5000) {
+            minion.join()
+        }
+    }
+
+    /**
+     * Step generating [recordsCount] records that are not the tail, then failing when [failing] is true.
+     */
+    private class RecordsBeforeTailTestStep(id: String, private val recordsCount: Int, private val failing: Boolean) :
+        TestStep<Unit, Int>(id) {
+
+        override suspend fun execute(context: StepContext<Unit, Int>) {
+            super.execute(context)
+            context.isTail = false
+            repeat(recordsCount) { context.send(it) }
+            context.isTail = true
+            if (failing) {
+                throw RuntimeException()
+            }
+        }
+    }
+
+    /**
+     * Step generating [recordsCount] records that are not the tail, then a record as tail.
+     */
+    private class RecordsAndTailTestStep(id: String, private val recordsCount: Int) : TestStep<Unit, Int>(id) {
+
+        override suspend fun execute(context: StepContext<Unit, Int>) {
+            super.execute(context)
+            context.isTail = false
+            repeat(recordsCount) { context.send(it) }
+            context.isTail = true
+            context.send(recordsCount)
+        }
+    }
+
+    /**
+     * Step generating a first record, then a second one once [gate] is open.
+     */
+    private class GatedRecordsTestStep(id: String) : TestStep<Unit, Int>(id) {
+
+        val gate = CompletableDeferred<Unit>()
+
+        val completed = CompletableDeferred<Unit>()
+
+        override suspend fun execute(context: StepContext<Unit, Int>) {
+            super.execute(context)
+            context.isTail = false
+            context.send(0)
+            gate.await()
+            context.send(1)
+            context.isTail = true
+            completed.complete(Unit)
+        }
+    }
+
+    /**
+     * Step signaling each of its executions.
+     */
+    private open class SignalingTestStep<I>(id: String) : TestStep<I, Unit>(id) {
+
+        val entered = Channel<Unit>(Channel.UNLIMITED)
+
+        override suspend fun execute(context: StepContext<I, Unit>) {
+            super.execute(context)
+            entered.send(Unit)
+        }
+    }
+
+    /**
+     * Step blocking each of its executions until it is cancelled, then until [release] is completed, in order to
+     * simulate a slow cancellation.
+     */
+    private class BlockingTestStep<I>(id: String) : SignalingTestStep<I>(id) {
+
+        val release = CompletableDeferred<Unit>()
+
+        override suspend fun execute(context: StepContext<I, Unit>) {
+            super.execute(context)
+            try {
+                awaitCancellation()
+            } finally {
+                withContext(NonCancellable) { release.await() }
+            }
+        }
+    }
+
+    /**
+     * Step forwarding its input, and delaying the records that are not the tail.
+     */
+    private class SlowBeforeTailTestStep<I>(id: String) : ForwarderTestStep<I>(id) {
+
+        override suspend fun execute(context: StepContext<I, I>) {
+            if (!context.isTail) {
+                delay(RECORDS_BEFORE_TAIL_DELAY_MS)
+            }
+            super.execute(context)
+        }
+    }
+
+    /**
+     * Step recording its count of executions at the time it is completed.
+     */
+    private class CompletionWitnessTestStep<I>(id: String) : TestStep<I, Unit>(id) {
+
+        private val executions = AtomicInteger()
+
+        val executionsAtCompletion: MutableList<Int> = CopyOnWriteArrayList()
+
+        override suspend fun execute(context: StepContext<I, Unit>) {
+            super.execute(context)
+            executions.incrementAndGet()
+        }
+
+        override suspend fun complete(completionContext: CompletionContext) {
+            super.complete(completionContext)
+            executionsAtCompletion += executions.get()
+        }
+    }
+
+    private companion object {
+
+        const val RECORDS_BEFORE_TAIL_DELAY_MS = 100L
+    }
 }

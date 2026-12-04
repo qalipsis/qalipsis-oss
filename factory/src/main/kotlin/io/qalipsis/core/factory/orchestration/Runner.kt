@@ -74,4 +74,10 @@ interface Runner {
      * @param completionContext the completion context for the minion
      */
     suspend fun complete(minion: Minion, rootStep: Step<*, *>, completionContext: CompletionContext): Job?
+
+    /**
+     * Makes the records left unprocessed by the minions interrupted from now on, until the start of the next campaign,
+     * be counted as failed executions of the steps they did not reach.
+     */
+    fun failRecordsOfInterruptedMinions()
 }
