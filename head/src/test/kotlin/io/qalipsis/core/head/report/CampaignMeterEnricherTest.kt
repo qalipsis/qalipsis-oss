@@ -34,7 +34,9 @@ import io.qalipsis.api.report.TimeSeriesDataProvider
 import io.qalipsis.api.report.TimeSeriesMeter
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import kotlinx.coroutines.CancellationException
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Instant
 
@@ -73,6 +75,45 @@ internal class CampaignMeterEnricherTest {
             assertThat(result["camp-1"]!!.campaignMeters).isEmpty()
             assertThat(result["camp-1"]!!.byScenario).isEqualTo(emptyMap())
             assertThat(result["camp-1"]!!.byScenarioAndStep).isEqualTo(emptyMap())
+        }
+
+    @Test
+    internal fun `given a failing time series data provider when distributing then empty distributions are returned`() =
+        testDispatcherProvider.runTest {
+            // given
+            val subject = CampaignMeterEnricher(timeSeriesDataProvider)
+            coEvery {
+                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1", "camp-2"), emptyList())
+            } throws RuntimeException("The storage is not available")
+
+            // when
+            val result = subject.distribute("my-tenant", listOf("camp-1", "camp-2"))
+
+            // then
+            assertThat(result).isEqualTo(
+                mapOf(
+                    "camp-1" to MeterDistribution(emptyList(), emptyMap(), emptyMap()),
+                    "camp-2" to MeterDistribution(emptyList(), emptyMap(), emptyMap())
+                )
+            )
+        }
+
+    @Test
+    internal fun `given a cancelled retrieval of the meters when distributing then the cancellation is propagated`() =
+        testDispatcherProvider.runTest {
+            // given
+            val subject = CampaignMeterEnricher(timeSeriesDataProvider)
+            coEvery {
+                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
+            } throws CancellationException("The retrieval was cancelled")
+
+            // when
+            val exception = assertThrows<CancellationException> {
+                subject.distribute("my-tenant", listOf("camp-1"))
+            }
+
+            // then
+            assertThat(exception.message).isEqualTo("The retrieval was cancelled")
         }
 
     @Test
