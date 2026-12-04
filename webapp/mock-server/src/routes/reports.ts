@@ -48,10 +48,10 @@ reportsRouter.post('/', (req, res) => {
     creator: 'qalipsis-dev',
     displayName: body.displayName,
     description: body.description,
-    sharingMode: body.sharingMode ?? 'NONE',
-    campaignKeys: body.campaignKeys,
-    campaignNamesPatterns: body.campaignNamesPatterns,
-    scenarioNamesPatterns: body.scenarioNamesPatterns,
+    sharingMode: body.sharingMode ?? 'READONLY',
+    campaignKeys: body.campaignKeys ?? [],
+    campaignNamesPatterns: body.campaignNamesPatterns ?? [],
+    scenarioNamesPatterns: body.scenarioNamesPatterns ?? [],
     resolvedCampaigns: (body.campaignKeys ?? [])
       .map((k) => db.campaigns.get(k))
       .filter((c): c is NonNullable<typeof c> => !!c)
