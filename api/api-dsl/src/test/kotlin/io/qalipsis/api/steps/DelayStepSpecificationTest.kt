@@ -18,6 +18,10 @@
 
 package io.qalipsis.api.steps
 
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.hasMessage
+import assertk.assertions.isEmpty
 import io.qalipsis.api.exceptions.InvalidSpecificationException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -81,4 +85,24 @@ internal class DelayStepSpecificationTest {
         }
     }
 
+    @Test
+    internal fun `given a duration shorter than one millisecond when creating a delay then the specification is refused`() {
+        val previousStep = DummyStepSpecification()
+
+        val exception = assertThrows<InvalidSpecificationException> {
+            previousStep.delay(Duration.ofNanos(999_999))
+        }
+
+        assertThat(exception).hasMessage("The delay should be at least 1 ms long")
+        assertThat(previousStep.nextSteps).isEmpty()
+    }
+
+    @Test
+    internal fun `given a duration of exactly one millisecond when creating a delay then the delay is added`() {
+        val previousStep = DummyStepSpecification()
+
+        previousStep.delay(Duration.ofNanos(1_000_000))
+
+        assertThat(previousStep.nextSteps).containsExactly(DelayStepSpecification<Int>(Duration.ofMillis(1)))
+    }
 }

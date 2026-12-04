@@ -33,22 +33,25 @@ data class DelayStepSpecification<INPUT>(
     @PositiveDuration val duration: Duration
 ) : AbstractStepSpecification<INPUT, INPUT, DelayStepSpecification<INPUT>>()
 
+private val SHORTEST_DELAY: Duration = Duration.ofMillis(1)
+
 /**
  * Delays the workflow with the specified duration in milliseconds.
  *
- * @param duration the delay to set between the previous and next step, in millisecond.
+ * @param duration the delay to set between the previous and next step, in milliseconds, at least 1
  */
 fun <INPUT> StepSpecification<*, INPUT, *>.delay(duration: Long): DelayStepSpecification<INPUT> {
     return delay(Duration.ofMillis(duration))
 }
 
 /**
- * Delays the workflow with the specified duration.
+ * Delays the workflow with the specified duration, with a precision of one millisecond: the duration is truncated
+ * to the millisecond.
  *
- * @param duration the delay to set between the previous and next step.
+ * @param duration the delay to set between the previous and next step, at least 1 ms long
  */
 fun <INPUT> StepSpecification<*, INPUT, *>.delay(duration: Duration): DelayStepSpecification<INPUT> {
-    if (duration.isZero || duration.isNegative) {
+    if (duration < SHORTEST_DELAY) {
         throw InvalidSpecificationException("The delay should be at least 1 ms long")
     }
     val step = DelayStepSpecification<INPUT>(duration)
