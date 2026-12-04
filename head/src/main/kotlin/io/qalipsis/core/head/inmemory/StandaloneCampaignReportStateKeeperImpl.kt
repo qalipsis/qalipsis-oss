@@ -302,10 +302,7 @@ class StandaloneCampaignReportStateKeeperImpl(
         val resolvedZonesByKey = allResolvedZones.associateBy { it.key }
 
         // Bulk-fetch all meters for all campaigns.
-        val scenariosOfAllCampaigns = knownKeys.flatMap { key ->
-            campaignStates[key]?.keys ?: emptyList()
-        }.distinct()
-        val metersByCampaignKey = campaignMeterEnricher.distribute(tenant, knownKeys, scenariosOfAllCampaigns)
+        val metersByCampaignKey = campaignMeterEnricher.distribute(tenant, knownKeys)
 
         return knownKeys.mapNotNull { campaignKey ->
             val scenariosReports = campaignStates[campaignKey]

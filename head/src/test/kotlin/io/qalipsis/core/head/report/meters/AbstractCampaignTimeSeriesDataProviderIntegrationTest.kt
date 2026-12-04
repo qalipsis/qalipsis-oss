@@ -215,6 +215,33 @@ internal abstract class AbstractCampaignTimeSeriesDataProviderIntegrationTest {
     }
 
     @Test
+    internal fun `given meters with and without scenario when retrieving without scenario names then all the meters of the campaign are returned`() =
+        testDispatcherProvider.run {
+            val now = Instant.parse("2024-01-10T16:30:00Z")
+            listOf("sc1", null).forEach { scenario ->
+                feedbackListener.notify(
+                    CampaignMetersFeedback(
+                        meters = listOf(
+                            CampaignMeterSnapshot(
+                                name = "gauge",
+                                tags = """{"scope":"campaign"}""",
+                                timestampEpochMs = now.toEpochMilli(),
+                                tenant = "t1",
+                                campaign = "camp1",
+                                scenario = scenario,
+                                type = "gauge",
+                                value = 1.0
+                            )
+                        )
+                    )
+                )
+            }
+
+            val result = dataProvider.retrieveCampaignMeters("t1", listOf("camp1"))
+            assertThat(result.map { it.scenario }.toSet()).isEqualTo(setOf("sc1", null))
+        }
+
+    @Test
     internal fun `should return empty when tenant or campaign not found`() = testDispatcherProvider.run {
         val now = Instant.parse("2024-01-10T17:00:00Z")
         feedbackListener.notify(

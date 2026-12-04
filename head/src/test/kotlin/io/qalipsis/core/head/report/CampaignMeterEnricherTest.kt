@@ -67,7 +67,7 @@ internal class CampaignMeterEnricherTest {
             val subject = CampaignMeterEnricher(null)
 
             // when
-            val result = subject.distribute("my-tenant", listOf("camp-1"), listOf("scenario-1"))
+            val result = subject.distribute("my-tenant", listOf("camp-1"))
 
             // then
             assertThat(result["camp-1"]!!.campaignMeters).isEmpty()
@@ -82,17 +82,17 @@ internal class CampaignMeterEnricherTest {
         val campaignMeter1 = meter("cpu", scenario = null)
         val campaignMeter2 = meter("mem", scenario = null)
         coEvery {
-            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("scenario-1"))
+            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
         } returns listOf(campaignMeter1, campaignMeter2)
 
         // when
-        val result = subject.distribute("my-tenant", listOf("camp-1"), listOf("scenario-1"))
+        val result = subject.distribute("my-tenant", listOf("camp-1"))
 
         // then
         assertThat(result["camp-1"]!!.campaignMeters).containsExactly(campaignMeter1, campaignMeter2)
         assertThat(result["camp-1"]!!.byScenario).isEqualTo(emptyMap())
         assertThat(result["camp-1"]!!.byScenarioAndStep).isEqualTo(emptyMap())
-        coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("scenario-1")) }
+        coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
         confirmVerified(timeSeriesDataProvider)
     }
 
@@ -103,17 +103,17 @@ internal class CampaignMeterEnricherTest {
             val subject = CampaignMeterEnricher(timeSeriesDataProvider)
             val scenarioMeter = meter("rps", scenario = "sc-1", stepTag = null)
             coEvery {
-                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
             } returns listOf(scenarioMeter)
 
             // when
-            val result = subject.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            val result = subject.distribute("my-tenant", listOf("camp-1"))
 
             // then
             assertThat(result["camp-1"]!!.campaignMeters).isEmpty()
             assertThat(result["camp-1"]!!.byScenario).isEqualTo(mapOf("sc-1" to listOf(scenarioMeter)))
             assertThat(result["camp-1"]!!.byScenarioAndStep).isEqualTo(emptyMap())
-            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
             confirmVerified(timeSeriesDataProvider)
         }
 
@@ -124,11 +124,11 @@ internal class CampaignMeterEnricherTest {
             val subject = CampaignMeterEnricher(timeSeriesDataProvider)
             val stepMeter = meter("latency", scenario = "sc-1", stepTag = "step-A")
             coEvery {
-                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
             } returns listOf(stepMeter)
 
             // when
-            val result = subject.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            val result = subject.distribute("my-tenant", listOf("camp-1"))
 
             // then
             assertThat(result["camp-1"]!!.campaignMeters).isEmpty()
@@ -142,7 +142,7 @@ internal class CampaignMeterEnricherTest {
                     )
                 )
             )
-            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
             confirmVerified(timeSeriesDataProvider)
         }
 
@@ -155,11 +155,11 @@ internal class CampaignMeterEnricherTest {
         val stepMeter1 = meter("latency", scenario = "sc-1", stepTag = "step-A")
         val stepMeter2 = meter("errors", scenario = "sc-2", stepTag = "step-B")
         coEvery {
-            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1", "sc-2"))
+            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
         } returns listOf(campaignMeter, scenarioMeter, stepMeter1, stepMeter2)
 
         // when
-        val result = subject.distribute("my-tenant", listOf("camp-1"), listOf("sc-1", "sc-2"))
+        val result = subject.distribute("my-tenant", listOf("camp-1"))
 
         // then
         assertThat(result["camp-1"]!!.campaignMeters).containsExactly(campaignMeter)
@@ -170,15 +170,32 @@ internal class CampaignMeterEnricherTest {
                 "sc-2" to mapOf("step-B" to listOf(stepMeter2))
             )
         )
-        coVerify {
-            timeSeriesDataProvider.retrieveCampaignMeters(
-                "my-tenant",
-                listOf("camp-1"),
-                listOf("sc-1", "sc-2")
-            )
-        }
+        coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
         confirmVerified(timeSeriesDataProvider)
     }
+
+    @Test
+    internal fun `given meters with blank scenario or step tags when distributing then they are placed at the campaign or scenario level`() =
+        testDispatcherProvider.runTest {
+            // given
+            val subject = CampaignMeterEnricher(timeSeriesDataProvider)
+            val campaignMeter = meter("cpu", scenario = "")
+            val scenarioMeter = meter("heap", scenario = "sc-1", stepTag = "")
+            val stepMeter = meter("latency", scenario = "sc-1", stepTag = "step-A")
+            coEvery {
+                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
+            } returns listOf(campaignMeter, scenarioMeter, stepMeter)
+
+            // when
+            val result = subject.distribute("my-tenant", listOf("camp-1"))
+
+            // then
+            assertThat(result["camp-1"]!!.campaignMeters).containsExactly(campaignMeter)
+            assertThat(result["camp-1"]!!.byScenario).isEqualTo(mapOf("sc-1" to listOf(scenarioMeter)))
+            assertThat(result["camp-1"]!!.byScenarioAndStep).isEqualTo(mapOf("sc-1" to mapOf("step-A" to listOf(stepMeter))))
+            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
+            confirmVerified(timeSeriesDataProvider)
+        }
 
     @Test
     internal fun `scenarioMeters should return meters for the requested scenario`() =
@@ -188,22 +205,16 @@ internal class CampaignMeterEnricherTest {
             val meter1 = meter("rps", scenario = "sc-1")
             val meter2 = meter("cpu", scenario = "sc-2")
             coEvery {
-                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1", "sc-2"))
+                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
             } returns listOf(meter1, meter2)
 
             // when
-            val distribution = subject.distribute("my-tenant", listOf("camp-1"), listOf("sc-1", "sc-2"))
+            val distribution = subject.distribute("my-tenant", listOf("camp-1"))
 
             // then
             assertThat(distribution["camp-1"]!!.scenarioMeters("sc-1")).containsExactly(meter1)
             assertThat(distribution["camp-1"]!!.scenarioMeters("sc-2")).containsExactly(meter2)
-            coVerify {
-                timeSeriesDataProvider.retrieveCampaignMeters(
-                    "my-tenant",
-                    listOf("camp-1"),
-                    listOf("sc-1", "sc-2")
-                )
-            }
+            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
             confirmVerified(timeSeriesDataProvider)
         }
 
@@ -215,16 +226,16 @@ internal class CampaignMeterEnricherTest {
             val meterA = meter("latency", scenario = "sc-1", stepTag = "step-A")
             val meterB = meter("errors", scenario = "sc-1", stepTag = "step-B")
             coEvery {
-                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
             } returns listOf(meterA, meterB)
 
             // when
-            val distribution = subject.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            val distribution = subject.distribute("my-tenant", listOf("camp-1"))
 
             // then
             assertThat(distribution["camp-1"]!!.stepMeters("sc-1", "step-A")).containsExactly(meterA)
             assertThat(distribution["camp-1"]!!.stepMeters("sc-1", "step-B")).containsExactly(meterB)
-            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+            coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
             confirmVerified(timeSeriesDataProvider)
         }
 
@@ -233,15 +244,15 @@ internal class CampaignMeterEnricherTest {
         // given
         val subject = CampaignMeterEnricher(timeSeriesDataProvider)
         coEvery {
-            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
         } returns emptyList()
 
         // when
-        val distribution = subject.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+        val distribution = subject.distribute("my-tenant", listOf("camp-1"))
 
         // then
         assertThat(distribution["camp-1"]!!.scenarioMeters("unknown-scenario")).isEmpty()
-        coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+        coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
         confirmVerified(timeSeriesDataProvider)
     }
 
@@ -251,16 +262,16 @@ internal class CampaignMeterEnricherTest {
         val subject = CampaignMeterEnricher(timeSeriesDataProvider)
         val meterA = meter("latency", scenario = "sc-1", stepTag = "step-A")
         coEvery {
-            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList())
         } returns listOf(meterA)
 
         // when
-        val distribution = subject.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+        val distribution = subject.distribute("my-tenant", listOf("camp-1"))
 
         // then
         assertThat(distribution["camp-1"]!!.stepMeters("sc-1", "unknown-step")).isEmpty()
         assertThat(distribution["camp-1"]!!.stepMeters("unknown-scenario", "step-A")).isEmpty()
-        coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+        coVerify { timeSeriesDataProvider.retrieveCampaignMeters("my-tenant", listOf("camp-1"), emptyList()) }
         confirmVerified(timeSeriesDataProvider)
     }
 

@@ -103,8 +103,7 @@ class DatabaseCampaignReportProvider(
 
             val completedCampaigns = campaigns.filter { it.status !in RUNNING_STATUSES }
             val (configByCampaignKey, resolvedZonesByKey) = resolveZonesAndConfigs(tenant, completedCampaigns)
-            val metersByCampaignKey =
-                fetchMeters(tenant, completedCampaigns, scenariosFromReports.map { it.name }.distinct())
+            val metersByCampaignKey = fetchMeters(tenant, completedCampaigns)
 
             campaignEntities.map { campaignEntity ->
                 val campaign = campaignByEntityId[campaignEntity.id]!!
@@ -185,12 +184,11 @@ class DatabaseCampaignReportProvider(
     /** Skips the enricher call entirely when there are no completed campaigns, avoiding an unnecessary remote call. */
     private suspend fun fetchMeters(
         tenant: String,
-        completedCampaigns: List<Campaign>,
-        scenarioNames: List<String>
+        completedCampaigns: List<Campaign>
     ): Map<String, MeterDistribution> {
         val completedKeys = completedCampaigns.map { it.key }
         return if (completedKeys.isNotEmpty()) {
-            campaignMeterEnricher.distribute(tenant, completedKeys, scenarioNames)
+            campaignMeterEnricher.distribute(tenant, completedKeys)
         } else emptyMap()
     }
 
