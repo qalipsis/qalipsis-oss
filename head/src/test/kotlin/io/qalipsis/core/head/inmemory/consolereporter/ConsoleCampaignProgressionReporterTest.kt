@@ -23,17 +23,31 @@ package io.qalipsis.core.head.inmemory.consolereporter
 
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isLessThanOrEqualTo
 import com.varabyte.kotter.foundation.session
 import com.varabyte.kotter.runtime.terminal.TerminalSize
 import com.varabyte.kotter.runtime.terminal.inmemory.InMemoryTerminal
+import io.micronaut.core.order.OrderUtil
 import io.mockk.mockk
+import io.qalipsis.core.head.hook.CampaignHook
+import io.qalipsis.core.head.hook.ValidationCampaignHook
 import io.qalipsis.core.head.inmemory.consolereporter.ConsoleCampaignProgressionReporter.Companion.WIDTH
 import io.qalipsis.core.head.inmemory.consolereporter.ConsoleCampaignProgressionReporter.Companion.renderWidth
 import org.junit.jupiter.api.Test
 
 internal class ConsoleCampaignProgressionReporterTest {
+
+    @Test
+    fun `given other campaign hooks when ordering them then the console reporter is the last one`() {
+        val reporter = ConsoleCampaignProgressionReporter(mockk())
+        val validationHook = ValidationCampaignHook(mockk(), mockk())
+
+        val hooks = listOf<CampaignHook>(reporter, validationHook).sortedWith(OrderUtil.COMPARATOR)
+
+        assertThat(hooks).containsExactly(validationHook, reporter)
+    }
 
     @Test
     fun `given a terminal with a known width when computing the render width then it is at least the default width`() {

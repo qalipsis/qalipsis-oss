@@ -37,15 +37,20 @@ import io.qalipsis.api.steps.returns
 import io.qalipsis.api.steps.verify
 import io.qalipsis.core.configuration.ExecutionEnvironments.AUTOSTART
 import io.qalipsis.core.configuration.ExecutionEnvironments.STANDALONE
+import io.qalipsis.core.head.campaign.CampaignAutoStarter
+import io.qalipsis.runtime.Qalipsis
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 /**
  * @author Eric Jessé
@@ -169,6 +174,34 @@ internal class QalipsisBootstrapIntegrationTest {
     }
 
     @Test
+    @Timeout(60)
+    internal fun `given more scenarios than allowed when running the standalone process then it exits with an error`(
+        @TempDir tempDir: File
+    ) {
+        // given
+        val output = File(tempDir, "output.log")
+        val process = ProcessBuilder(
+            File(System.getProperty("java.home"), "bin/java").absolutePath,
+            "-Djava.awt.headless=true",
+            "-cp", System.getProperty("java.class.path"),
+            Qalipsis::class.java.name,
+            "-a",
+            "-s", "do-nothing-*"
+        ).redirectErrorStream(true).redirectOutput(output).start()
+
+        // when
+        val exited = process.waitFor(45, TimeUnit.SECONDS)
+
+        // then
+        if (!exited) {
+            process.destroyForcibly()
+        }
+        assertThat(exited).isTrue()
+        assertThat(process.exitValue()).isEqualTo(CampaignAutoStarter.EXIT_CODE_START_FAILURE)
+        assertThat(output.readText()).contains("The count of scenarios in the campaign should not exceed 4")
+    }
+
+    @Test
     @Timeout(30)
     internal fun `should start with property value`() {
         val randomValue = "${Math.random() * 100000}"
@@ -230,6 +263,18 @@ internal class QalipsisBootstrapIntegrationTest {
             .returns(Unit)
             .blackHole()
     }
+
+    @Scenario("do-nothing-scenario-2")
+    fun doNothingScenario2() = doNothingScenario()
+
+    @Scenario("do-nothing-scenario-3")
+    fun doNothingScenario3() = doNothingScenario()
+
+    @Scenario("do-nothing-scenario-4")
+    fun doNothingScenario4() = doNothingScenario()
+
+    @Scenario("do-nothing-scenario-5")
+    fun doNothingScenario5() = doNothingScenario()
 
     @Scenario("failing-scenario")
     fun failingScenario() {
