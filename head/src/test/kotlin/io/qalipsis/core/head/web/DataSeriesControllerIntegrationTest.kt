@@ -31,6 +31,7 @@ import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.type.Argument
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
+import io.micronaut.http.MediaType
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientResponseException
@@ -133,6 +134,49 @@ internal class DataSeriesControllerIntegrationTest {
             dataSeriesService.create(tenant = Defaults.TENANT, creator = Defaults.USERNAME, dataSeries = dataSeries)
         }
 
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
+            transform("body") { it.body() }.isDataClassEqualTo(createdDataSeries)
+        }
+        confirmVerified(dataSeriesService)
+    }
+
+    @Test
+    fun `given a creation request without sharing mode when creating a data series then the request is accepted without sharing mode`() {
+        // given
+        val requestBody = """{"displayName":"Time to response","dataType":"EVENTS","valueName":"my-event","filters":[]}"""
+        val createdDataSeries = DataSeries(
+            displayName = "Time to response",
+            dataType = EVENTS,
+            valueName = "my-event"
+        ).copy(reference = "qoi78qwedqwiz")
+        coEvery { dataSeriesService.create(any(), any(), any()) } returns createdDataSeries
+
+        // when
+        val response = httpClient.toBlocking().exchange(
+            HttpRequest.POST("/", requestBody).contentType(MediaType.APPLICATION_JSON_TYPE),
+            DataSeries::class.java
+        )
+
+        // then
+        coVerifyOnce {
+            dataSeriesService.create(
+                tenant = Defaults.TENANT,
+                creator = Defaults.USERNAME,
+                dataSeries = DataSeriesCreationRequest(
+                    displayName = "Time to response",
+                    sharingMode = null,
+                    dataType = EVENTS,
+                    valueName = "my-event",
+                    color = null,
+                    filters = emptySet(),
+                    fieldName = null,
+                    aggregationOperation = null,
+                    timeframeUnit = null,
+                    displayFormat = null
+                )
+            )
+        }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isDataClassEqualTo(createdDataSeries)

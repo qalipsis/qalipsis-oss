@@ -216,6 +216,7 @@ internal class DataSeriesServiceImplTest {
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-query"
             val dataSeries = DataSeriesCreationRequest(
                 displayName = "the-name",
+                sharingMode = SharingMode.WRITE,
                 dataType = DataType.EVENTS,
                 valueName = "my-event",
                 color = "#ff761c",
@@ -234,7 +235,7 @@ internal class DataSeriesServiceImplTest {
                 prop(DataSeries::reference).isEqualTo("the-reference")
                 prop(DataSeries::creator).isEqualTo("my-user")
                 prop(DataSeries::displayName).isEqualTo("the-name")
-                prop(DataSeries::sharingMode).isEqualTo(SharingMode.READONLY)
+                prop(DataSeries::sharingMode).isEqualTo(SharingMode.WRITE)
                 prop(DataSeries::dataType).isEqualTo(DataType.EVENTS)
                 prop(DataSeries::valueName).isEqualTo("my-event")
                 prop(DataSeries::valueName).isEqualTo("my-event")
@@ -276,7 +277,7 @@ internal class DataSeriesServiceImplTest {
                         prop(DataSeriesEntity::tenantId).isEqualTo(123L)
                         prop(DataSeriesEntity::creatorId).isEqualTo(456L)
                         prop(DataSeriesEntity::displayName).isEqualTo("the-name")
-                        prop(DataSeriesEntity::sharingMode).isEqualTo(SharingMode.READONLY)
+                        prop(DataSeriesEntity::sharingMode).isEqualTo(SharingMode.WRITE)
                         prop(DataSeriesEntity::dataType).isEqualTo(DataType.EVENTS)
                         prop(DataSeriesEntity::valueName).isEqualTo("my-event")
                         prop(DataSeriesEntity::color).isEqualTo("#FF761C")
