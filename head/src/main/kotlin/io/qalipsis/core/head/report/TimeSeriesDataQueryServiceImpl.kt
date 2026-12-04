@@ -174,7 +174,10 @@ class TimeSeriesDataQueryServiceImpl(
             aggregationTimeframe = queryExecutionRequest.aggregationTimeframe
                 ?.coerceAtLeast(minAggregationTimeframe) ?: minAggregationTimeframe,
             page = queryExecutionRequest.page,
-            size = queryExecutionRequest.size
+            size = queryExecutionRequest.size,
+            sort = queryExecutionRequest.sort?.uppercase()?.also {
+                require(it in SORT_DIRECTIONS) { "The sort direction should be one of $SORT_DIRECTIONS but was $it" }
+            }
         )
     }
 
@@ -204,6 +207,12 @@ class TimeSeriesDataQueryServiceImpl(
          * Maximal number of buckets/points to use as aggregations ranges.
          */
         const val AGGREGATION_MAX_BUCKETS = 400L
+
+        /**
+         * Directions of the sorting by time supported by the [TimeSeriesDataProvider]s. The value is passed as is
+         * to the provider, which might add it to the statement verbatim: any other value must be refused.
+         */
+        val SORT_DIRECTIONS = setOf("ASC", "DESC")
 
         /**
          * Stages to force the aggregation when the user-specified timeframe is too small.

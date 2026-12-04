@@ -378,7 +378,7 @@ internal class TimeSeriesControllerIntegrationTest {
 
         val request =
             HttpRequest.GET<Unit>(
-                "/time-series/search?series=ser-1,ser-2&campaigns=camp-1,camp2&scenarios=scen-1,scen-2&zones=zone-1,zone-2&from=$start&until=$end&timeframe=PT10S&page=3&size=256"
+                "/time-series/search?series=ser-1,ser-2&campaigns=camp-1,camp2&scenarios=scen-1,scen-2&zones=zone-1,zone-2&from=$start&until=$end&timeframe=PT10S&page=3&size=256&sort=Asc"
             )
 
         // when
@@ -406,7 +406,8 @@ internal class TimeSeriesControllerIntegrationTest {
                     until = start.plusSeconds(15),
                     aggregationTimeframe = Duration.ofSeconds(10),
                     page = 3,
-                    size = 256
+                    size = 256,
+                    sort = "Asc"
                 ),
                 username = Defaults.USERNAME
             )
@@ -690,6 +691,36 @@ internal class TimeSeriesControllerIntegrationTest {
             transform("body") {
                 it.getBody(String::class.java).get()
             }.isEqualTo("""{"errors":[{"property":"size","message":"must be less than or equal to 10000"}]}""")
+        }
+        confirmVerified(timeSeriesDataQueryService)
+    }
+
+    @Test
+    internal fun `should not retrieve the time-series data when the sort direction is invalid`() {
+        // given
+        val start = Instant.now().truncatedTo(ChronoUnit.SECONDS).minusSeconds(3600)
+        val end = start.plusSeconds(15)
+
+        val request =
+            HttpRequest.GET<Unit>("/time-series/search?series=ser-1,ser-2&campaigns=camp-1,camp2&from=$start&until=$end&sort=timestamp")
+
+        // when
+        val response = assertThrows<HttpClientResponseException> {
+            httpClient.toBlocking().exchange(
+                request,
+                Argument.mapOf(
+                    Argument.of(String::class.java),
+                    Argument.of(Page::class.java, TimeSeriesRecord::class.java)
+                )
+            )
+        }.response
+
+        // then
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
+            transform("body") {
+                it.getBody(String::class.java).get()
+            }.isEqualTo("""{"errors":[{"property":"sort","message":"must match \"(?i)asc|desc\""}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
     }
