@@ -130,7 +130,30 @@ export function getSeriesFormat(dataSeries?: DataSeries, reference?: string): Se
     }
 }
 
+/**
+ * Response headers in which the Head reports the window and timeframe applied to a time-series query.
+ */
+const APPLIED_WINDOW_HEADERS = {
+    from: 'X-Applied-From',
+    until: 'X-Applied-Until',
+    timeframe: 'X-Applied-Timeframe',
+} as const
+
 export const TimeSeriesHelper = {
+    /**
+     * Reads the window and timeframe applied by the Head from the response headers.
+     *
+     * @param headers headers of the time-series response
+     * @returns the applied window, or undefined when the response does not carry it entirely
+     */
+    toAppliedTimeWindow(headers: Headers): AppliedTimeWindow | undefined {
+        const from = headers.get(APPLIED_WINDOW_HEADERS.from)
+        const until = headers.get(APPLIED_WINDOW_HEADERS.until)
+        const timeframe = headers.get(APPLIED_WINDOW_HEADERS.timeframe)
+
+        return from && until && timeframe ? { from, until, timeframe } : undefined
+    },
+
     /**
      * Enriches the data series value with formatted value and texts.
      *

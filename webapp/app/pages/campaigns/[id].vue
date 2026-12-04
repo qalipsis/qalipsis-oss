@@ -107,6 +107,11 @@
         </template>
         <template v-else>
           <div class="flex-1 min-h-[600px] h-full py-2">
+            <TimeSeriesBucketSize
+                v-if="!isUpdatingChart"
+                class="px-2"
+                :applied-window="appliedWindow"
+            />
             <apexchart
                 v-if="!isUpdatingChart"
                 height="100%"
@@ -169,7 +174,7 @@ const router = useRouter()
 
 const writeCampaignPermission = PermissionConstant.WRITE_CAMPAIGN
 
-const { selectedScenarioNames, chartOptions, chartDataSeries } = storeToRefs(campaignDetailsStore)
+const { selectedScenarioNames, chartOptions, chartDataSeries, appliedWindow } = storeToRefs(campaignDetailsStore)
 
 const campaignDetails = ref<CampaignExecutionDetails>()
 const isPageReady = ref(false)

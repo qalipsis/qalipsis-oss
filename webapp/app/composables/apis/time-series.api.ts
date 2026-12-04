@@ -1,19 +1,24 @@
 export const useTimeSeriesApi = () => {
-  const { get$ } = baseApi()
+  const { apiRaw$, get$ } = baseApi()
 
   /**
    * Fetches aggregated time series data for the given query parameters.
    *
    * @param queryParam The aggregation query parameters including series references, campaigns, time range, and timeframe.
-   * @returns A map of series reference to their aggregated result arrays.
+   * @returns The aggregated results by series reference, and the window and timeframe actually applied by the Head.
    */
-  const fetchTimeSeriesAggregation = (
+  const fetchTimeSeriesAggregation = async (
     queryParam: TimeSeriesAggregationQueryParam,
-  ): Promise<{ [key: string]: TimeSeriesValues }> => {
-      return get$<{ [key: string]: TimeSeriesValues }, TimeSeriesAggregationQueryParam>(
-      '/time-series/aggregate',
-      queryParam,
-    )
+  ): Promise<TimeSeriesAggregation> => {
+    const response = await apiRaw$<{ [key: string]: TimeSeriesValues }>('/time-series/aggregate', {
+      method: 'GET',
+      query: { ...queryParam },
+    })
+
+    return {
+      values: response._data ?? {},
+      appliedWindow: TimeSeriesHelper.toAppliedTimeWindow(response.headers),
+    }
   }
 
   /**

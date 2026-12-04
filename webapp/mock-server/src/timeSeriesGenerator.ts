@@ -1,5 +1,5 @@
 import { DateTime, Duration } from 'luxon'
-import type { TimeSeriesAggregationResult } from '@webapp-types/time-series'
+import type { TimeSeriesAggregationResult, TimeSeriesValues } from '@webapp-types/time-series'
 
 const hashString = (s: string): number => {
   let h = 2166136261
@@ -55,14 +55,14 @@ export const resolveAppliedWindow = (args: AggregationArgs): AppliedTimeWindow |
 export const generateAggregation = (
   args: AggregationArgs,
   window: AppliedTimeWindow | undefined = resolveAppliedWindow(args),
-): Record<string, TimeSeriesAggregationResult[]> => {
+): Record<string, TimeSeriesValues> => {
   if (!window) {
-    return Object.fromEntries(args.series.map((s) => [s, []]))
+    return Object.fromEntries(args.series.map((s) => [s, { values: [] }]))
   }
   const { from, until } = window
   const bucketMs = window.timeframe.as('milliseconds')
 
-  const result: Record<string, TimeSeriesAggregationResult[]> = {}
+  const result: Record<string, TimeSeriesValues> = {}
 
   for (const seriesRef of args.series) {
     const { base, amplitude, periodMs, jitterScale } = seriesParams(seriesRef)
@@ -88,7 +88,7 @@ export const generateAggregation = (
         i++
       }
     }
-    result[seriesRef] = points
+    result[seriesRef] = { values: points }
   }
 
   return result

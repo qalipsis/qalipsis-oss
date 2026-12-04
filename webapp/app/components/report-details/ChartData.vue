@@ -1,12 +1,15 @@
 <template>
   <section class="group mb-4">
-    <div class="flex justify-end mb-2 invisible transition-all ease-in-out duration-300 group-hover:visible">
-      <BaseButton
-        icon="qls-icon-delete"
-        text="Delete"
-        btn-style="outlined"
-        @click="handleDeleteBtnClick"
-      />
+    <div class="flex items-center justify-between mb-2">
+      <TimeSeriesBucketSize :applied-window="appliedWindow" />
+      <div class="ml-auto invisible transition-all ease-in-out duration-300 group-hover:visible">
+        <BaseButton
+          icon="qls-icon-delete"
+          text="Delete"
+          btn-style="outlined"
+          @click="handleDeleteBtnClick"
+        />
+      </div>
     </div>
     <div class="flex">
       <div class="flex-1 min-h-[600px] h-full py-2">
@@ -44,6 +47,7 @@ const toastStore = useToastStore()
 const chartOptions = ref<ApexOptions>()
 const chartDataSeries = ref<ApexAxisChartSeries>()
 const isLoadingChart = ref(false)
+const appliedWindow = ref<AppliedTimeWindow>()
 const preselectedDataSeriesReferences = ref<string[]>([])
 
 let selectedDataSeriesOptions: DataSeriesOption[] = []
@@ -88,12 +92,11 @@ const _updateChartData = async (dataSeriesOptions: DataSeriesOption[]) => {
 
   try {
     isLoadingChart.value = true
-    const timeSeriesAggregationResult: {
-      [key: string]: TimeSeriesValues
-    } = await fetchTimeSeriesAggregation(queryParam)
+    const timeSeriesAggregation = await fetchTimeSeriesAggregation(queryParam)
+    appliedWindow.value = timeSeriesAggregation.appliedWindow
     const dataSeriesWithUnits = await withFieldUnits(dataSeriesOptions)
     const chartData: ChartData = ReportHelper.toReportChartData(
-      timeSeriesAggregationResult,
+      timeSeriesAggregation.values,
       dataSeriesWithUnits,
       reportDetailsStore.activeCampaignOptions,
     )
