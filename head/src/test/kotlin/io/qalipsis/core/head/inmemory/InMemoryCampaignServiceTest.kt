@@ -30,6 +30,7 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.prop
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
 import io.mockk.confirmVerified
@@ -43,9 +44,11 @@ import io.qalipsis.core.head.model.Campaign
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.head.model.ScenarioRequest
 import io.qalipsis.core.head.model.converter.CampaignConfigurationConverter
+import io.qalipsis.core.head.orchestration.CampaignReportStateKeeper
 import io.qalipsis.core.head.web.handler.BulkIllegalArgumentException
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -68,6 +71,9 @@ internal class InMemoryCampaignServiceTest {
     @RelaxedMockK
     private lateinit var hook2: CampaignHook
 
+    @RelaxedMockK
+    private lateinit var campaignReportStateKeeper: CampaignReportStateKeeper
+
     private lateinit var inMemoryCampaignService: InMemoryCampaignService
 
     @BeforeAll
@@ -75,7 +81,8 @@ internal class InMemoryCampaignServiceTest {
         inMemoryCampaignService = spyk(
             InMemoryCampaignService(
                 campaignConfigurationConverter,
-                hooks = listOf(hook1, hook2)
+                hooks = listOf(hook1, hook2),
+                campaignReportStateKeeper = campaignReportStateKeeper
             )
         )
     }
@@ -392,4 +399,73 @@ internal class InMemoryCampaignServiceTest {
             prop(Campaign::end).isNotNull()
         }
     }
+
+    @Test
+    internal fun `given a hard-aborted campaign when it is closed again as failed then the report keeps the aborted status`() =
+        testDispatcherProvider.run {
+            // given
+            val configuration = CampaignConfiguration(
+                name = "This is a campaign",
+                speedFactor = 123.2,
+                timeout = Duration.ofSeconds(715),
+                scenarios = mapOf("scenario-1" to ScenarioRequest(1))
+            )
+            val runningCampaign = relaxedMockk<RunningCampaign> {
+                every { key } returns "my-campaign"
+                every { scenarios } returns mapOf(
+                    "scenario-1" to relaxedMockk { every { minionsCount } returns 6272 }
+                )
+            }
+            coEvery {
+                campaignConfigurationConverter.convertConfiguration("my-tenant", refEq(configuration))
+            } returns runningCampaign
+            inMemoryCampaignService.create("my-tenant", "my-user", configuration)
+            inMemoryCampaignService.close("my-tenant", "my-campaign", ExecutionStatus.ABORTED, "The campaign was aborted")
+            clearMocks(campaignReportStateKeeper, answers = false)
+
+            // when
+            val campaign =
+                inMemoryCampaignService.close("my-tenant", "my-campaign", ExecutionStatus.FAILED, "Some failure")
+
+            // then
+            assertThat(campaign.status).isEqualTo(ExecutionStatus.ABORTED)
+            coVerifyOnce {
+                campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.ABORTED, "The campaign was aborted")
+            }
+            confirmVerified(campaignReportStateKeeper)
+        }
+
+    @Test
+    internal fun `given a running campaign when it is closed as failed then the report is completed as failed`() =
+        testDispatcherProvider.run {
+            // given
+            val configuration = CampaignConfiguration(
+                name = "This is a campaign",
+                speedFactor = 123.2,
+                timeout = Duration.ofSeconds(715),
+                scenarios = mapOf("scenario-1" to ScenarioRequest(1))
+            )
+            val runningCampaign = relaxedMockk<RunningCampaign> {
+                every { key } returns "my-campaign"
+                every { scenarios } returns mapOf(
+                    "scenario-1" to relaxedMockk { every { minionsCount } returns 6272 }
+                )
+            }
+            coEvery {
+                campaignConfigurationConverter.convertConfiguration("my-tenant", refEq(configuration))
+            } returns runningCampaign
+            inMemoryCampaignService.create("my-tenant", "my-user", configuration)
+            clearMocks(campaignReportStateKeeper, answers = false)
+
+            // when
+            val campaign =
+                inMemoryCampaignService.close("my-tenant", "my-campaign", ExecutionStatus.FAILED, "Some failure")
+
+            // then
+            assertThat(campaign.status).isEqualTo(ExecutionStatus.FAILED)
+            coVerifyOnce {
+                campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.FAILED, "Some failure")
+            }
+            confirmVerified(campaignReportStateKeeper)
+        }
 }
