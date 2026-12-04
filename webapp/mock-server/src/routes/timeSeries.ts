@@ -1,7 +1,16 @@
 import { Router } from 'express'
 import { DateTime, Duration } from 'luxon'
 import type { CampaignSummaryResult } from '@webapp-types/report'
-import { generateAggregation } from '../timeSeriesGenerator.js'
+import { generateAggregation, resolveAppliedWindow } from '../timeSeriesGenerator.js'
+
+/**
+ * Headers reporting the window and timeframe applied by the Head to the time-series queries.
+ */
+export const APPLIED_WINDOW_HEADERS = {
+  from: 'X-Applied-From',
+  until: 'X-Applied-Until',
+  timeframe: 'X-Applied-Timeframe',
+} as const
 
 export const timeSeriesRouter = Router()
 
@@ -11,14 +20,22 @@ const splitCsv = (v: unknown): string[] =>
 timeSeriesRouter.get('/aggregate', (req, res) => {
   const series = splitCsv(req.query.series)
   const campaigns = splitCsv(req.query.campaigns)
-  const result = generateAggregation({
+  const args = {
     series,
     campaigns: campaigns.length > 0 ? campaigns : ['mock-campaign'],
     from: typeof req.query.from === 'string' ? req.query.from : undefined,
     until: typeof req.query.until === 'string' ? req.query.until : undefined,
     timeframe: typeof req.query.timeframe === 'string' ? req.query.timeframe : undefined,
-  })
-  res.json(result)
+  }
+  const window = resolveAppliedWindow(args)
+  if (window) {
+    res.set({
+      [APPLIED_WINDOW_HEADERS.from]: window.from.toUTC().toISO(),
+      [APPLIED_WINDOW_HEADERS.until]: window.until.toUTC().toISO(),
+      [APPLIED_WINDOW_HEADERS.timeframe]: window.timeframe.toISO(),
+    })
+  }
+  res.json(generateAggregation(args, window))
 })
 
 timeSeriesRouter.get('/summary/campaign-status', (req, res) => {

@@ -60,7 +60,7 @@ class TimeSeriesDataQueryServiceImpl(
         dataSeriesReferences: Set<String>,
         queryExecutionRequest: AggregationQueryExecutionRequest,
         username: String?
-    ): Map<String, TimeSeriesValues> {
+    ): TimeSeriesQueryResult<Map<String, TimeSeriesValues>> {
         val dataSeries = findDataSeries(tenant, dataSeriesReferences, username).filterNot { it.query.isNullOrBlank() }
         return if (dataSeries.isNotEmpty()) {
             campaignRepository.findInstantsAndDuration(tenant, queryExecutionRequest.campaignsReferences)
@@ -69,14 +69,21 @@ class TimeSeriesDataQueryServiceImpl(
                     val actualContext = sanitizeAggregationRequest(queryExecutionRequest, campaignsInstantsAndDuration)
                     log.debug { "Actual normalized query context: $actualContext" }
 
-                    timeSeriesDataProvider.executeAggregations(
-                        dataSeries.associate { it.reference to it.query!! },
-                        actualContext
+                    TimeSeriesQueryResult(
+                        data = timeSeriesDataProvider.executeAggregations(
+                            dataSeries.associate { it.reference to it.query!! },
+                            actualContext
+                        ),
+                        appliedWindow = AppliedTimeWindow(
+                            actualContext.from,
+                            actualContext.until,
+                            actualContext.aggregationTimeframe
+                        )
                     )
-                }.orEmpty()
+                } ?: TimeSeriesQueryResult(emptyMap())
         } else {
             log.info { "No data series with prepared queries could be found in tenant $tenant with the specified references $dataSeriesReferences" }
-            emptyMap()
+            TimeSeriesQueryResult(emptyMap())
         }
     }
 
@@ -131,7 +138,7 @@ class TimeSeriesDataQueryServiceImpl(
         dataSeriesReferences: Set<String>,
         queryExecutionRequest: DataRetrievalQueryExecutionRequest,
         username: String?
-    ): Map<String, Page<TimeSeriesRecord>> {
+    ): TimeSeriesQueryResult<Map<String, Page<out TimeSeriesRecord>>> {
         val dataSeries = findDataSeries(tenant, dataSeriesReferences, username).filter { it.query != null }
         return if (dataSeries.isNotEmpty()) {
             campaignRepository.findInstantsAndDuration(tenant, queryExecutionRequest.campaignsReferences)
@@ -140,14 +147,21 @@ class TimeSeriesDataQueryServiceImpl(
                     val actualContext = sanitizeRetrievalRequest(queryExecutionRequest, campaignsInstantsAndDuration)
                     log.debug { "Actual normalized query context: $actualContext" }
 
-                    timeSeriesDataProvider.retrieveRecords(
-                        dataSeries.associate { it.reference to it.query!! },
-                        actualContext
+                    TimeSeriesQueryResult(
+                        data = timeSeriesDataProvider.retrieveRecords(
+                            dataSeries.associate { it.reference to it.query!! },
+                            actualContext
+                        ),
+                        appliedWindow = AppliedTimeWindow(
+                            actualContext.from,
+                            actualContext.until,
+                            actualContext.aggregationTimeframe
+                        )
                     )
-                }.orEmpty()
+                } ?: TimeSeriesQueryResult(emptyMap())
         } else {
             log.info { "No data series with prepared queries could be found in tenant $tenant with the specified references $dataSeriesReferences" }
-            emptyMap()
+            TimeSeriesQueryResult(emptyMap())
         }
     }
 
