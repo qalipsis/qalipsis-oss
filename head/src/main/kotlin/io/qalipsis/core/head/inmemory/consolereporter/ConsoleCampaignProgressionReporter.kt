@@ -32,6 +32,7 @@ import com.varabyte.kotter.runtime.terminal.TerminalSize
 import com.varabyte.kotter.runtime.terminal.inmemory.InMemoryTerminal
 import com.varabyte.kotter.terminal.system.SystemTerminal
 import com.varabyte.kotter.terminal.virtual.VirtualTerminal
+import io.aerisconsulting.catadioptre.KTestable
 import io.micronaut.context.annotation.Requirements
 import io.micronaut.context.annotation.Requires
 import io.micronaut.core.order.Ordered
@@ -46,11 +47,15 @@ import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.head.hook.CampaignHook
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.lifetime.ProcessBlocker
+import jakarta.annotation.PreDestroy
 import jakarta.inject.Singleton
+import kotlinx.coroutines.future.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.slf4j.LoggerFactory
 import java.time.Instant
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.time.Duration.Companion.seconds
 
@@ -68,7 +73,17 @@ class ConsoleCampaignProgressionReporter(
 
     private lateinit var campaignCompletion: CompletableFuture<Unit>
 
-    private var consoleAppender: ConsoleAppender<*>? = null
+    /**
+     * Completed when the thread rendering the live progression is over.
+     */
+    @KTestable
+    private var renderingCompletion: CompletableFuture<Unit>? = null
+
+    /**
+     * Console appender disabled while the live progression is displayed, to restart once the campaign is over.
+     */
+    @KTestable
+    private val consoleAppender = AtomicReference<ConsoleAppender<*>?>()
 
     private val processBlocker = Latch(false)
 
@@ -82,8 +97,15 @@ class ConsoleCampaignProgressionReporter(
         processBlocker.await()
     }
 
+    /**
+     * Stops the live rendering and restores the console logging when the process stops, whatever the state of
+     * the campaign.
+     */
+    @PreDestroy
     override fun cancel() {
         processBlocker.cancel()
+        stopRendering()
+        restoreLogbackConsoleAppender()
     }
 
     override suspend fun preCreate(campaignConfiguration: CampaignConfiguration, runningCampaign: RunningCampaign) {
@@ -97,24 +119,29 @@ class ConsoleCampaignProgressionReporter(
                 }
             }
 
-            consoleAppender = disableLogbackConsoleAppender()
+            consoleAppender.set(disableLogbackConsoleAppender())
             val consoleRenderer = ConsoleRenderer(campaignState, consoleMeterReporter)
             campaignCompletion = CompletableFuture()
+            val renderingCompletion = CompletableFuture<Unit>().also { this.renderingCompletion = it }
 
             thread(name = "console-live-reporter", isDaemon = false) {
-                session(clearTerminal = false, terminal = terminal) {
-                    section {
-                        consoleRenderer.render(this, renderWidth(this.width))
-                    }.runUntilSignal {
-                        addTimer(1.seconds, repeat = true) {
-                            rerender()
-                            if (campaignCompletion.isDone) {
-                                log.info { "Stopping the rendering of the live in the console" }
-                                repeat = false
-                                signal()
+                try {
+                    session(clearTerminal = false, terminal = terminal) {
+                        section {
+                            consoleRenderer.render(this, renderWidth(this.width))
+                        }.runUntilSignal {
+                            addTimer(1.seconds, repeat = true) {
+                                rerender()
+                                if (campaignCompletion.isDone) {
+                                    log.info { "Stopping the rendering of the live in the console" }
+                                    repeat = false
+                                    signal()
+                                }
                             }
                         }
                     }
+                } finally {
+                    renderingCompletion.complete(Unit)
                 }
             }
         } ?: run { log.warn { "Cannot create the console renderer, no terminal available" } }
@@ -150,32 +177,39 @@ class ConsoleCampaignProgressionReporter(
         return consoleAppender
     }
 
-    suspend fun report() {
-        // The process has to be released even when the rendering fails, otherwise it never stops.
-        try {
-            defaultTerminal()?.let { terminal ->
-                val consoleRenderer = ConsoleRenderer(campaignState, consoleMeterReporter)
-                session(terminal = terminal) {
-                    section {
-                        consoleRenderer.render(this, renderWidth(this.width))
-                    }.runUntilSignal {
-                        addTimer(2.seconds, repeat = false) {
-                            rerender()
-                            signal()
-                        }
-                    }
-                }
-            } ?: run { log.warn { "Cannot create the console renderer, no terminal available" } }
-        } finally {
-            consoleAppender?.start()
-            processBlocker.cancel()
-        }
-    }
-
     override suspend fun preSchedule(
         campaignConfiguration: CampaignConfiguration,
         runningCampaign: RunningCampaign
     ) = Unit
+
+    /**
+     * Called once the campaign is over, whatever its result: lets the live rendering display the final state,
+     * then restores the console logging.
+     */
+    override suspend fun afterStop(campaignKey: CampaignKey) {
+        try {
+            stopRendering()
+            renderingCompletion?.let { withTimeoutOrNull(RENDERING_STOP_TIMEOUT) { it.await() } }
+        } finally {
+            restoreLogbackConsoleAppender()
+        }
+    }
+
+    /**
+     * Restarts the console appender disabled at the beginning of the campaign, if any.
+     */
+    private fun restoreLogbackConsoleAppender() {
+        consoleAppender.getAndSet(null)?.let { appender ->
+            appender.start()
+            log.info { "The console logging is enabled again" }
+        }
+    }
+
+    private fun stopRendering() {
+        if (::campaignCompletion.isInitialized) {
+            stop()
+        }
+    }
 
     override suspend fun preStart(runningCampaign: RunningCampaign) {
         if (runningCampaign.hardTimeoutSec > 0) {
@@ -321,7 +355,7 @@ class ConsoleCampaignProgressionReporter(
     }
 
     fun stop() {
-        campaignState.end.set(Instant.now())
+        campaignState.end.compareAndSet(null, Instant.now())
         campaignCompletion.complete(Unit)
     }
 
@@ -329,6 +363,11 @@ class ConsoleCampaignProgressionReporter(
     internal companion object {
 
         const val WIDTH = 120
+
+        /**
+         * Maximal time to wait for the live rendering to display the final state, before restoring the console logging.
+         */
+        val RENDERING_STOP_TIMEOUT = 5.seconds
 
         /**
          * Provides the width to render the report into a terminal of [terminalWidth].

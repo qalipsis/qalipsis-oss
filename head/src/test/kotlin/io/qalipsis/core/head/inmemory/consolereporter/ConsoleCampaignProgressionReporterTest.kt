@@ -26,16 +26,30 @@ import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isLessThanOrEqualTo
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.ConsoleAppender
 import com.varabyte.kotter.foundation.session
 import com.varabyte.kotter.runtime.terminal.TerminalSize
 import com.varabyte.kotter.runtime.terminal.inmemory.InMemoryTerminal
 import io.micronaut.core.order.OrderUtil
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.spyk
+import io.qalipsis.core.campaigns.RunningCampaign
 import io.qalipsis.core.head.hook.CampaignHook
 import io.qalipsis.core.head.hook.ValidationCampaignHook
+import io.qalipsis.core.head.inmemory.consolereporter.catadioptre.consoleAppender
+import io.qalipsis.core.head.inmemory.consolereporter.catadioptre.renderingCompletion
+import io.qalipsis.test.mockk.relaxedMockk
+import kotlinx.coroutines.runBlocking
 import io.qalipsis.core.head.inmemory.consolereporter.ConsoleCampaignProgressionReporter.Companion.WIDTH
 import io.qalipsis.core.head.inmemory.consolereporter.ConsoleCampaignProgressionReporter.Companion.renderWidth
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import java.util.concurrent.TimeUnit
 
 internal class ConsoleCampaignProgressionReporterTest {
 
@@ -73,6 +87,88 @@ internal class ConsoleCampaignProgressionReporterTest {
         val output = terminal.buffer.toString().replace(ANSI_ESCAPE, "")
         assertThat(output).contains("Scenario: my-scenario")
         assertThat(output.lines().maxOf { it.length }).isLessThanOrEqualTo(WIDTH)
+    }
+
+    @Test
+    @Timeout(60, unit = TimeUnit.SECONDS)
+    fun `given a live progression displayed when the campaign stops then the console logging is restored once the rendering is over`() =
+        runBlocking {
+            // given
+            lateinit var reporter: ConsoleCampaignProgressionReporter
+            val consoleAppender = RecordingConsoleAppender { reporter.renderingCompletion()?.isDone }
+            reporter = liveReporter(consoleAppender)
+            reporter.preCreate(relaxedMockk(), runningCampaign())
+
+            // when
+            reporter.afterStop("my-campaign")
+
+            // then
+            assertThat(consoleAppender.restorations).isEqualTo(1)
+            assertThat(consoleAppender.renderingOverWhenRestored).isNotNull().isTrue()
+            assertThat(reporter.consoleAppender().get()).isNull()
+        }
+
+    @Test
+    @Timeout(60, unit = TimeUnit.SECONDS)
+    fun `given a live progression displayed when the process is cancelled then the console logging is restored`() =
+        runBlocking {
+            // given
+            val consoleAppender = RecordingConsoleAppender()
+            val reporter = liveReporter(consoleAppender)
+            reporter.preCreate(relaxedMockk(), runningCampaign())
+
+            // when
+            reporter.cancel()
+            reporter.afterStop("my-campaign")
+
+            // then
+            assertThat(consoleAppender.restorations).isEqualTo(1)
+            assertThat(reporter.consoleAppender().get()).isNull()
+        }
+
+    @Test
+    fun `given no live progression displayed when the campaign stops then nothing fails`() = runBlocking {
+        // given
+        val reporter = ConsoleCampaignProgressionReporter(relaxedMockk())
+
+        // when
+        reporter.afterStop("my-campaign")
+        reporter.cancel()
+
+        // then
+        assertThat(reporter.consoleAppender().get()).isNull()
+    }
+
+    /**
+     * Creates a reporter rendering into an in-memory terminal and replacing the logback console appender by
+     * [consoleAppender].
+     */
+    private fun liveReporter(consoleAppender: ConsoleAppender<*>) =
+        spyk(ConsoleCampaignProgressionReporter(relaxedMockk()), recordPrivateCalls = true).also {
+            every { it["defaultTerminal"]() } returns InMemoryTerminal()
+            every { it["disableLogbackConsoleAppender"]() } returns consoleAppender
+        }
+
+    private fun runningCampaign() = relaxedMockk<RunningCampaign> {
+        every { key } returns "my-campaign"
+        every { scenarios } returns emptyMap()
+    }
+
+    /**
+     * Console appender recording its restorations, and whether the live rendering was over at that time.
+     */
+    private class RecordingConsoleAppender(
+        private val renderingOver: () -> Boolean? = { null }
+    ) : ConsoleAppender<ILoggingEvent>() {
+
+        var restorations = 0
+
+        var renderingOverWhenRestored: Boolean? = null
+
+        override fun start() {
+            restorations++
+            renderingOverWhenRestored = renderingOver()
+        }
     }
 
     private companion object {
