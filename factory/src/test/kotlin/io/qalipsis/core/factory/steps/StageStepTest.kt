@@ -135,7 +135,7 @@ internal class StageStepTest {
         val step = StageStep<Double, String>("", null, mockk())
         step.addNext(headStep)
 
-        val runner = RunnerImpl(this, relaxedMockk<CampaignMeterRegistry>())
+        val runner = RunnerImpl(this, relaxedMockk<CampaignMeterRegistry>(), relaxedMockk())
         step.runner = runner
         val ctx = coreStepContext<Double, String>(input = 3.0)
         val results = mutableListOf<String>()
@@ -178,7 +178,7 @@ internal class StageStepTest {
         val step = StageStep<Int, String>("", null, mockk())
         step.addNext(headStep)
 
-        val runner = RunnerImpl(this, relaxedMockk<CampaignMeterRegistry>())
+        val runner = RunnerImpl(this, relaxedMockk<CampaignMeterRegistry>(), relaxedMockk())
         step.runner = runner
 
         val ctx = coreStepContext<Int, String>(input = 3)
@@ -224,7 +224,7 @@ internal class StageStepTest {
             val step = StageStep<Int, String>("", null, mockk())
             step.addNext(headStep)
 
-            val runner = RunnerImpl(this, relaxedMockk<CampaignMeterRegistry>())
+            val runner = RunnerImpl(this, relaxedMockk<CampaignMeterRegistry>(), relaxedMockk())
             step.runner = runner
 
             val ctx = coreStepContext<Int, String>(input = 3)

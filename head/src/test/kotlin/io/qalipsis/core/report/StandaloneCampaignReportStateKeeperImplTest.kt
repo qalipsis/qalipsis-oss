@@ -1055,6 +1055,46 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
 
     @Test
     @Timeout(10)
+    internal fun `given an error message only when the campaign completes successfully then the report is failed`() =
+        testDispatcherProvider.run {
+            // given
+            val campaignStateKeeper = StandaloneCampaignReportStateKeeperImpl(
+                idGenerator,
+                consoleReporter,
+                Duration.ofSeconds(5),
+                taskScheduler,
+                mockk {
+                    every { get() } returns campaignService
+                },
+                zoneService,
+                campaignMeterEnricher
+            )
+            campaignStateKeeper.start("the campaign", "the scenario")
+            campaignStateKeeper.recordSuccessfulStepExecution("the campaign", "the scenario", "the step", 12)
+            campaignStateKeeper.put(
+                "the campaign",
+                "the scenario",
+                "the step",
+                ReportMessageSeverity.ERROR,
+                "dropped-records-the step",
+                "1 record(s) could not be processed, because their minion completed before"
+            )
+            campaignStateKeeper.complete("the campaign", "the scenario")
+            campaignStateKeeper.complete("the campaign", ExecutionStatus.SUCCESSFUL, null)
+
+            // when
+            val report = campaignStateKeeper.generateReport("the campaign")
+
+            // then
+            assertThat(report).isNotNull().all {
+                prop(CampaignReport::status).isEqualTo(ExecutionStatus.FAILED)
+                prop(CampaignReport::successfulExecutions).isEqualTo(12)
+                prop(CampaignReport::failedExecutions).isEqualTo(0)
+            }
+        }
+
+    @Test
+    @Timeout(10)
     internal fun `should retrieve the report details for a unique campaign`() = testDispatcherProvider.run {
         // given
         val campaignReportProvider =
