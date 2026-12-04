@@ -96,7 +96,7 @@ class DataSeriesServiceImpl(
                 tenantId = tenantProvider.findIdByReference(tenant),
                 creatorId = requireNotNull(userProvider.findIdByUsername(creator)),
                 displayName = dataSeries.displayName,
-                sharingMode = dataSeries.sharingMode,
+                sharingMode = dataSeries.sharingMode ?: SharingMode.READONLY,
                 dataType = dataSeries.dataType,
                 valueName = dataSeries.valueName,
                 color = dataSeries.color?.uppercase(),

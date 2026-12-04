@@ -78,7 +78,7 @@ dataSeriesRouter.post('/', (req, res) => {
     displayName: body.displayName,
     valueName: body.valueName,
     dataType: body.dataType,
-    sharingMode: body.sharingMode,
+    sharingMode: body.sharingMode ?? 'READONLY',
     color: body.color,
     colorOpacity: body.colorOpacity,
     filters: body.filters ?? [],
