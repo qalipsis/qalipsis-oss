@@ -95,12 +95,16 @@
         <template v-if="hasDataSeries === false">
           <div class="flex flex-col items-center justify-center flex-1 gap-y-4 text-center px-8">
             <BaseIcon icon="qls-icon-chart-bar" class="text-5xl text-gray-300 dark:text-gray-600"/>
-            <p class="text-gray-500 dark:text-gray-400 text-sm max-w-sm">
+            <p v-if="hasOtherDataSeries" class="text-gray-500 dark:text-gray-400 text-sm max-w-sm">
+              This campaign has no data that your data series can display. You can review the scenario reports above,
+              or define a data series for the events and meters you want to follow.
+            </p>
+            <p v-else class="text-gray-500 dark:text-gray-400 text-sm max-w-sm">
               To graphically visualise your campaign data, you need to create at least one data series.
               Data series define the metrics and events to render and how to display them on the chart.
             </p>
             <BaseButton
-                text="Create data series"
+                :text="hasOtherDataSeries ? 'Manage data series' : 'Create data series'"
                 @click="navigateTo('/series')"
             />
           </div>
@@ -184,6 +188,10 @@ const campaignStopModalOpen = ref(false)
 const isDownloadingReport = ref(false)
 const zoneKeyToZoneModel = ref<{ [key: string]: Zone }>({})
 const hasDataSeries = ref<boolean | null>(null)
+/**
+ * Whether data series exist for the tenant although none applies to the data recorded by the campaign.
+ */
+const hasOtherDataSeries = ref(false)
 
 const scenarioReports = computed(() => {
   if (!campaignDetailsStore.campaignDetails) return []
@@ -239,10 +247,12 @@ onMounted(async () => {
   const dataSeriesQuery = runningStatuses.includes(campaignDetails.value?.status ?? '')
       ? {}
       : {campaign: campaignDetails.value?.key}
-  const allCampaignDataSeries = (await getCachedDataSeries(dataSeriesQuery)).filter(
-      (d) => d.reference !== SeriesDetailsConfig.MINIONS_COUNT_DATA_SERIES_REFERENCE,
-  )
+  const withoutMinionsCount = (dataSeries: DataSeries[]) =>
+      dataSeries.filter((d) => d.reference !== SeriesDetailsConfig.MINIONS_COUNT_DATA_SERIES_REFERENCE)
+  const allCampaignDataSeries = withoutMinionsCount(await getCachedDataSeries(dataSeriesQuery))
   hasDataSeries.value = allCampaignDataSeries.length > 0
+  hasOtherDataSeries.value = !hasDataSeries.value && 'campaign' in dataSeriesQuery
+      && withoutMinionsCount(await getCachedDataSeries({})).length > 0
 
   const dataSeriesReferences = route.query?.series ? String(route.query.series).split(',').filter(Boolean) : []
   if (dataSeriesReferences.length > 0) {
