@@ -44,6 +44,7 @@ import io.qalipsis.core.head.configuration.HazelcastConfiguration.DiscoveryStrat
 import io.qalipsis.core.head.configuration.HazelcastConfiguration.DiscoveryStrategy.TCP_IP_REDIS
 import jakarta.annotation.Nullable
 import jakarta.inject.Named
+import jakarta.inject.Singleton
 import java.net.InetAddress
 import java.time.Duration
 import java.time.Instant
@@ -59,6 +60,11 @@ class HazelcastFactory(
     @Named(TaskExecutors.SCHEDULED) private val taskScheduler: TaskScheduler,
 ) {
 
+    /**
+     * Single member of the head in the Hazelcast cluster: without the singleton scope, each injection point would
+     * start its own member.
+     */
+    @Singleton
     @Bean(preDestroy = "shutdown")
     fun buildHazelcastInstance(configuration: HazelcastConfiguration): HazelcastInstance {
         val config = YamlConfigBuilder(this::class.java.classLoader.getResourceAsStream("hazelcast-qalipsis.yml"))
@@ -156,7 +162,12 @@ class HazelcastFactory(
             )
         }
 
-        hc.networkConfig.join.tcpIpConfig.setEnabled(true)
+        // The member binds and announces the address registered in Redis, which the other heads use to join it.
+        // The imported default configuration lists 127.0.0.1 as TCP-IP interface and member: it is removed, otherwise
+        // the member only listens on the loopback and tries to join itself through it.
+        hc.setProperty(LOCAL_ADDRESS_PROPERTY, localAddress)
+        hc.networkConfig.setPortAutoIncrement(false)
+        hc.networkConfig.join.tcpIpConfig.clear().setEnabled(true)
         if (otherMembers.isNotEmpty()) {
             tcpIpConfiguration.connectionTimeout?.let { connectionTimeout ->
                 hc.networkConfig.join.tcpIpConfig.setConnectionTimeoutSeconds(connectionTimeout.toSeconds().toInt())
@@ -255,6 +266,8 @@ class HazelcastFactory(
         val log = logger()
 
         const val CLUSTER_REGISTRY = "hazelcast-cluster"
+
+        const val LOCAL_ADDRESS_PROPERTY = "hazelcast.local.localAddress"
     }
 
 }
