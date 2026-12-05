@@ -36,6 +36,7 @@ import io.qalipsis.core.feedbacks.CampaignManagementFeedback
 import io.qalipsis.core.feedbacks.Feedback
 import io.qalipsis.core.head.communication.HeadChannel
 import io.qalipsis.core.head.configuration.HeadConfiguration
+import io.qalipsis.core.head.hazelcast.disposeExecutedTasks
 import io.qalipsis.core.serialization.ControlPlaneSerializer
 import jakarta.annotation.PostConstruct
 import jakarta.inject.Singleton
@@ -89,6 +90,7 @@ class DistributedDelayedFeedbackManager(
         task.serializedFeedback = serializer.serialize(feedback)
 
         val actualDelay = delay ?: configuration.campaignCancellationStateGracePeriod
+        scheduler.disposeExecutedTasks()
         scheduler.schedule<Unit>(task, actualDelay.toSeconds(), TimeUnit.SECONDS)
     }
 

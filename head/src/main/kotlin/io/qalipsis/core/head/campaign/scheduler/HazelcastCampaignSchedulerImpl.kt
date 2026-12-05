@@ -19,6 +19,7 @@ import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.core.head.campaign.CampaignExecutor
 import io.qalipsis.core.head.campaign.CampaignPreparator
 import io.qalipsis.core.head.factory.FactoryService
+import io.qalipsis.core.head.hazelcast.disposeExecutedTasks
 import io.qalipsis.core.head.jdbc.repository.CampaignRepository
 import io.qalipsis.core.head.security.TenantProvider
 import io.qalipsis.core.head.security.UserProvider
@@ -88,6 +89,7 @@ class HazelcastCampaignSchedulerImpl(
         val delayMs = Duration.between(Instant.now(), instant).toMillis().coerceAtLeast(0)
         log.debug { "Scheduling campaign $campaignKey to execute in ${delayMs}ms" }
         val task = CampaignScheduleTask().apply { this.campaignKey = campaignKey }
+        scheduler.disposeExecutedTasks()
         val future = scheduler.schedule<Unit>(task, delayMs, TimeUnit.MILLISECONDS)
         hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP)[campaignKey] =
             future.handler.toUrn()
