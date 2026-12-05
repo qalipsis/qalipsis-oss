@@ -32,9 +32,11 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Integration tests for [HazelcastCampaignSchedulerImpl].
@@ -142,25 +144,26 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
         testDispatcherProvider.runTest {
             // given
             val hazelcastInstance = buildHazelcastInstance(schedulerCapacity = SCHEDULER_CAPACITY)
-            val scheduler = createScheduler(hazelcastInstance, this)
+            val scheduler = createScheduler(hazelcastInstance, CoroutineScope(Dispatchers.Default))
             scheduler.setup()
-            val executedCampaigns = mutableListOf<String>()
-            var latch = CountDownLatch(1)
+            val executedCampaigns = CopyOnWriteArrayList<String>()
+            val latch = AtomicReference(CountDownLatch(1))
             coEvery { scheduler.executeCampaign(any()) } answers {
                 executedCampaigns += firstArg<String>()
-                latch.countDown()
+                latch.get().countDown()
             }
 
             // when
             val campaignKeys = (1..3 * SCHEDULER_CAPACITY).map { "campaign-$it" }
             campaignKeys.forEach { campaignKey ->
-                latch = CountDownLatch(1)
+                latch.set(CountDownLatch(1))
                 scheduler.schedule(campaignKey, Instant.now())
-                assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue()
+                assertThat(latch.get().await(10, TimeUnit.SECONDS)).isTrue()
             }
 
             // then
             assertThat(executedCampaigns).isEqualTo(campaignKeys)
+            assertThat(hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP).isEmpty()).isTrue()
         }
 
     @Test

@@ -90,13 +90,17 @@ class HazelcastCampaignSchedulerImpl(
         log.debug { "Scheduling campaign $campaignKey to execute in ${delayMs}ms" }
         val task = CampaignScheduleTask().apply { this.campaignKey = campaignKey }
         scheduler.disposeExecutedTasks()
+        // The campaign is registered before the task is submitted, since the task might fire before
+        // the handler is known, and the listener only executes the registered campaigns.
+        val handlers = hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP)
+        handlers[campaignKey] = PENDING_HANDLER
         val future = scheduler.schedule<Unit>(task, delayMs, TimeUnit.MILLISECONDS)
-        hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP)[campaignKey] =
-            future.handler.toUrn()
+        handlers.replace(campaignKey, PENDING_HANDLER, future.handler.toUrn())
     }
 
     override suspend fun cancelSchedule(campaignKey: CampaignKey) {
         hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP).remove(campaignKey)
+            ?.takeUnless { it == PENDING_HANDLER }
             ?.let { urn ->
                 log.debug { "Cancelling scheduled task for campaign $campaignKey" }
                 tryAndLogOrNull(log) {
@@ -110,6 +114,11 @@ class HazelcastCampaignSchedulerImpl(
         private const val CAMPAIGN_SCHEDULE_TOPIC = "campaign-schedules"
 
         private const val SCHEDULE_HANDLERS_MAP = "campaign-schedule-handlers"
+
+        /**
+         * Value registered for a campaign whose task is being submitted and whose handler is not known yet.
+         */
+        private const val PENDING_HANDLER = "pending"
 
         private val log = logger()
     }
