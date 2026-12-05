@@ -59,8 +59,13 @@ const applyPatch = (series: DataSeries, patch: DataSeriesPatch): void => {
 }
 
 // GET /data-series — pageable, supports campaign filter (mock: returns all regardless of campaign value)
+// The Head only returns the data series relating to the events and meters recorded by the campaign:
+// the failed campaign recorded none.
+const CAMPAIGNS_WITHOUT_DATA = ['campaign-failed']
+
 dataSeriesRouter.get('/', (req, res) => {
-  const page = paginate(Array.from(db.dataSeries.values()), toPageQuery(req.query), {
+  const dataSeries = CAMPAIGNS_WITHOUT_DATA.includes(String(req.query.campaign)) ? [] : Array.from(db.dataSeries.values())
+  const page = paginate(dataSeries, toPageQuery(req.query), {
     filterFields: ['displayName', 'valueName', 'reference'],
   })
   res.json(page)
