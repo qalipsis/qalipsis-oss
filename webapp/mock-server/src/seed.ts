@@ -2,7 +2,7 @@ import {DateTime} from 'luxon'
 import type {Campaign, CampaignConfiguration, CampaignExecutionDetails, ExecutionStatus} from '@webapp-types/campaign'
 import type {DataSeries, DataType, QueryAggregationOperator, SharingMode} from '@webapp-types/series'
 import type {DataComponentType, DataReport} from '@webapp-types/report'
-import type {ScenarioSummary} from '@webapp-types/scenario'
+import type {ScenarioSummary, TimeSeriesMeter} from '@webapp-types/scenario'
 import type {Zone} from '@webapp-types/zone'
 import type {Profile} from '@webapp-types/profile'
 import type {PermissionEnum} from '@webapp-types/permission'
@@ -141,13 +141,12 @@ const buildCampaigns = () => {
       end: summary.end,
       status: summary.status!,
       configurerName: summary.configurerName,
-      scenarios: summary.scenarios,
       zones: ['eu-west'],
       startedMinions: it.status === 'SCHEDULED' ? 0 : 1000,
       completedMinions: it.status === 'IN_PROGRESS' || it.status === 'SCHEDULED' ? 0 : 985,
       successfulExecutions: it.status === 'FAILED' ? 8200 : 12450,
       failedExecutions: it.status === 'FAILED' ? 350 : 17,
-      scenariosReports: db.scenarios.map((s) => ({
+      scenarios: db.scenarios.map((s) => ({
         id: `${it.key}::${s.name}`,
         name: s.name,
         start: summary.start,
@@ -157,6 +156,7 @@ const buildCampaigns = () => {
         successfulExecutions: 6200,
         failedExecutions: 5,
         status: it.status === 'FAILED' ? 'FAILED' : it.status,
+        meters: summary.end ? buildScenarioMeters(summary.end) : [],
         messages: it.status === 'FAILED' ? [
           {
             stepName: 'http-post-/checkout',
@@ -186,6 +186,40 @@ const buildCampaigns = () => {
     }
     db.campaignConfigurations.set(it.key, config)
   }
+}
+
+/**
+ * Meters of a scenario recorded in several zones, listed in no particular order as returned by the Head.
+ */
+const buildScenarioMeters = (timestamp: string): TimeSeriesMeter[] => {
+  const timer = (zone: string | undefined, status: string, count: number, meanDuration: string, maxDuration: string): TimeSeriesMeter => ({
+    name: 'step-execution',
+    timestamp,
+    type: 'timer',
+    tags: { ...(zone ? { zone } : {}), source: 'qalipsis.com', status },
+    count,
+    meanDuration,
+    maxDuration,
+  })
+  const counter = (zone: string | undefined, count: number): TimeSeriesMeter => ({
+    name: 'http-requests',
+    timestamp,
+    type: 'counter',
+    tags: { ...(zone ? { zone } : {}), status: '200' },
+    count,
+  })
+
+  return [
+    timer(undefined, 'failed', 0, 'PT0S', 'PT0S'),
+    timer('de', 'failed', 0, 'PT0S', 'PT0S'),
+    timer('de', 'completed', 74, 'PT1.22S', 'PT1.47S'),
+    counter('ca', 88),
+    timer(undefined, 'completed', 162, 'PT1.12S', 'PT1.47S'),
+    counter(undefined, 162),
+    timer('ca', 'completed', 88, 'PT1.04S', 'PT1.17S'),
+    timer('ca', 'failed', 0, 'PT0S', 'PT0S'),
+    counter('de', 74),
+  ]
 }
 
 const buildDataSeries = () => {

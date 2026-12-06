@@ -57,13 +57,12 @@ campaignsRouter.post('/', (req, res) => {
     end: summary.end,
     status: 'IN_PROGRESS',
     configurerName: summary.configurerName,
-    scenarios: summary.scenarios,
     zones: [],
     startedMinions: 0,
     completedMinions: 0,
     successfulExecutions: 0,
     failedExecutions: 0,
-    scenariosReports: [],
+    scenarios: [],
   })
   res.json(summary)
 })

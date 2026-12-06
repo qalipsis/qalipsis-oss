@@ -19,20 +19,26 @@
     </tr>
     </thead>
     <tbody>
+    <template v-for="group in meterGroups" :key="group.key">
     <tr
-        v-for="meter in displayedMeters"
+        v-for="(meter, index) in group.meters"
         :key="meterKey(meter)"
-        class="border-t border-gray-100 dark:border-gray-700 align-top"
+        :class="[groupBorderCls(group.showName, index), 'align-top']"
     >
       <td class="px-2 py-1.5">
-        <span class="text-gray-800 dark:text-gray-200 font-mono text-xs">{{ meter.name }}</span>
-        <div v-if="filteredTags(meter).length > 0" class="mt-0.5">
-          <div
-              v-for="[k, v] in filteredTags(meter)"
-              :key="k"
-              class="font-mono text-xs text-gray-400 dark:text-gray-500"
-          >{{ k }}={{ v }}
+        <template v-if="index === 0">
+          <span v-if="group.showName" class="text-gray-800 dark:text-gray-200 font-mono text-xs">{{ meter.name }}</span>
+          <div v-if="filteredTags(meter).length > 0" :class="group.showName ? 'mt-0.5' : ''">
+            <div
+                v-for="[k, v] in filteredTags(meter)"
+                :key="k"
+                class="font-mono text-xs text-gray-400 dark:text-gray-500"
+            >{{ k }}={{ v }}
+            </div>
           </div>
+        </template>
+        <div v-if="zoneOf(meter)" class="font-mono text-xs text-gray-500 dark:text-gray-400">
+          {{ ZONE_TAG_KEY }}={{ zoneOf(meter) }}
         </div>
       </td>
       <td class="px-2 py-1.5">
@@ -54,6 +60,7 @@
         <span v-else class="text-gray-600 dark:text-gray-400">—</span>
       </td>
     </tr>
+    </template>
     </tbody>
   </table>
 </template>
@@ -69,15 +76,26 @@ const props = defineProps<{
  */
 const EXCLUDED_TAG_KEYS = new Set(['scope', 'step', 'dag', 'previous-step'])
 
+/**
+ * Tag of the zone where a meter was recorded, absent when the campaign runs without zone.
+ */
+const ZONE_TAG_KEY = 'zone'
+
+const zoneOf = (meter: TimeSeriesMeter): string | undefined => meter.tags?.[ZONE_TAG_KEY]
+
+/**
+ * Displayed tags of the meter, except the zone, which is displayed apart.
+ */
 const filteredTags = (meter: TimeSeriesMeter): [string, string][] =>
-    meter.tags ? Object.entries(meter.tags).filter(([k]) => !EXCLUDED_TAG_KEYS.has(k)) : []
+    meter.tags ? Object.entries(meter.tags).filter(([k]) => k !== ZONE_TAG_KEY && !EXCLUDED_TAG_KEYS.has(k)) : []
 
 /**
  * Identity of a meter, made of its name and all its tags. The REST API returns one row per factory
  * and per publication, hence several rows sharing the very same identity.
  */
-const meterKey = (meter: TimeSeriesMeter): string => {
+const meterKey = (meter: TimeSeriesMeter, ignoredTagKey?: string): string => {
   const tags = Object.entries(meter.tags ?? {})
+      .filter(([key]) => key !== ignoredTagKey)
       .sort(([left], [right]) => left.localeCompare(right))
       .map(([key, value]) => `${key}=${value}`)
       .join(',')
@@ -102,6 +120,47 @@ const displayedMeters = computed(() => {
 
   return [...latestByIdentity.values()]
 })
+
+/**
+ * Orders the meters without zone first, then by zone in alphabetical order.
+ */
+const _compareZones = (left: TimeSeriesMeter, right: TimeSeriesMeter): number => {
+  const leftZone = zoneOf(left)
+  const rightZone = zoneOf(right)
+  if (leftZone === rightZone) return 0
+  if (leftZone === undefined) return -1
+  if (rightZone === undefined) return 1
+  return leftZone.localeCompare(rightZone)
+}
+
+/**
+ * Displayed meters grouped by name and tags other than the zone, the meters of a group being ordered by zone.
+ * The groups of a same name follow each other, in order of first appearance, and only the first one displays the name.
+ */
+const meterGroups = computed(() => {
+  const metersByKey = new Map<string, TimeSeriesMeter[]>()
+  displayedMeters.value.forEach((meter) => {
+    const key = meterKey(meter, ZONE_TAG_KEY)
+    metersByKey.set(key, [...(metersByKey.get(key) ?? []), meter])
+  })
+
+  const nameOrder = [...new Set(displayedMeters.value.map((meter) => meter.name))]
+
+  return [...metersByKey]
+      .map(([key, meters]) => ({key, name: meters[0]!.name, meters: meters.sort(_compareZones)}))
+      .sort((left, right) => nameOrder.indexOf(left.name) - nameOrder.indexOf(right.name))
+      .map((group, index, groups) => ({...group, showName: index === 0 || groups[index - 1]!.name !== group.name}))
+})
+
+/**
+ * Separates the meters of different names with a line, and the tag groups of the same name with a dashed line.
+ */
+const groupBorderCls = (showName: boolean, indexInGroup: number): string => {
+  if (indexInGroup > 0) return ''
+  return showName
+      ? 'border-t border-gray-100 dark:border-gray-700'
+      : 'border-t border-dashed border-gray-100 dark:border-gray-700'
+}
 
 const headRowCls = computed(() =>
     props.variant === 'nested'
