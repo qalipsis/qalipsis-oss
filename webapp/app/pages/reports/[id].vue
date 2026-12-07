@@ -22,6 +22,7 @@
           <BaseButton
             class="ml-2"
             text="Download"
+            :disabled="isDownloading"
             @click="handleDownloadReportBtnClick"
           />
         </div>
@@ -255,12 +256,17 @@ const handleSaveReportBtnClick = async () => {
   }
 }
 
+const isDownloading = ref(false)
+
 const handleDownloadReportBtnClick = async () => {
   const reportReference = reportDetailsStore.reportDetails!.reference
+  isDownloading.value = true
   try {
     await downloadReport(reportReference)
   } catch (error) {
     toastStore.error({ text: ErrorHelper.getErrorMessage(error) })
+  } finally {
+    isDownloading.value = false
   }
 }
 

@@ -1,3 +1,7 @@
+const FILE_POLLING_ATTEMPTS = 60
+const FILE_POLLING_DELAY_MS = 1000
+const OBJECT_URL_REVOCATION_DELAY_MS = 60_000
+
 export const useReportApi = () => {
   const {apiRaw$, get$, delete$, post$, put$} = baseApi()
 
@@ -37,8 +41,8 @@ export const useReportApi = () => {
 
   /**
    * Downloads a report as a PDF file.
-   * Triggers report generation, then polls the file endpoint (up to 20 retries, 500ms apart)
-   * until the file is ready, then initiates a browser download.
+   * Triggers report generation, then polls the file endpoint (every second, for up to a minute) until the file is
+   * ready, then initiates a browser download. Fails when the rendering fails or takes longer.
    *
    * @param reference The identifier of the report
    */
@@ -49,8 +53,9 @@ export const useReportApi = () => {
     const response = await apiRaw$<Blob>(`/reports/file/${reportTask.reference}`, {
       method: 'get',
       responseType: 'blob',
-      retry: 20, // Retry maximum 20 times
-      retryDelay: 1000, // Wait 1000 ms for the next retry
+      retry: FILE_POLLING_ATTEMPTS,
+      retryDelay: FILE_POLLING_DELAY_MS,
+      // 422: the file is still being rendered.
       retryStatusCodes: [408, 409, 422, 425, 429, 502, 503, 504],
     })
     const blob = response._data as Blob
@@ -63,7 +68,8 @@ export const useReportApi = () => {
     document.body.appendChild(link)
     link.click()
     link.remove()
-    globalThis.URL.revokeObjectURL(url)
+    // Revoking the URL synchronously can cancel the download before the browser reads the file.
+    setTimeout(() => globalThis.URL.revokeObjectURL(url), OBJECT_URL_REVOCATION_DELAY_MS)
   }
 
   /**
