@@ -178,14 +178,17 @@ class PersistentCampaignService(
     @LogInput
     override suspend fun abort(tenant: String, aborter: String?, campaignKey: String) {
         campaignRepository.findByTenantAndKey(tenant, campaignKey)?.let { campaign ->
+            val scheduled = campaign.result == ExecutionStatus.SCHEDULED
             campaignRepository.update(
                 campaign.copy(
                     aborter = aborter?.let { userProvider.findIdByUsername(it) },
-                    result = ExecutionStatus.ABORTED
+                    result = ExecutionStatus.ABORTED,
+                    // A scheduled campaign never runs, so nothing else will end it.
+                    end = if (scheduled) Instant.now() else campaign.end
                 )
             )
             //Cancels the job that handles campaign scheduling.
-            if (campaign.result == ExecutionStatus.SCHEDULED) {
+            if (scheduled) {
                 scheduledCampaignsRegistry.cancelSchedule(campaignKey)
             }
         }
