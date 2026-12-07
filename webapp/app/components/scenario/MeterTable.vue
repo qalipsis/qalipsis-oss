@@ -134,19 +134,42 @@ const _compareZones = (left: TimeSeriesMeter, right: TimeSeriesMeter): number =>
 }
 
 /**
- * Displayed meters grouped by name and tags other than the zone, the meters of a group being ordered by zone.
+ * Identity of a meter as displayed: its name and its displayed tags, the zone excepted.
+ */
+const _displayedKey = (meter: TimeSeriesMeter): string =>
+    `${meter.name}|${filteredTags(meter).sort(([left], [right]) => left.localeCompare(right)).map(([k, v]) => `${k}=${v}`).join(',')}`
+
+/**
+ * Meters of the same identity, the zone excepted. The meter without zone sums up the meters of all the zones: when
+ * there is only one zone, it repeats the meter of that zone and is not kept.
+ */
+const _withoutSingleZoneTotal = (meters: TimeSeriesMeter[]): TimeSeriesMeter[] => {
+  const zonedMeters = meters.filter((meter) => zoneOf(meter) !== undefined)
+  return zonedMeters.length === 1 ? zonedMeters : meters
+}
+
+/**
+ * Displayed meters grouped by name and displayed tags other than the zone, the meters of a group being ordered by
+ * zone. The tags that are not displayed are ignored to group the meters, so that the rows of a group are not split
+ * into groups looking the same.
  * The groups of a same name follow each other, in order of first appearance, and only the first one displays the name.
  */
 const meterGroups = computed(() => {
-  const metersByKey = new Map<string, TimeSeriesMeter[]>()
+  const metersByIdentity = new Map<string, TimeSeriesMeter[]>()
   displayedMeters.value.forEach((meter) => {
     const key = meterKey(meter, ZONE_TAG_KEY)
-    metersByKey.set(key, [...(metersByKey.get(key) ?? []), meter])
+    metersByIdentity.set(key, [...(metersByIdentity.get(key) ?? []), meter])
+  })
+
+  const metersByDisplayedKey = new Map<string, TimeSeriesMeter[]>()
+  ;[...metersByIdentity.values()].flatMap(_withoutSingleZoneTotal).forEach((meter) => {
+    const key = _displayedKey(meter)
+    metersByDisplayedKey.set(key, [...(metersByDisplayedKey.get(key) ?? []), meter])
   })
 
   const nameOrder = [...new Set(displayedMeters.value.map((meter) => meter.name))]
 
-  return [...metersByKey]
+  return [...metersByDisplayedKey]
       .map(([key, meters]) => ({key, name: meters[0]!.name, meters: meters.sort(_compareZones)}))
       .sort((left, right) => nameOrder.indexOf(left.name) - nameOrder.indexOf(right.name))
       .map((group, index, groups) => ({...group, showName: index === 0 || groups[index - 1]!.name !== group.name}))

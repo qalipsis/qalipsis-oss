@@ -209,7 +209,22 @@ const buildScenarioMeters = (timestamp: string): TimeSeriesMeter[] => {
     count,
   })
 
+  // Meters whose tags that are not displayed differ from a zone to the other, each with its total without zone.
+  const timeToFirstByte = (zone: string | undefined, step: string, count: number, meanDuration: string, maxDuration: string): TimeSeriesMeter => ({
+    name: 'http-time-to-first-byte',
+    timestamp,
+    type: 'timer',
+    tags: { ...(zone ? { zone } : {}), source: 'qalipsis.com', step },
+    count,
+    meanDuration,
+    maxDuration,
+  })
+
   return [
+    timeToFirstByte(undefined, 'request-de', 77, 'PT0.102S', 'PT0.114S'),
+    timeToFirstByte('de', 'request-de', 77, 'PT0.102S', 'PT0.114S'),
+    timeToFirstByte(undefined, 'request-ca', 83, 'PT0.017S', 'PT0.021S'),
+    timeToFirstByte('ca', 'request-ca', 83, 'PT0.017S', 'PT0.021S'),
     timer(undefined, 'failed', 0, 'PT0S', 'PT0S'),
     timer('de', 'failed', 0, 'PT0S', 'PT0S'),
     timer('de', 'completed', 74, 'PT1.22S', 'PT1.47S'),
