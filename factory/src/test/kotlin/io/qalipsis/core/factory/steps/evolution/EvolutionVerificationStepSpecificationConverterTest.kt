@@ -64,12 +64,13 @@ internal class EvolutionVerificationStepSpecificationConverterTest :
     }
 
     @Test
-    fun `given a specification with an expectation when converting then the step is created`() = runTest {
+    fun `given a specification with an order and an expectation when converting then the step is created`() = runTest {
         val keyExtractor: (StepContext<Int, Int>, Int) -> Any? = { _, input -> input % 2 }
         val valueExtractor: (Int) -> Int? = { input -> input }
         val spec = EvolutionVerificationStepSpecificationImpl(EvolutionDirection.DECREASING, keyExtractor, valueExtractor)
         spec.name = "my-step"
-        spec.shouldSatisfy { percentile(97.5) }
+        val orderExtractor: (Int) -> Int? = { input -> -input }
+        spec.orderedBy(orderExtractor).shouldSatisfy { percentile(97.5) }
         every { configuration.linger } returns Duration.ofMillis(500)
         val creationContext = StepCreationContextImpl(scenarioSpecification, directedAcyclicGraph, spec)
 
@@ -85,6 +86,7 @@ internal class EvolutionVerificationStepSpecificationConverterTest :
             prop("expectedPercentile").isEqualTo(97.5)
             prop("countsRepository").isSameAs(countsRepository)
             prop("linger").isEqualTo(Duration.ofMillis(500))
+            prop("orderExtractor").isSameAs(orderExtractor)
         }
     }
 }

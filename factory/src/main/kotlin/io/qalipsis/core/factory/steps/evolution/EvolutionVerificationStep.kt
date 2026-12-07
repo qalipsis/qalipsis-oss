@@ -40,8 +40,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Duration
 import java.util.Locale
+import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.LongAdder
 
 /**
@@ -53,6 +55,8 @@ import java.util.concurrent.atomic.LongAdder
  * of the step in the campaign (one per factory).
  * 2. Each record with a non-null key and value is compared with the previous value of its key, kept locally: from the
  * second value of a key on, each comparison is a transition, valid or invalid. Consecutive equal values are valid.
+ * With an [orderExtractor], the values of each key are kept sorted by their order instead: a record arriving between
+ * two values replaces the transition between them by the two transitions with its neighbors.
  * 3. The counts of transitions are accumulated locally and their deltas since the previous flush are sent in a single
  * call to the repository every [linger]. The combined percentage of valid transitions returned by the flush puts an
  * ERROR message on the step when below [expectedPercentile], and removes it otherwise.
@@ -65,6 +69,8 @@ import java.util.concurrent.atomic.LongAdder
  *
  * @property keyExtractor extracts the key identifying the series of values, records with a null key are ignored
  * @property valueExtractor extracts the value to verify from the record, null values are ignored
+ * @property orderExtractor extracts the position of the record in the series of its key, records with a null
+ * order are ignored; when null, the values are compared in their order of arrival
  *
  * @author Eric Jessé
  */
@@ -79,6 +85,7 @@ class EvolutionVerificationStep<I>(
     private val campaignReportLiveStateRegistry: CampaignReportLiveStateRegistry,
     private val coroutineScope: CoroutineScope,
     private val linger: Duration,
+    private val orderExtractor: ((input: I) -> Comparable<Any>?)? = null,
 ) : AbstractStep<I, I>(id, retryPolicy) {
 
     private val started = AtomicBoolean(false)
@@ -88,6 +95,17 @@ class EvolutionVerificationStep<I>(
      */
     @KTestable
     private val lastValues = ConcurrentHashMap<Any, Comparable<Any>>()
+
+    /**
+     * Values of each key sorted by their position, when an [orderExtractor] is set.
+     */
+    @KTestable
+    private val orderedValues = ConcurrentHashMap<Any, TreeMap<Position, Comparable<Any>>>()
+
+    /**
+     * Sequence of arrival of the records, keeping the records of a same order sorted by arrival.
+     */
+    private val arrivals = AtomicLong()
 
     /**
      * Counts of transitions since the start, striped to not contend when recorded concurrently.
@@ -140,7 +158,10 @@ class EvolutionVerificationStep<I>(
         val key = keyExtractor(context, input)
         val value = key?.let { valueExtractor(input) }
         if (key != null && value != null) {
-            track(key, value)
+            when (orderExtractor) {
+                null -> track(key, value)
+                else -> orderExtractor.invoke(input)?.let { order -> trackInOrder(key, order, value) }
+            }
         }
         context.send(input)
     }
@@ -155,12 +176,32 @@ class EvolutionVerificationStep<I>(
         }
     }
 
+    /**
+     * Inserts [value] at its [order] among the values of [key], atomically for the key, and updates the transitions
+     * with its neighbors.
+     */
+    private fun trackInOrder(key: Any, order: Comparable<Any>, value: Comparable<Any>) {
+        val position = Position(order, arrivals.incrementAndGet())
+        orderedValues.compute(key) { _, current ->
+            (current ?: TreeMap()).also { values ->
+                val previous = values.lowerEntry(position)?.value
+                val next = values.higherEntry(position)?.value
+                if (previous != null && next != null) {
+                    record(isValid(previous, next), -1)
+                }
+                previous?.let { record(isValid(it, value)) }
+                next?.let { record(isValid(value, it)) }
+                values[position] = value
+            }
+        }
+    }
+
     private fun isValid(previous: Comparable<Any>, current: Comparable<Any>) = when (direction) {
         EvolutionDirection.INCREASING -> current >= previous
         EvolutionDirection.DECREASING -> current <= previous
     }
 
-    private fun record(valid: Boolean) = (if (valid) validTransitions else invalidTransitions).increment()
+    private fun record(valid: Boolean, count: Long = 1) = (if (valid) validTransitions else invalidTransitions).add(count)
 
     /**
      * Sends the deltas since the previous flush to the [countsRepository] and verifies the combined percentage.
@@ -170,7 +211,7 @@ class EvolutionVerificationStep<I>(
     private suspend fun flush(context: StepStartStopContext) {
         val valid = validTransitions.sum()
         val invalid = invalidTransitions.sum()
-        if (valid + invalid > sentValid + sentInvalid) {
+        if (valid != sentValid || invalid != sentInvalid) {
             val percentile = try {
                 countsRepository.increment(
                     context.campaignKey, context.scenarioName, context.stepName, valid - sentValid, invalid - sentInvalid
@@ -216,6 +257,7 @@ class EvolutionVerificationStep<I>(
                 report(context, completion)
             } finally {
                 lastValues.clear()
+                orderedValues.clear()
                 validTransitions.reset()
                 invalidTransitions.reset()
                 sentValid = 0
@@ -275,6 +317,14 @@ class EvolutionVerificationStep<I>(
             )
             messageId = null
         }
+    }
+
+    /**
+     * Position of a value in the series of its key: by order, then by arrival for the values of a same order.
+     */
+    private data class Position(val order: Comparable<Any>, val arrival: Long) : Comparable<Position> {
+
+        override fun compareTo(other: Position) = compareValuesBy(this, other, Position::order, Position::arrival)
     }
 
     private companion object {

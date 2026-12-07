@@ -248,9 +248,60 @@ internal class EvolutionVerificationStepTest {
         coVerify(exactly = 2) { countsRepository.unregister(CAMPAIGN, SCENARIO, STEP, 0, 0) }
     }
 
+    @Test
+    fun `given an order when the records arrive out of order then the transitions follow the order`() = runTest {
+        val step = step(backgroundScope, ordered = true)
+        completeAs(100.0, last = true)
+
+        step.start(context)
+        // Emitted as 1, 2, 2, 3, 5, the record of order 2 arrives last.
+        step.execute(Entity("a", 1, 0), Entity("a", 2, 1), Entity("a", 3, 3), Entity("a", 5, 4), Entity("a", 2, 2))
+        step.stop(context)
+
+        coVerify { countsRepository.unregister(CAMPAIGN, SCENARIO, STEP, 4, 0) }
+        assertThat(step.getProperty<ConcurrentHashMap<Any, Any>>("orderedValues")).isEmpty()
+    }
+
+    @Test
+    fun `given an order when records share an order or have none then the former follow their arrival and the latter are ignored`() =
+        runTest {
+            val step = step(backgroundScope, ordered = true)
+            completeAs(50.0, last = true)
+
+            step.start(context)
+            step.execute(Entity("a", 1, 0), Entity("a", 3, 1), Entity("a", 0, null), Entity("a", 2, 1))
+            step.stop(context)
+
+            // 1 -> 3 valid, 3 -> 2 invalid.
+            coVerify { countsRepository.unregister(CAMPAIGN, SCENARIO, STEP, 1, 1) }
+        }
+
+    @Test
+    fun `given an order when concurrent records arrive in any order then all the transitions are valid`() = runTest {
+        val step = step(backgroundScope, ordered = true)
+        completeAs(100.0, last = false)
+        val versions = (1..8_000).shuffled().iterator()
+        step.start(context)
+
+        withContext(Dispatchers.Default) {
+            (1..8).map {
+                async {
+                    repeat(1_000) {
+                        val version = synchronized(versions) { versions.next() }
+                        step.execute(Entity("a", version.toLong(), version))
+                    }
+                }
+            }.awaitAll()
+        }
+        step.stop(context)
+
+        coVerify { countsRepository.unregister(CAMPAIGN, SCENARIO, STEP, 7_999, 0) }
+    }
+
     private fun step(
         scope: CoroutineScope,
         direction: EvolutionDirection = EvolutionDirection.INCREASING,
+        ordered: Boolean = false,
     ) = EvolutionVerificationStep<Entity>(
         id = STEP,
         retryPolicy = null,
@@ -261,7 +312,9 @@ internal class EvolutionVerificationStepTest {
         countsRepository = countsRepository,
         campaignReportLiveStateRegistry = liveStateRegistry,
         coroutineScope = scope,
-        linger = LINGER
+        linger = LINGER,
+        orderExtractor = { input: Entity -> input.order?.let { @Suppress("UNCHECKED_CAST") (it as Comparable<Any>) } }
+            .takeIf { ordered }
     )
 
     private fun completeAs(percentile: Double?, last: Boolean) {
@@ -281,7 +334,7 @@ internal class EvolutionVerificationStepTest {
         }
     }
 
-    private data class Entity(val id: String?, val version: Long?)
+    private data class Entity(val id: String?, val version: Long?, val order: Int? = null)
 
     private companion object {
 
