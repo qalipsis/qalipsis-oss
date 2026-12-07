@@ -18,6 +18,7 @@
         :placeholder="placeholder"
         :disabled="disabled"
         @input="debouncedInputChange(($event.target as HTMLInputElement).value)"
+        @change="inputChange(($event.target as HTMLInputElement).value)"
       />
       <span
         v-if="suffix"
@@ -48,11 +49,13 @@ const emit = defineEmits<{
   (e: 'update:modelValue', v: string): void
 }>()
 
-const debouncedInputChange = debounce((newValue: string) => {
+const inputChange = (newValue: string) => {
   inputValue.value = newValue
   emit('input', newValue)
   emit('update:modelValue', newValue)
-}, 300)
+}
+
+const debouncedInputChange = debounce(inputChange, 300)
 
 const fieldValidationSchema = toRef(props, 'fieldValidationSchema')
 const { value: inputValue, errorMessage } = useField<string>(() => props.formControlName, fieldValidationSchema, {
