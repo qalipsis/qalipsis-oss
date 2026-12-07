@@ -27,7 +27,10 @@ import assertk.assertions.any
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.prop
 import io.micronaut.data.model.Page
@@ -537,6 +540,7 @@ internal class PersistentCampaignServiceTest {
                     prop(CampaignEntity::configurer).isEqualTo(199)
                     prop(CampaignEntity::aborter).isEqualTo(111)
                     prop(CampaignEntity::result).isEqualTo(ExecutionStatus.ABORTED)
+                    prop(CampaignEntity::end).isNull()
                 }
             }
         }
@@ -567,6 +571,7 @@ internal class PersistentCampaignServiceTest {
         coEvery { userProvider.findIdByUsername("my-aborter") } returns 111
         coEvery { campaignRepository.update(any()) } returnsArgument 0
         coEvery { scheduledCampaignsRegistry.cancelSchedule(any()) } returnsArgument 0
+        val beforeAbort = Instant.now()
 
         // when
         persistentCampaignService.abort("my-tenant", "my-aborter", "my-campaign")
@@ -590,6 +595,7 @@ internal class PersistentCampaignServiceTest {
                     prop(CampaignEntity::configurer).isEqualTo(199)
                     prop(CampaignEntity::aborter).isEqualTo(111)
                     prop(CampaignEntity::result).isEqualTo(ExecutionStatus.ABORTED)
+                    prop(CampaignEntity::end).isNotNull().isGreaterThanOrEqualTo(beforeAbort)
                 }
             }
         }
