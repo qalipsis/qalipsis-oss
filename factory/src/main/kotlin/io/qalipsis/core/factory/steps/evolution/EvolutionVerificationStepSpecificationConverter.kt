@@ -64,7 +64,8 @@ class EvolutionVerificationStepSpecificationConverter(
             countsRepository = countsRepository,
             campaignReportLiveStateRegistry = campaignReportLiveStateRegistry,
             coroutineScope = coroutineScope,
-            linger = configuration.linger
+            linger = configuration.linger,
+            orderExtractor = spec.orderExtractor as ((I) -> Comparable<Any>?)?
         )
         creationContext.createdStep(step)
     }
