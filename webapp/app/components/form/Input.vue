@@ -17,7 +17,7 @@
         :type="type ?? 'text'"
         :placeholder="placeholder"
         :disabled="disabled"
-        @input="debouncedInputChange(($event.target as HTMLInputElement).value)"
+        @input="handleInput(($event.target as HTMLInputElement).value)"
         @change="inputChange(($event.target as HTMLInputElement).value)"
       />
       <span
@@ -50,16 +50,28 @@ const emit = defineEmits<{
 }>()
 
 const inputChange = (newValue: string) => {
-  inputValue.value = newValue
+  setValue(newValue)
   emit('input', newValue)
   emit('update:modelValue', newValue)
 }
 
 const debouncedInputChange = debounce(inputChange, 300)
 
+// The value is stored at once, so that a submission right after typing validates what was typed:
+// only the validation and the notifications are delayed while typing.
+const handleInput = (newValue: string) => {
+  setValue(newValue, false)
+  debouncedInputChange(newValue)
+}
+
 const fieldValidationSchema = toRef(props, 'fieldValidationSchema')
-const { value: inputValue, errorMessage } = useField<string>(() => props.formControlName, fieldValidationSchema, {
+const {
+  value: inputValue,
+  errorMessage,
+  setValue,
+} = useField<string>(() => props.formControlName, fieldValidationSchema, {
   initialValue: props.modelValue,
+  validateOnValueUpdate: false,
 })
 const hasError = computed(() => !!errorMessage.value)
 </script>

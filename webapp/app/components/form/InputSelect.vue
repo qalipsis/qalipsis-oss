@@ -106,13 +106,14 @@ const emit = defineEmits<{
 const inputFieldValidationSchema = toRef(props, 'inputFieldValidationSchema')
 const selectFieldValidationSchema = toRef(props, 'selectFieldValidationSchema')
 
-const { value: inputValue, errorMessage: inputErrorMessage } = useField<string>(
-  () => props.formInputControlName,
-  inputFieldValidationSchema,
-  {
-    initialValue: props.formInputModelValue,
-  },
-)
+const {
+  value: inputValue,
+  errorMessage: inputErrorMessage,
+  setValue: setInputValue,
+} = useField<string>(() => props.formInputControlName, inputFieldValidationSchema, {
+  initialValue: props.formInputModelValue,
+  validateOnValueUpdate: false,
+})
 const { value: selectValue, errorMessage: selectErrorMessage } = useField<string>(
   () => props.formSelectControlName,
   selectFieldValidationSchema,
@@ -126,11 +127,14 @@ const hasError = computed(() => !!(inputErrorMessage.value || selectErrorMessage
 const selectedOptionLabel = computed(() => props.options.find((option) => option.value === selectValue.value)?.label)
 
 const debouncedInputChange = debounce((newValue: string) => {
-  inputValue.value = newValue
+  setInputValue(newValue)
   emit('update:formInputModelValue', newValue)
 }, 300)
 
+// The value is stored at once, so that a submission right after typing validates what was typed:
+// only the validation and the notifications are delayed while typing.
 const handleInputChange = (newValue: string) => {
+  setInputValue(newValue, false)
   debouncedInputChange(newValue)
 }
 
