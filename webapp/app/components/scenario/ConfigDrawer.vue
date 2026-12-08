@@ -139,7 +139,7 @@ const chartOptions = ref<ApexOptions | null>(null)
 const chartDataSeries = ref<ApexAxisChartSeries>([])
 const isConfirmBtnClicked = ref(false)
 
-const { handleSubmit, values, meta } = useForm<ScenarioConfigurationForm>({
+const { handleSubmit, values } = useForm<ScenarioConfigurationForm>({
   initialValues: {
     executionProfileStages: props.scenarioForm?.executionProfileStages ?? [
       {
@@ -266,10 +266,11 @@ onMounted(() => {
   _initZoneOptions()
 })
 
+// handleSubmit only calls back once the current values are validated: the meta of the form is updated
+// asynchronously and may still describe the previous values, so it is not checked again.
 const handleConfirmBtnClick = handleSubmit(async (values: ScenarioConfigurationForm) => {
   isConfirmBtnClicked.value = true
   const hasValidFormInput =
-    meta.value.valid &&
     invalidExecutionProfileIndexes.value.length === 0 &&
     hasValidDurationSummary.value &&
     hasValidMinionsSummary.value &&
