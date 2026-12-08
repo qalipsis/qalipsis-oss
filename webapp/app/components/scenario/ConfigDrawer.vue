@@ -268,8 +268,7 @@ onMounted(() => {
 
 // handleSubmit only calls back once the current values are validated: the meta of the form is updated
 // asynchronously and may still describe the previous values, so it is not checked again.
-const handleConfirmBtnClick = handleSubmit(async (values: ScenarioConfigurationForm) => {
-  isConfirmBtnClicked.value = true
+const submitConfiguration = handleSubmit(async (values: ScenarioConfigurationForm) => {
   const hasValidFormInput =
     invalidExecutionProfileIndexes.value.length === 0 &&
     hasValidDurationSummary.value &&
@@ -281,6 +280,13 @@ const handleConfirmBtnClick = handleSubmit(async (values: ScenarioConfigurationF
     emit('update:open', false)
   }
 })
+
+// The violated rules are highlighted from the first attempt, even when a field is invalid and handleSubmit does not
+// call back (e.g. too many minions for the plan).
+const handleConfirmBtnClick = () => {
+  isConfirmBtnClicked.value = true
+  return submitConfiguration()
+}
 
 const _initZoneOptions = async () => {
   // Prepares the available zone options for configuring the scenario, sorted as they are displayed.
