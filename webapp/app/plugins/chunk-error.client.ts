@@ -24,6 +24,7 @@
  *
  * Without network, the current page is kept, the user is told, and the navigation is retried once the network is
  * back. With network, the code changed with a new deployment: the application is reloaded at the target page.
+ * In both cases, the rejected navigation is not reported as an uncaught error.
  */
 export default defineNuxtPlugin((nuxtApp) => {
   const router = useRouter()
@@ -37,6 +38,14 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   nuxtApp.hook('app:chunkError', ({ error }) => {
     chunkErrors.add(error)
+  })
+
+  // The navigations started from the code are not awaited with a catch: their rejection for a chunk error, already
+  // handled below, would otherwise be reported as an uncaught error.
+  window.addEventListener('unhandledrejection', (event) => {
+    if (chunkErrors.has(event.reason)) {
+      event.preventDefault()
+    }
   })
 
   window.addEventListener('online', () => {
