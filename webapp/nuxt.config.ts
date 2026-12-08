@@ -100,5 +100,11 @@ export default defineNuxtConfig({
     },
   },
 
+  experimental: {
+    // A page chunk that cannot be loaded is handled by the plugin chunk-error.client, instead of reloading the
+    // application, which blanks it when the network is lost.
+    emitRouteChunkError: 'manual',
+  },
+
   compatibilityDate: '2025-04-21',
 })
