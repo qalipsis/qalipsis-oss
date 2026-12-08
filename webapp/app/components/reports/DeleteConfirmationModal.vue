@@ -35,9 +35,10 @@ const handleConfirmButtonClick = async () => {
     toastStore.error({text: ErrorHelper.getErrorMessage(error)});
   }
 
-  // When the selected data reference are greater or equal to the current display data
+  // When all the rows of the current page were deleted, the previous page is displayed.
+  const displayedRows = reportsTableStore.dataSource ?? [];
   let pageIndex = reportsTableStore.currentPageIndex;
-  if (props.reportReferences.length > (reportsTableStore.dataSource?.length ?? 0)) {
+  if (displayedRows.length > 0 && displayedRows.every(row => props.reportReferences.includes(row.reference))) {
     // Sets the current page index to the previous one.
     pageIndex = reportsTableStore.currentPageIndex - 1 >= 0 ? reportsTableStore.currentPageIndex - 1 : 0;
   }
