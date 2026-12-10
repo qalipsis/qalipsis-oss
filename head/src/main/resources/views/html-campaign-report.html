@@ -838,8 +838,15 @@
 
         .mtt td {
             padding: 6px 10px;
-            border-bottom: 1px solid rgba(0, 0, 0, .03);
             vertical-align: middle
+        }
+
+        .mtt tr.mtt-group td {
+            border-top: 1px solid var(--g100)
+        }
+
+        .mtt tr.mtt-subgroup td {
+            border-top: 1px dashed var(--g100)
         }
 
         .mtt tr:last-child td {
@@ -869,6 +876,12 @@
             font-family: var(--mono);
             font-size: 9px;
             color: var(--g500)
+        }
+
+        .mtt-zone {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--g600)
         }
 
         .mtt-pct {
@@ -1104,54 +1117,7 @@
                 <div style="font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--tt);margin-top:14px;padding-top:12px;border-top:1px solid var(--border);margin-bottom:9px">
                     Meters
                 </div>
-                <table class="mtt">
-                    <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Type</th>
-                        <th>Count</th>
-                        <th>Value / Mean</th>
-                        <th>Max</th>
-                        <th>Percentiles</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="meter : ${campaign.meters}">
-                        <td class="mtt-name">
-                            <span th:text="${meter.name}">—</span>
-                            <div th:if="${meter.tags != null and !meter.tags.isEmpty()}" class="mtt-tag-list">
-                                <span th:each="entry : ${meter.tags}"
-                                      th:if="${entry.key != 'scope' and entry.key != 'step' and entry.key != 'dag' and entry.key != 'previous-step'}"
-                                      th:text="${entry.key + '=' + entry.value}"
-                                      class="mtt-tag">k=v</span>
-                            </div>
-                        </td>
-                        <td><span class="tag" th:text="${meter.type != null ? meter.type : '—'}">—</span></td>
-                        <td class="mtt-val" th:text="${meter.count != null ? meter.count : '—'}">—</td>
-                        <td class="mtt-val"
-                            th:text="${meter.mean != null ? meter.mean
-                            : meter.meanDuration != null ? meter.meanDuration.toMillis() + ' ms'
-                            : meter.value != null ? meter.value : '—'}">—
-                        </td>
-                        <td class="mtt-val"
-                            th:text="${meter.max != null ? meter.max
-                            : meter.maxDuration != null ? meter.maxDuration.toMillis() + ' ms' : '—'}">—
-                        </td>
-                        <td>
-                            <th:block th:if="${meter.other != null and !meter.other.isEmpty()}">
-                                <span th:each="entry : ${meter.other}"
-                                      th:if="${#strings.startsWith(entry.key,'percentile_')}"
-                                      class="mtt-pct">
-                                    <span class="mtt-pct-lbl"
-                                          th:text="'p' + ${entry.key.replace('percentile_','').replaceAll('\\.0$','')} + ':'">p95:</span>
-                                    <span th:text="${meter.type == 'timer' ? #numbers.formatDecimal(entry.value.doubleValue() / 1000.0, 1, 'NONE', 1, 'POINT') + ' ms' : #numbers.formatInteger(entry.value.longValue(), 1, 'DEFAULT')}">—</span>
-                                </span>
-                            </th:block>
-                            <span th:if="${meter.other == null or meter.other.isEmpty()}">—</span>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
+                <table th:replace="~{fragments/html-report-meters :: meters(${campaign.meters}, null)}"></table>
             </th:block>
 
         </div><!-- /card -->
