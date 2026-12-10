@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!--
+  Fragment: html-report-meters
+  Renders a table of meters, organized as in the web application by HtmlReportMeterRows: only the latest snapshot of
+  each meter, grouped by name and displayed tags, the meters of a group being ordered by zone.
+
+  Parameters:
+    - meters     (List<TimeSeriesMeter>)  — the meters to render
+    - tableStyle (String?)                — additional inline style of the table
+
+  Requires the context variable meterRows (HtmlReportMeterRows).
+-->
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<table th:fragment="meters(meters, tableStyle)" class="mtt" th:style="${tableStyle}">
+    <thead>
+    <tr>
+        <th>Name</th>
+        <th>Type</th>
+        <th>Count</th>
+        <th>Value / Mean</th>
+        <th>Max</th>
+        <th>Percentiles</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="row : ${meterRows.of(meters)}"
+        th:with="meter=${row.meter}"
+        th:classappend="${row.groupStart.name() == 'NAME' ? 'mtt-group' : (row.groupStart.name() == 'TAGS' ? 'mtt-subgroup' : '')}">
+        <td class="mtt-name">
+            <span th:if="${row.name != null}" th:text="${row.name}">—</span>
+            <div th:if="${!row.tags.isEmpty()}" class="mtt-tag-list">
+                <span th:each="tag : ${row.tags}" th:text="${tag.first + '=' + tag.second}" class="mtt-tag">k=v</span>
+            </div>
+            <div th:if="${row.zone != null}" class="mtt-zone" th:text="${'zone=' + row.zone}">zone=eu</div>
+        </td>
+        <td><span class="tag" th:text="${meter.type != null ? meter.type : '—'}">—</span></td>
+        <td class="mtt-val" th:text="${meter.count != null ? meter.count : '—'}">—</td>
+        <td class="mtt-val"
+            th:text="${meter.mean != null ? meter.mean
+            : meter.meanDuration != null ? meter.meanDuration.toMillis() + ' ms'
+            : meter.value != null ? meter.value : '—'}">—
+        </td>
+        <td class="mtt-val"
+            th:text="${meter.max != null ? meter.max
+            : meter.maxDuration != null ? meter.maxDuration.toMillis() + ' ms' : '—'}">—
+        </td>
+        <td>
+            <th:block th:if="${meter.other != null and !meter.other.isEmpty()}">
+                <span th:each="entry : ${meter.other}"
+                      th:if="${#strings.startsWith(entry.key,'percentile_')}"
+                      class="mtt-pct">
+                    <span class="mtt-pct-lbl"
+                          th:text="'p' + ${entry.key.replace('percentile_','').replaceAll('\\.0$','')} + ':'">p95:</span>
+                    <span th:text="${meter.type == 'timer' ? #numbers.formatDecimal(entry.value.doubleValue() / 1000.0, 1, 'NONE', 1, 'POINT') + ' ms' : #numbers.formatInteger(entry.value.longValue(), 1, 'DEFAULT')}">—</span>
+                </span>
+            </th:block>
+            <span th:if="${meter.other == null or meter.other.isEmpty()}">—</span>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+</body>
+</html>
