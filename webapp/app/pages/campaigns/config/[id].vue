@@ -3,11 +3,14 @@
     <BaseHeader>
       <div class="flex justify-between items-center w-full">
         <div class="flex items-center">
-          <BaseIcon
-            icon="qls-icon-arrow-back"
+          <button
+            type="button"
+            aria-label="Back"
             class="cursor-pointer pl-1 pr-5 hover:text-primary-500 text-2xl"
             @click="handleBackBtnClick"
-          />
+          >
+            <BaseIcon icon="qls-icon-arrow-back" />
+          </button>
           <BaseTitle
             v-model:content="campaignName"
             :editable="true"
@@ -20,7 +23,9 @@
             :numberOfSelectedItems="selectedRowKeys.length"
           />
           <BaseTooltip text="Advanced configuration">
-            <div
+            <button
+              type="button"
+              aria-label="Advanced configuration"
               class="cursor-pointer pl-2"
               @click="handleSettingBtnClick"
             >
@@ -28,7 +33,7 @@
                 icon="qls-icon-setting"
                 class="text-2xl text-gray-600 dark:text-gray-100 hover:text-primary-500"
               />
-            </div>
+            </button>
           </BaseTooltip>
           <BaseSearch
             v-if="!campaignKey"

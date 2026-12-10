@@ -5,7 +5,9 @@
   >
     <header class="flex justify-between">
       <label class="text-gray-500">Color picker</label>
-      <div
+      <button
+        type="button"
+        aria-label="Close the color picker"
         class="cursor-pointer"
         @click="handleCloseBtnClick"
       >
@@ -13,7 +15,7 @@
           icon="qls-icon-close"
           class="text-base hover:text-primary-500"
         ></BaseIcon>
-      </div>
+      </button>
     </header>
     <Sketch
       :model-value="hexCodeValue"

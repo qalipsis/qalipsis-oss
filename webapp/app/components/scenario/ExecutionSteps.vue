@@ -7,6 +7,7 @@
     </template>
     <div
       class="flex items-center cursor-pointer"
+      data-testid="scenario-execution-steps"
       @click="handleRowClick"
     >
       <div v-if="status !== ExecutionStatusConstant.IN_PROGRESS">

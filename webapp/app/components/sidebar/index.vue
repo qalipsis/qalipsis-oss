@@ -6,7 +6,10 @@
       'basis-20': collapsed,
     }"
   >
-    <div
+    <button
+      type="button"
+      :aria-label="collapsed ? 'Expand the menu' : 'Collapse the menu'"
+      :aria-expanded="!collapsed"
       class="absolute top-10 w-8 h-8 flex items-center justify-center cursor-pointer border border-solid border-gray-100 dark:border-gray-800 rounded-full bg-white dark:bg-gray-900"
       :class="{
         'left-56': !collapsed,
@@ -18,7 +21,7 @@
         :icon="collapsedIcon"
         class="text-lg"
       />
-    </div>
+    </button>
     <nav class="h-screen flex flex-col justify-between">
       <SidebarMenuItems
         :menu-items="menuItems"

@@ -3,12 +3,18 @@
     <div
         v-for="report in scenarioReports"
         :key="report.id"
+        data-testid="scenario-report"
+        :data-row-key="report.name"
         class="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden bg-white dark:bg-primary-900"
     >
       <!-- ── SCENARIO HEADER ROW (accordion trigger) ── -->
       <div
           class="flex items-center gap-x-3 px-3 py-2 cursor-pointer select-none hover:bg-gray-50 dark:hover:bg-primary-800"
+          role="button"
+          tabindex="0"
+          :aria-expanded="expandedScenarios.has(report.id)"
           @click="toggleScenario(report.id)"
+          @keydown.enter.space.self.prevent="toggleScenario(report.id)"
       >
         <svg
             class="w-4 h-4 text-gray-400 flex-shrink-0 transition-transform duration-150"
@@ -177,6 +183,8 @@
               <div
                   v-for="step in visibleSteps(report)"
                   :key="step.name"
+                  data-testid="scenario-step"
+                  :data-row-key="step.name"
                   class="border rounded"
                   :class="stepBorderCls(step)"
               >

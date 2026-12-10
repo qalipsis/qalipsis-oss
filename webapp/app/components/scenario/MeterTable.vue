@@ -1,5 +1,8 @@
 <template>
-  <table class="w-full text-sm border-collapse table-fixed">
+  <table
+    class="w-full text-sm border-collapse table-fixed"
+    data-testid="scenario-meter-table"
+  >
     <colgroup>
       <col class="w-[32%]"/>
       <col class="w-[12%]"/>

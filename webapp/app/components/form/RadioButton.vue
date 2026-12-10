@@ -2,7 +2,9 @@
   <div class="flex items-center cursor-pointer gap-x-2">
     <input
       type="radio"
-      :id="value"
+      :id="inputId"
+      :name="radioGroup.name.value"
+      :value="value"
       :checked="isChecked"
       :disabled="disabled"
       @change="handleChange"
@@ -10,7 +12,7 @@
     />
     <label
       v-if="label"
-      :for="value"
+      :for="inputId"
       :class="disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'"
     >
       {{ label }}
@@ -27,6 +29,7 @@ const props = defineProps<{
 
 // Inject parent RadioButtonGroup
 const radioGroup = inject<{
+  name: { value: string }
   modelValue: { value: string }
   updateValue: (v: string) => void
 }>('radioGroup')
@@ -34,6 +37,8 @@ const radioGroup = inject<{
 if (!radioGroup) {
   throw new Error('RadioButton must be used inside a RadioButtonGroup')
 }
+
+const inputId = computed(() => `${radioGroup.name.value}-${props.value}`)
 
 // Computed to determine if this option is selected
 const isChecked = computed(() => radioGroup.modelValue.value === props.value)

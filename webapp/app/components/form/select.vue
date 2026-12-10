@@ -3,6 +3,7 @@
     <FormLabel
       :text="label"
       :hasError="hasError"
+      :id="labelId"
     />
     <Listbox
       v-model="selectedFormControlValue"
@@ -16,6 +17,7 @@
         <ListboxButton
           :disabled="disabled"
           class="outline-none w-full"
+          :aria-labelledby="labelId"
         >
           <template v-if="multipleEnabled">
             <div
@@ -59,9 +61,12 @@
                 :alt="selectedOption.label"
                 class="rounded-full bg-cover w-5 h-5 flex-shrink-0 mr-2"
               />
+              <span class="sr-only">{{ selectedOption?.label }}</span>
               <input
                 readonly
                 type="text"
+                tabindex="-1"
+                aria-hidden="true"
                 class="cursor-pointer"
                 autocomplete="off"
                 :class="TailwindClassConfig.formInputClass"
@@ -155,6 +160,8 @@ const { value: selectedFormControlValue, errorMessage } = useField<string | stri
 )
 
 const hasError = computed(() => !!errorMessage.value)
+
+const labelId = useId()
 
 const selectedOptions = computed(() =>
   props.options.filter((option) => (selectedFormControlValue.value as string[])?.includes(option.value)),

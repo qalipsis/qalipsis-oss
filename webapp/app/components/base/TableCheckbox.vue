@@ -2,6 +2,8 @@
   <div class="flex items-center">
     <input
       type="checkbox"
+      :id="inputId"
+      :aria-label="label ? undefined : ariaLabel"
       :class="[
         TailwindClassConfig.checkBoxClass,
         TailwindClassConfig.checkBoxMarkerClass,
@@ -15,6 +17,7 @@
     <label
       v-if="label"
       class="ml-2"
+      :for="inputId"
       >{{ label }}</label
     >
   </div>
@@ -26,6 +29,10 @@ export interface CheckboxProps {
   modelValue: boolean | string | string[]
   disabled?: boolean
   label?: string
+  /**
+   * Accessible name of the checkbox when it has no visible label.
+   */
+  ariaLabel?: string
   trueValue?: boolean | string
   falseValue?: boolean | string
   indeterminate?: boolean
@@ -40,6 +47,8 @@ const props = withDefaults(defineProps<CheckboxProps>(), {
 const emits = defineEmits<{
   (e: 'update:modelValue', v: boolean | string | string[]): void
 }>()
+
+const inputId = useId()
 
 const isChecked = computed(() => {
   if (props.modelValue instanceof Array) {

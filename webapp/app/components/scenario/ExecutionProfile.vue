@@ -39,7 +39,9 @@
             :select-disabled="disabled"
           />
         </div>
-        <div
+        <button
+          type="button"
+          aria-label="Delete the stage"
           v-if="!deleteHidden && !disabled"
           class="flex-shrink-0 flex items-center pt-8 px-2 cursor-pointer hover:text-primary-500 text-gray-600"
           @click="handleDeleteBtnClick"
@@ -48,7 +50,7 @@
             class="text-xl"
             icon="qls-icon-delete"
           />
-        </div>
+        </button>
       </div>
     </div>
   </div>

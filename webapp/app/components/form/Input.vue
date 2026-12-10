@@ -3,6 +3,7 @@
     <FormLabel
       :text="label"
       :hasError="hasError"
+      :for="formControlName"
     />
     <div
       :class="[
