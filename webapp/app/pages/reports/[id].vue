@@ -3,11 +3,14 @@
     <BaseHeader>
       <div class="flex justify-between items-center w-full">
         <div class="flex items-center">
-          <BaseIcon
-            icon="qls-icon-arrow-back"
+          <button
+            type="button"
+            aria-label="Back"
             class="cursor-pointer pl-1 pr-5 hover:text-primary-500 text-2xl font-extrabold"
             @click="navigateTo('/reports')"
-          />
+          >
+            <BaseIcon icon="qls-icon-arrow-back" />
+          </button>
           <BaseTitle
             v-model:content="reportName"
             :editable="true"

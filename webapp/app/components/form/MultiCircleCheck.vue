@@ -1,8 +1,11 @@
 <template>
   <div class="flex flex-wrap">
-    <div
+    <button
       v-for="option in options"
       :key="option.value"
+      type="button"
+      :aria-pressed="selectedValues?.includes(option.value)"
+      :disabled="disabled"
       class="w-8 h-8 rounded-full border solid border-primary-400 dark:border-gray-200 text-center flex items-center justify-center mr-1 mb-1 cursor-pointer"
       :class="{
         'bg-white dark:bg-transparent dark:text-gray-200': !selectedValues?.includes(option.value),
@@ -12,7 +15,7 @@
       @click="handleBtnClick(option.value)"
     >
       <span> {{ option.label }} </span>
-    </div>
+    </button>
     <FormErrorMessage :errorMessage="errorMessage" />
   </div>
 </template>

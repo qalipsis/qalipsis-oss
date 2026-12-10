@@ -6,11 +6,14 @@
     <BaseHeader>
       <div class="flex items-center w-full justify-between">
         <div class="flex items-center">
-          <BaseIcon
-            icon="qls-icon-arrow-back"
+          <button
+            type="button"
+            aria-label="Back"
             class="cursor-pointer pl-1 pr-5 hover:text-primary-500 text-2xl"
             @click="navigateTo('/campaigns')"
-          />
+          >
+            <BaseIcon icon="qls-icon-arrow-back" />
+          </button>
           <BaseTitle v-model:content="name" />
         </div>
         <div class="flex items-center gap-x-2">
@@ -110,7 +113,10 @@
           </div>
         </template>
         <template v-else>
-          <div class="flex-1 min-h-[600px] h-full py-2">
+          <div
+            class="flex-1 min-h-[600px] h-full py-2"
+            data-testid="campaign-chart"
+          >
             <TimeSeriesBucketSize
                 v-if="!isUpdatingChart"
                 class="px-2"

@@ -6,6 +6,7 @@
     <FormLabel
       :text="label"
       :hasError="hasError"
+      :for="formControlName"
     />
     <VueDatePicker
       v-model="value"
@@ -16,6 +17,8 @@
       @update:model-value="handleDate"
       :alt-position="customPosition"
       :disabled="disabled"
+      :input-attrs="{ id: formControlName }"
+      :aria-labels="{ input: label }"
       time-picker-inline
     />
     <FormErrorMessage :errorMessage="errorMessage" />

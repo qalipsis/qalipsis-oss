@@ -30,12 +30,18 @@
               :disabled="disabled"
           />
         </div>
-        <div v-if="!disabled" class="flex-shrink-0 pt-10 pl-2 cursor-pointer h-24" @click="remove(index)">
+        <button
+          v-if="!disabled"
+          type="button"
+          aria-label="Delete the filter"
+          class="flex-shrink-0 pt-10 pl-2 cursor-pointer h-24"
+          @click="remove(index)"
+        >
           <BaseIcon
               class="text-xl hover:text-primary-500 text-gray-700"
               icon="qls-icon-delete"
           />
-        </div>
+        </button>
       </div>
     </div>
   </div>

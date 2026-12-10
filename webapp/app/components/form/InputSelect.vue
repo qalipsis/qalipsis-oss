@@ -2,6 +2,7 @@
   <FormLabel
     :text="label"
     :hasError="hasError"
+    :for="formInputControlName"
   />
   <div
     :class="[
@@ -23,16 +24,19 @@
       :disabled="selectDisabled"
     >
       <div :class="TailwindClassConfig.formDropdownClass">
-        <ListboxButton>
+        <ListboxButton :aria-label="`${label} unit`">
           <div
             class="flex items-center justify-between border-l border-solid p-2 border-gray-200 w-20 h-10"
             :class="{
               'border-red-600 dark:border-red-400': hasError,
             }"
           >
+            <span class="sr-only">{{ selectedOptionLabel }}</span>
             <input
               readonly
               type="text"
+              tabindex="-1"
+              aria-hidden="true"
               class="cursor-pointer outline-none"
               :id="formSelectControlName"
               :class="TailwindClassConfig.formInputClass"

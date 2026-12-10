@@ -1,7 +1,12 @@
 <template>
   <template v-if="!isEditing">
     <div class="flex items-center">
-      <h1 class="font-medium text-2xl dark:text-gray-100">{{ content }}</h1>
+      <h1
+        class="font-medium text-2xl dark:text-gray-100"
+        :id="id"
+      >
+        {{ content }}
+      </h1>
       <div
         v-if="editable"
         class="cursor-pointer px-1 pt-2"
@@ -37,6 +42,7 @@
 const props = defineProps({
   editable: { type: Boolean, default: false },
   content: { type: String, required: true },
+  id: { type: String, required: false },
 })
 
 const emit = defineEmits<{

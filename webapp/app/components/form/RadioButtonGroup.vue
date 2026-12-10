@@ -3,10 +3,17 @@
     v-if="label"
     class="mb-4"
   >
-    <FormLabel :text="label" />
+    <FormLabel
+      :text="label"
+      :id="labelId"
+    />
   </div>
 
-  <div class="flex items-center gap-x-3">
+  <div
+    class="flex items-center gap-x-3"
+    role="radiogroup"
+    :aria-labelledby="label ? labelId : undefined"
+  >
     <div
       v-for="option in options"
       :key="option.value"
@@ -40,7 +47,10 @@ const emit = defineEmits<{
 
 const { value: fieldValue, errorMessage } = useField<string>(() => props.formControlName)
 
+const labelId = useId()
+
 provide('radioGroup', {
+  name: toRef(props, 'formControlName'),
   modelValue: fieldValue,
   updateValue: (val: string) => {
     fieldValue.value = val

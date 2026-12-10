@@ -21,6 +21,7 @@
 
 import {fileURLToPath} from 'node:url'
 import {dirname, resolve} from 'node:path'
+import {readFileSync} from 'node:fs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -59,6 +60,8 @@ export default defineNuxtConfig({
     // Public keys that are exposed to the client
     public: {
       projectName: 'webapp-oss',
+      // Exposed in the page as <meta name="qalipsis-version">, see the plugin version.ts.
+      version: readFileSync(resolve(__dirname, '../project.version'), 'utf8').trim(),
       apiBaseUrl: process.env.API_BASE_URL || 'localhost:3000',
     },
   },
