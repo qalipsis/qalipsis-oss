@@ -21,6 +21,13 @@
 
 package io.qalipsis.core.factory.orchestration
 
+import io.qalipsis.core.factory.configuration.FactoryConfiguration
+import io.qalipsis.core.factory.campaign.Campaign
+import io.qalipsis.core.campaigns.FactoryScenarioAssignment
+import io.qalipsis.api.meters.Counter
+import io.qalipsis.api.events.LimitedEventsPublisher
+import io.mockk.verify
+import io.mockk.every
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import io.mockk.coEvery
@@ -80,6 +87,27 @@ internal class RunnerImplTest {
 
     private val reportLiveStateRegistry = relaxedMockk<CampaignReportLiveStateRegistry>()
 
+    private val lossListener = slot<(Int) -> Unit>()
+
+    private val eventsPublisher = relaxedMockk<LimitedEventsPublisher> {
+        every { hasCapacity } returns true
+        every { onEventsLost(capture(lossListener)) } returns Unit
+    }
+
+    private val factoryConfiguration = FactoryConfiguration().apply {
+        zone = "ca"
+    }
+
+    private val campaign = Campaign(
+        campaignKey = "my-campaign",
+        broadcastChannel = "broadcast",
+        feedbackChannel = "feedback",
+        assignments = listOf(
+            FactoryScenarioAssignment("my-scenario", listOf("dag-1")),
+            FactoryScenarioAssignment("other-scenario", listOf("dag-2"))
+        )
+    )
+
     @Test
     @Timeout(30)
     internal fun `should execute the full dag asynchronously`() = testCoroutineDispatcher.runTest {
@@ -93,7 +121,7 @@ internal class RunnerImplTest {
                 }
             }
         }
-        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -147,7 +175,7 @@ internal class RunnerImplTest {
             noOutput<Int>("step-1", generateException = true).forward("step-2").processError("step-3").forward("step-4")
                 .decoratedProcessError("step-5")
         }
-        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -186,7 +214,7 @@ internal class RunnerImplTest {
             noOutput<Int>("step-1", generateException = true)
                 .forward("step-2").recoverError("step-3", 2).forward("step-4")
         }
-        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -225,7 +253,7 @@ internal class RunnerImplTest {
                     forward("step-5")
                 }
             }
-            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
             val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
             // when
@@ -268,7 +296,7 @@ internal class RunnerImplTest {
             generate("step-1", output = 12, retryPolicy = retryPolicy)
                 .forward("step-2")
         }
-        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+        val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
         // when
@@ -302,7 +330,7 @@ internal class RunnerImplTest {
                     }
                 }
             }
-            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
             val minion1 = MinionImpl("my-minion-1", "my-campaign", "my-scenario", false, false)
             val minion2 = MinionImpl("my-minion-2", "my-campaign", "my-scenario", false, false)
 
@@ -349,7 +377,7 @@ internal class RunnerImplTest {
                     }
                 }
             }
-            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
             val minion1 = MinionImpl("my-minion-1", "my-campaign", "my-scenario", false, false)
             val minion2 = MinionImpl("my-minion-2", "my-campaign", "my-scenario", false, false)
 
@@ -453,7 +481,7 @@ internal class RunnerImplTest {
             val dag = testDag {
                 addStep(RecordsAndTailTestStep("step-1", recordsCount = 2).also { it.addNext(reported(blockingStep)) })
             }
-            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
             val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
             runner.failRecordsOfInterruptedMinions()
             runner.run(minion, dag)
@@ -479,7 +507,7 @@ internal class RunnerImplTest {
             val dag = testDag {
                 addStep(RecordsAndTailTestStep("step-1", recordsCount = 2).also { it.addNext(reported(blockingStep)) })
             }
-            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
             val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
             runner.run(minion, dag)
             repeat(2) { blockingStep.entered.receive() }
@@ -502,7 +530,7 @@ internal class RunnerImplTest {
             val dag = testDag {
                 addStep(generator.also { it.addNext(reported(nextStep)) })
             }
-            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
             val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
             runner.run(minion, dag)
             nextStep.entered.receive()
@@ -537,7 +565,7 @@ internal class RunnerImplTest {
             val dag = testDag {
                 addStep(generator.also { it.addNext(reported(TestStep<Int, Unit>("step-2"))) })
             }
-            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry)
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
             runner.failRecordsOfInterruptedMinions()
             val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
 
@@ -549,6 +577,124 @@ internal class RunnerImplTest {
 
             // then
             confirmVerified(reportLiveStateRegistry)
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given events not exported fast enough when running then the steps wait and the slowdown is reported`() =
+        testCoroutineDispatcher.run {
+            // given
+            val capacity = CompletableDeferred<Unit>()
+            every { eventsPublisher.hasCapacity } returns false
+            coEvery { eventsPublisher.awaitCapacity() } coAnswers { capacity.await() }
+            val step = SignalingTestStep<Unit>("step-1")
+            val dag = testDag { addStep(step) }
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
+            runner.init(campaign)
+            val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+
+            // when
+            runner.run(minion, dag)
+            delay(100)
+
+            // then
+            step.assertExecutionCount(0)
+
+            // when
+            capacity.complete(Unit)
+            withTimeout(5000) { minion.join() }
+            runner.close(campaign)
+
+            // then
+            step.assertExecutionCount(1)
+            coVerify(exactly = 1) {
+                reportLiveStateRegistry.put(
+                    "my-campaign", "my-scenario", "", ReportMessageSeverity.INFO,
+                    match<String> { it.contains("in the zone ca") && it.contains("1 steps were delayed") }
+                )
+            }
+            confirmVerified(reportLiveStateRegistry)
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given events exported fast enough when the campaign is closed then nothing is reported`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val step = SignalingTestStep<Unit>("step-1")
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
+            runner.init(campaign)
+            val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+
+            // when
+            runner.run(minion, testDag { addStep(step) })
+            withTimeout(5000) { minion.join() }
+            runner.close(campaign)
+
+            // then
+            step.assertExecutionCount(1)
+            coVerify(exactly = 0) { eventsPublisher.awaitCapacity() }
+            confirmVerified(reportLiveStateRegistry)
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given lost events when the campaign is closed then the losses are reported in all its scenarios`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val lossCounter = relaxedMockk<Counter>()
+            every { meterRegistry.counter("", "", "_events-export-lost", any<Map<String, String>>()) } returns lossCounter
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
+            lossListener.captured(1000) // Lost before the campaign.
+            runner.init(campaign)
+
+            // when
+            lossListener.captured(3)
+            lossListener.captured(4)
+            runner.close(campaign)
+            lossListener.captured(1000) // Lost after the campaign.
+
+            // then
+            verify(exactly = 1) { lossCounter.increment(3.0) }
+            verify(exactly = 1) { lossCounter.increment(4.0) }
+            listOf("my-scenario", "other-scenario").forEach { scenario ->
+                coVerify(exactly = 1) {
+                    reportLiveStateRegistry.put(
+                        "my-campaign", scenario, "", ReportMessageSeverity.WARN,
+                        "7 events of the campaign could not be exported by a factory in the zone ca and are lost"
+                    )
+                }
+            }
+            confirmVerified(lossCounter, reportLiveStateRegistry)
+        }
+
+    @Test
+    @Timeout(30)
+    fun `given a step waiting for the export of the events when the minion is interrupted then the record is reported`() =
+        testCoroutineDispatcher.run {
+            // given
+            val waiting = CompletableDeferred<Unit>()
+            every { eventsPublisher.hasCapacity } returns false
+            coEvery { eventsPublisher.awaitCapacity() } coAnswers {
+                waiting.complete(Unit)
+                awaitCancellation()
+            }
+            val step = SignalingTestStep<Unit>("step-1")
+            val dag = testDag { addStep(reported(step)) }
+            val runner = RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration)
+            runner.failRecordsOfInterruptedMinions()
+            val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
+            runner.run(minion, dag)
+            waiting.await()
+
+            // when
+            minion.stop(interrupt = true)
+
+            // then
+            coVerify(exactly = 1, timeout = 2000) {
+                reportLiveStateRegistry.recordFailedStepExecution("my-campaign", "my-scenario", "step-1", 1, any())
+            }
+            step.assertExecutionCount(0)
         }
 
     /**
@@ -571,7 +717,7 @@ internal class RunnerImplTest {
 
     private suspend fun CoroutineScope.runAndJoin(dag: DirectedAcyclicGraph) {
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
-        RunnerImpl(this, meterRegistry, reportLiveStateRegistry).run(minion, dag)
+        RunnerImpl(this, meterRegistry, reportLiveStateRegistry, listOf(eventsPublisher), factoryConfiguration).run(minion, dag)
         withTimeout(5000) {
             minion.join()
         }
