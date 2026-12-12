@@ -18,8 +18,6 @@
 
 package io.qalipsis.api.events
 
-import io.qalipsis.api.lang.concurrentList
-import io.qalipsis.api.lang.pollFirst
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import kotlinx.coroutines.CancellationException
@@ -33,8 +31,10 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Duration
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
-import kotlin.math.min
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Aid abstract implementation of [EventsPublisher] that keeps the events in a buffer and publish them periodically
@@ -56,7 +56,33 @@ abstract class AbstractBufferedEventsPublisher(
     private val coroutineScope: CoroutineScope
 ) : EventsPublisher {
 
-    protected val buffer = concurrentList<Event>()
+    /**
+     * Events waiting for their publication, added and drained without copying (QALI-927).
+     */
+    private val pendingEvents = ConcurrentLinkedQueue<Event>()
+
+    /**
+     * Count of [pendingEvents], kept apart because [ConcurrentLinkedQueue.size] traverses the whole queue.
+     */
+    private val pendingCount = AtomicInteger()
+
+    /**
+     * Ensures that at most one publication of full batches runs at a time.
+     */
+    private val fullBatchesPublicationScheduled = AtomicBoolean(false)
+
+    /**
+     * Read-only view of the events waiting for their publication.
+     */
+    protected val buffer: List<Event> = object : AbstractList<Event>() {
+
+        override val size: Int
+            get() = pendingCount.get()
+
+        override fun get(index: Int): Event = pendingEvents.elementAt(index)
+
+        override fun iterator(): Iterator<Event> = pendingEvents.iterator()
+    }
 
     private var ticker: ReceiveChannel<Unit>? = null
 
@@ -89,11 +115,11 @@ abstract class AbstractBufferedEventsPublisher(
         try {
             ticker!!.receiveCatching()
             log.trace { "Timeout is reached" }
-            if (buffer.isNotEmpty()) {
+            if (pendingCount.get() > 0) {
                 mutex.withLock {
                     if (!ticker!!.isClosedForReceive) {
                         // Only forward the values if the ticker was not yet cancelled.
-                        publishSafely(buffer.pollFirst(min(buffer.size, batchSize)))
+                        publishSafely(pollPendingEvents())
                     }
                 }
             }
@@ -122,22 +148,49 @@ abstract class AbstractBufferedEventsPublisher(
 
     override fun publish(event: Event) {
         if (minLevel != EventLevel.OFF && event.level >= minLevel) {
-            buffer.add(event)
-            if (buffer.size >= batchSize && running) {
+            pendingEvents.add(event)
+            if (pendingCount.incrementAndGet() >= batchSize && running
+                && fullBatchesPublicationScheduled.compareAndSet(false, true)
+            ) {
                 log.trace { "The buffer is full, starting a coroutine to publish the events" }
-                coroutineScope.launch {
-                    mutex.withLock {
-                        // Verifies the size once again, in case the batch was emptied in the meantime.
-                        if (buffer.size >= batchSize) {
-                            publishSafely(buffer.pollFirst(min(buffer.size, batchSize)))
-                            // Cancels the ticker in order to prevent it from forwarding the data if it reaches
-                            // its timeout concurrently.
-                            ticker?.cancel()
-                        }
-                    }
-                }
+                coroutineScope.launch { publishFullBatches() }
             }
         }
+    }
+
+    /**
+     * Publishes the full batches of pending events, until less than a batch remains.
+     */
+    private suspend fun publishFullBatches() {
+        try {
+            mutex.withLock {
+                while (pendingCount.get() >= batchSize) {
+                    publishSafely(pollPendingEvents())
+                    // Cancels the ticker in order to prevent it from forwarding the data if it reaches
+                    // its timeout concurrently.
+                    ticker?.cancel()
+                }
+            }
+        } finally {
+            fullBatchesPublicationScheduled.set(false)
+        }
+        // Events added while the flag was still set would otherwise wait for the linger period.
+        if (pendingCount.get() >= batchSize && running && fullBatchesPublicationScheduled.compareAndSet(false, true)) {
+            publishFullBatches()
+        }
+    }
+
+    /**
+     * Removes and returns the oldest pending events, in the limit of [batchSize].
+     */
+    private fun pollPendingEvents(): List<Event> {
+        val events = ArrayList<Event>(pendingCount.get().coerceAtMost(batchSize))
+        while (events.size < batchSize) {
+            val event = pendingEvents.poll() ?: break
+            pendingCount.decrementAndGet()
+            events += event
+        }
+        return events
     }
 
     override fun stop() {
@@ -145,8 +198,8 @@ abstract class AbstractBufferedEventsPublisher(
         ticker?.cancel()
         runBlocking(coroutineScope.coroutineContext) {
             mutex.withLock {
-                while (buffer.isNotEmpty()) {
-                    publishSafely(buffer.pollFirst(batchSize.coerceAtMost(buffer.size)))
+                while (pendingCount.get() > 0) {
+                    publishSafely(pollPendingEvents())
                 }
             }
         }
