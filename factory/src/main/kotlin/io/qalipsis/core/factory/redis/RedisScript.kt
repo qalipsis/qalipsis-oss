@@ -26,6 +26,8 @@ import io.lettuce.core.RedisNoScriptException
 import io.lettuce.core.ScriptOutputType
 import io.lettuce.core.api.coroutines.RedisScriptingCoroutinesCommands
 import io.qalipsis.core.redis.RedisUtils
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Lua script loaded from the resource [path], executed by its SHA and loaded again when unknown to Redis, for
@@ -45,28 +47,43 @@ internal class RedisScript(
     private val source = RedisUtils.loadScript(path)
 
     /**
-     * SHA of the script once loaded in Redis.
+     * Latest load of the script into Redis, null until the first one.
      */
     @Volatile
-    private var sha: String? = null
+    private var latestLoad: Load? = null
+
+    private val loadMutex = Mutex()
 
     /**
      * Executes the script on [keys] with [arguments], and returns its result as a list.
      */
-    suspend fun execute(keys: List<String>, vararg arguments: String): List<Any?> = try {
-        evaluate(sha ?: load(), keys, arguments)
-    } catch (e: RedisNoScriptException) {
-        evaluate(load(), keys, arguments)
+    suspend fun execute(keys: List<String>, vararg arguments: String): List<Any?> {
+        val load = latestLoad ?: loadAfter(null)
+        return try {
+            evaluate(load, keys, arguments)
+        } catch (e: RedisNoScriptException) {
+            evaluate(loadAfter(load), keys, arguments)
+        }
     }
 
     /**
-     * Loads the script into Redis and keeps its SHA.
+     * Loads the script into Redis, unless another caller did it since [previous]: the concurrent callers share a
+     * single load, because each one costs a round trip to Redis.
      */
-    private suspend fun load() = scriptingCommands.scriptLoad(source)!!.also { sha = it }
+    private suspend fun loadAfter(previous: Load?): Load = loadMutex.withLock {
+        // The instances are compared, because the SHA is the same after each load.
+        latestLoad?.takeIf { it !== previous }
+            ?: Load(scriptingCommands.scriptLoad(source)!!).also { latestLoad = it }
+    }
 
     /**
-     * Executes the script identified by [digest].
+     * Executes the script identified by the SHA of [load].
      */
-    private suspend fun evaluate(digest: String, keys: List<String>, arguments: Array<out String>): List<Any?> =
-        scriptingCommands.evalsha<List<Any?>>(digest, ScriptOutputType.MULTI, keys.toTypedArray(), *arguments)!!
+    private suspend fun evaluate(load: Load, keys: List<String>, arguments: Array<out String>): List<Any?> =
+        scriptingCommands.evalsha<List<Any?>>(load.sha, ScriptOutputType.MULTI, keys.toTypedArray(), *arguments)!!
+
+    /**
+     * Load of the script into Redis, with the [sha] to execute it.
+     */
+    private class Load(val sha: String)
 }

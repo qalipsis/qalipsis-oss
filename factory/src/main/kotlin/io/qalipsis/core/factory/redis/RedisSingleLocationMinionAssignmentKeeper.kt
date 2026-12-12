@@ -27,9 +27,7 @@ import io.aerisconsulting.catadioptre.KTestable
 import io.lettuce.core.ExperimentalLettuceCoroutinesApi
 import io.lettuce.core.KeyScanCursor
 import io.lettuce.core.MapScanCursor
-import io.lettuce.core.RedisNoScriptException
 import io.lettuce.core.ScanArgs
-import io.lettuce.core.ScriptOutputType
 import io.lettuce.core.ValueScanCursor
 import io.lettuce.core.api.StatefulRedisConnection
 import io.lettuce.core.api.coroutines.RedisHashCoroutinesCommands
@@ -56,11 +54,7 @@ import io.qalipsis.core.factory.orchestration.CampaignCompletionState
 import io.qalipsis.core.factory.orchestration.LocalAssignmentStore
 import io.qalipsis.core.factory.orchestration.MinionAssignmentKeeper
 import io.qalipsis.core.factory.orchestration.ScenarioRegistry
-import io.qalipsis.core.redis.RedisUtils
-import jakarta.annotation.PostConstruct
 import jakarta.inject.Singleton
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import org.slf4j.event.Level
 import java.util.concurrent.ConcurrentHashMap
@@ -84,7 +78,7 @@ class RedisSingleLocationMinionAssignmentKeeper(
     private val factoryConfiguration: FactoryConfiguration,
     private val scenarioRegistry: ScenarioRegistry,
     private val communicationChannelConfiguration: CommunicationChannelConfiguration,
-    private val redisScriptingCommands: RedisScriptingCoroutinesCommands<String, String>,
+    redisScriptingCommands: RedisScriptingCoroutinesCommands<String, String>,
     private val redisSetCommands: RedisSetCoroutinesCommands<String, String>,
     private val redisHashCommands: RedisHashCoroutinesCommands<String, String>,
     private val redisKeyCommands: RedisKeyCoroutinesCommands<String, String>,
@@ -94,52 +88,27 @@ class RedisSingleLocationMinionAssignmentKeeper(
     /**
      * Script to register the minions.
      */
-    private lateinit var minionRegistrationScript: ByteArray
+    private val minionRegistrationScript = RedisScript(redisScriptingCommands, "/redis/register-minions.lua")
 
     /**
      * Script to assign the minions.
      */
-    private lateinit var minionAssignmentScript: ByteArray
+    private val minionAssignmentScript = RedisScript(redisScriptingCommands, "/redis/minion-assignment-for-single-location-minion.lua")
 
     /**
      * Script to schedule the minions of a scenario.
      */
-    private lateinit var minionSchedulingScript: ByteArray
+    private val minionSchedulingScript = RedisScript(redisScriptingCommands, "/redis/schedule-minion.lua")
 
     /**
      * Script to process the completion of a minions on DAGs.
      */
-    private lateinit var minionCompletionScript: ByteArray
+    private val minionCompletionScript = RedisScript(redisScriptingCommands, "/redis/minion-dag-completion.lua")
 
     /**
      * Script to process the definitive completion of a minion.
      */
-    private lateinit var minionFinalCompletionScript: ByteArray
-
-    /**
-     * SHA key of the script to register the minions.
-     */
-    private var minionRegistrationScriptSha: String = "bfd0b8b5cfd8bea664b4fcca9d307f10c928275c"
-
-    /**
-     * SHA key of the script to assign the minions.
-     */
-    private var minionAssignmentScriptSha: String = "befc3c70eec49f29c5f9a9f50e617fda5945d7d6"
-
-    /**
-     * SHA key of the script to schedule the minions of a scenario.
-     */
-    private var minionSchedulingScriptSha: String = "81aa64283870c77f58ddb7e129cca8bfad6ae775"
-
-    /**
-     * SHA key of the script to process the completion of a minions on DAGs.
-     */
-    private var minionCompletionScriptSha: String = "df54491af56797ef0dc6a0ab86a0756d755e618a"
-
-    /**
-     * SHA key of the script to process the definitive completion of a minion.
-     */
-    private var minionFinalCompletionScriptSha: String = "8cb820fb3b34b47105a552f4f1a079491e08f302"
+    private val minionFinalCompletionScript = RedisScript(redisScriptingCommands, "/redis/minion-final-completion.lua")
 
     /**
      * Maximal counts of minions that can be assigned to each scenario.
@@ -174,22 +143,8 @@ class RedisSingleLocationMinionAssignmentKeeper(
      */
     private val singletonMinions = ConcurrentHashMap.newKeySet<MinionId>()
 
-    /**
-     * Mutex to avoid concurrent loading of scripts into Redis.
-     */
-    protected val scriptLoaderMutex = Mutex()
-
     init {
         log.debug { "Using the RedisSingleLocationMinionAssignmentKeeper to assign the minions" }
-    }
-
-    @PostConstruct
-    fun init() {
-        minionRegistrationScript = RedisUtils.loadScript("/redis/register-minions.lua")
-        minionAssignmentScript = RedisUtils.loadScript("/redis/minion-assignment-for-single-location-minion.lua")
-        minionSchedulingScript = RedisUtils.loadScript("/redis/schedule-minion.lua")
-        minionCompletionScript = RedisUtils.loadScript("/redis/minion-dag-completion.lua")
-        minionFinalCompletionScript = RedisUtils.loadScript("/redis/minion-final-completion.lua")
     }
 
     override suspend fun close(campaign: Campaign) {
@@ -261,46 +216,9 @@ class RedisSingleLocationMinionAssignmentKeeper(
         val singletonsHashKey = campaignRelatedKeyPrefix + SINGLETON_REGISTRY
         val singletonMinionsHash = scenarioRelatedKeyPrefix + SINGLETON_MINIONS
         try {
-            executeRegistration(
-                minionsToRegisterSet,
-                unassignedMinionsSetKey,
-                underLoadMinionsSetKey,
-                keyPrefixForUnassignedDags,
-                countersHashKey,
-                singletonsHashKey,
-                singletonMinionsHash,
-                scenarioName,
-                dagIds,
-                underLoad
-            )
-        } finally {
-            redisKeyCommands.unlink(minionsToRegisterSet)
-        }
-    }
-
-    /**
-     * Executes the script to complete the DAGS of a minion from the SHA key of the script.
-     * If the SHA key is not valid, the script is first loaded into Redis before a new attempt.
-     */
-    @Suppress("kotlin:S107")
-    private suspend fun executeRegistration(
-        minionsSetKey: String,
-        unassignedMinionsSetKey: String,
-        underLoadMinionsSetKey: String,
-        keyPrefixForUnassignedDags: String,
-        countersHashKey: String,
-        singletonsHashKey: String,
-        singletonMinionsHash: String,
-        scenarioName: String,
-        dagIds: Collection<String>,
-        underLoad: Boolean
-    ): Boolean {
-        return try {
-            log.trace { "Executing the Redis script for the minions registration" }
-            redisScriptingCommands.evalsha<Boolean>(
-                minionRegistrationScriptSha, ScriptOutputType.BOOLEAN,
-                arrayOf(
-                    minionsSetKey,
+            minionRegistrationScript.execute(
+                listOf(
+                    minionsToRegisterSet,
                     unassignedMinionsSetKey,
                     underLoadMinionsSetKey,
                     keyPrefixForUnassignedDags,
@@ -308,26 +226,10 @@ class RedisSingleLocationMinionAssignmentKeeper(
                     singletonsHashKey,
                     singletonMinionsHash
                 ),
-                scenarioName, dagIds.joinToString(separator = ","), underLoad.toString()
-            )!!
-        } catch (e: RedisNoScriptException) {
-            minionRegistrationScriptSha =
-                scriptLoaderMutex.withLock { redisScriptingCommands.scriptLoad(minionRegistrationScript)!! }
-            log.debug { "Registration script was loaded with SHA $minionRegistrationScriptSha" }
-            executeRegistration(
-                minionsSetKey,
-                unassignedMinionsSetKey,
-                underLoadMinionsSetKey,
-                keyPrefixForUnassignedDags,
-                countersHashKey,
-                singletonsHashKey,
-                singletonMinionsHash,
-                scenarioName,
-                dagIds,
-                underLoad
+                scenarioName, dagIds.joinToString(separator = ","), "$underLoad"
             )
         } finally {
-            log.trace { "Redis script for the minions registration was completed" }
+            redisKeyCommands.unlink(minionsToRegisterSet)
         }
     }
 
@@ -400,15 +302,14 @@ class RedisSingleLocationMinionAssignmentKeeper(
             val assignedSingletonMinions = assignSingletonMinions(allKeysPrefix + SINGLETON_MINIONS)
             val evaluationBatchSize = "${factoryConfiguration.assignment.evaluationBatchSize}"
             do {
-                val assignedMinions = executeAssignment(
-                    keyPrefixForUnassignedMinions = keyPrefixForUnassignedMinions,
-                    minionRootDagMinionKey = keyForRootFactoryOwnersHash,
-                    factoryChannelName = factoryChannelName,
-                    rootDag = rootDag,
-                    evaluationBatchSize = evaluationBatchSize,
-                    keyPrefixForUnassignedDags = keyPrefixForUnassignedDags,
-                    keyPrefixForAssignedDags = keyPrefixForAssignedDags,
-                    maximalMinionsCount = "${maximalMinionsCount - assignedUnderLoad}"
+                val assignedMinions = minionAssignmentScript.execute(
+                    listOf(keyPrefixForUnassignedMinions, keyForRootFactoryOwnersHash),
+                    factoryChannelName,
+                    rootDag,
+                    evaluationBatchSize,
+                    keyPrefixForUnassignedDags,
+                    keyPrefixForAssignedDags,
+                    "${maximalMinionsCount - assignedUnderLoad}"
                 )
                 // Number of minions that were evaluated for assignment. When it is 0, it means that all the minions
                 // were assigned.
@@ -467,50 +368,6 @@ class RedisSingleLocationMinionAssignmentKeeper(
         return result
     }
 
-
-    /**
-     * Executes the script to assign the minions from the SHA key of the script.
-     * If the SHA key is not valid, the script is first loaded into Redis before a new attempt.
-     */
-    private suspend fun executeAssignment(
-        keyPrefixForUnassignedMinions: String,
-        minionRootDagMinionKey: String,
-        factoryChannelName: String,
-        rootDag: String,
-        evaluationBatchSize: String,
-        keyPrefixForUnassignedDags: String,
-        keyPrefixForAssignedDags: String,
-        maximalMinionsCount: String
-    ): List<*> {
-        return try {
-            redisScriptingCommands.evalsha(
-                minionAssignmentScriptSha, ScriptOutputType.MULTI,
-                arrayOf(keyPrefixForUnassignedMinions, minionRootDagMinionKey),
-
-                factoryChannelName,
-                rootDag,
-                evaluationBatchSize,
-                keyPrefixForUnassignedDags,
-                keyPrefixForAssignedDags,
-                maximalMinionsCount
-            )!!
-        } catch (e: RedisNoScriptException) {
-            minionAssignmentScriptSha =
-                scriptLoaderMutex.withLock { redisScriptingCommands.scriptLoad(minionAssignmentScript)!! }
-            log.debug { "Assignment script was loaded with SHA $minionAssignmentScriptSha" }
-            executeAssignment(
-                keyPrefixForUnassignedMinions,
-                minionRootDagMinionKey,
-                factoryChannelName,
-                rootDag,
-                evaluationBatchSize,
-                keyPrefixForUnassignedDags,
-                keyPrefixForAssignedDags,
-                maximalMinionsCount
-            )
-        }
-    }
-
     @LogInput
     override suspend fun schedule(
         campaignKey: CampaignKey,
@@ -528,33 +385,11 @@ class RedisSingleLocationMinionAssignmentKeeper(
             redisHashCommands.hmset(keysForStartingLinesHash, sl.toMap())
         }
 
-        val schedulingResult = executeScheduling(buildRedisKeyPrefix(campaignKey, scenarioName))
+        val schedulingResult = minionSchedulingScript.execute(listOf(buildRedisKeyPrefix(campaignKey, scenarioName)))
         log.debug { "Result of the scheduling: $schedulingResult" }
         val unscheduledMinionsCount = schedulingResult[3] as Long
         if (unscheduledMinionsCount > 0) {
             log.error { "$unscheduledMinionsCount minions of the scenario $scenarioName could not be scheduled for the campaign $campaignKey and will not be executed" }
-        }
-    }
-
-
-    /**
-     * Executes the script to complete the DAGS of a minion from the SHA key of the script.
-     * If the SHA key is not valid, the script is first loaded into Redis before a new attempt.
-     */
-    @Suppress("kotlin:S107")
-    private suspend fun executeScheduling(
-        minionsSetKey: String
-    ): List<*> {
-        return try {
-            redisScriptingCommands.evalsha(
-                minionSchedulingScriptSha, ScriptOutputType.MULTI,
-                arrayOf(minionsSetKey)
-            )!!
-        } catch (e: RedisNoScriptException) {
-            minionSchedulingScriptSha =
-                scriptLoaderMutex.withLock { redisScriptingCommands.scriptLoad(minionSchedulingScript)!! }
-            log.debug { "Scheduling script was loaded with SHA $minionSchedulingScriptSha" }
-            executeScheduling(minionsSetKey)
         }
     }
 
@@ -627,10 +462,12 @@ class RedisSingleLocationMinionAssignmentKeeper(
                 // The remaining DAGs are reset to the originally scheduled ones.
                 remainingDagsCount.set(scheduledDagsCountsByMinion[minionId] ?: dagIds.size)
             } else {
-                val completionsFlags = executeFinalCompletion(
-                    buildRedisKeyPrefix(campaignKey) + CAMPAIGN_COUNTERS,
-                    buildRedisKeyPrefix(campaignKey, scenarioName) + MINION_ASSIGNED_DAGS_PREFIX + minionId,
-                    buildRedisKeyPrefix(campaignKey) + SINGLETON_REGISTRY,
+                val completionsFlags = minionFinalCompletionScript.execute(
+                    listOf(
+                        buildRedisKeyPrefix(campaignKey) + CAMPAIGN_COUNTERS,
+                        buildRedisKeyPrefix(campaignKey, scenarioName) + MINION_ASSIGNED_DAGS_PREFIX + minionId,
+                        buildRedisKeyPrefix(campaignKey) + SINGLETON_REGISTRY
+                    ),
                     scenarioName
                 )
                 state.scenarioComplete = (completionsFlags[1] as Number).toInt() > 0
@@ -663,16 +500,10 @@ class RedisSingleLocationMinionAssignmentKeeper(
         val countersHashKey = buildRedisKeyPrefix(campaignKey) + CAMPAIGN_COUNTERS
         val keyForAssignedDags =
             buildRedisKeyPrefix(campaignKey, scenarioName) + MINION_ASSIGNED_DAGS_PREFIX + minionId
-        val completionsFlags =
-            executeCompletion(
-                singletonsHashKey,
-                countersHashKey,
-                keyForAssignedDags,
-                scenarioName,
-                minionId,
-                dagIds.size,
-                mightRestart
-            )
+        val completionsFlags = minionCompletionScript.execute(
+            listOf(singletonsHashKey, countersHashKey, keyForAssignedDags),
+            scenarioName, minionId, "${dagIds.size}", "$mightRestart"
+        )
         val state = CampaignCompletionState()
         state.minionComplete = (completionsFlags[1] as Number).toInt() > 0
         state.scenarioComplete = (completionsFlags[3] as Number).toInt() > 0
@@ -724,65 +555,6 @@ class RedisSingleLocationMinionAssignmentKeeper(
                     redisKeyCommands.unlink(*it.toTypedArray())
                 }
         } while (scanResult?.isFinished != true)
-    }
-
-    /**
-     * Executes the script to complete the DAGS of a minion from the SHA key of the script.
-     * If the SHA key is not valid, the script is first loaded into Redis before a new attempt.
-     */
-    private suspend fun executeCompletion(
-        singletonsHashKey: String,
-        countersHashKey: String,
-        keyForAssignedDags: String,
-        scenarioName: String,
-        minionId: String,
-        dagIdsCount: Int,
-        mightRestart: Boolean
-    ): List<*> {
-        return try {
-            redisScriptingCommands.evalsha(
-                minionCompletionScriptSha, ScriptOutputType.MULTI,
-                arrayOf(singletonsHashKey, countersHashKey, keyForAssignedDags),
-                scenarioName, minionId, "$dagIdsCount", "$mightRestart"
-            )!!
-        } catch (e: RedisNoScriptException) {
-            minionCompletionScriptSha =
-                scriptLoaderMutex.withLock { redisScriptingCommands.scriptLoad(minionCompletionScript)!! }
-            log.debug { "Completion script was loaded with SHA $minionCompletionScriptSha" }
-            executeCompletion(
-                singletonsHashKey,
-                countersHashKey,
-                keyForAssignedDags,
-                scenarioName,
-                minionId,
-                dagIdsCount,
-                mightRestart
-            )
-        }
-    }
-
-    /**
-     * Executes the script to verify the completion of the scenario and campaign from the SHA key of the script.
-     * If the SHA key is not valid, the script is first loaded into Redis before a new attempt.
-     */
-    private suspend fun executeFinalCompletion(
-        countersHashKey: String,
-        keyForAssignedDags: String,
-        singletonsHashKey: String,
-        scenarioName: String
-    ): List<*> {
-        return try {
-            redisScriptingCommands.evalsha(
-                minionFinalCompletionScriptSha, ScriptOutputType.MULTI,
-                arrayOf(countersHashKey, keyForAssignedDags, singletonsHashKey),
-                scenarioName
-            )!!
-        } catch (e: RedisNoScriptException) {
-            minionFinalCompletionScriptSha =
-                scriptLoaderMutex.withLock { redisScriptingCommands.scriptLoad(minionFinalCompletionScript)!! }
-            log.debug { "Final completion script was loaded with SHA $minionFinalCompletionScriptSha" }
-            executeFinalCompletion(countersHashKey, keyForAssignedDags, singletonsHashKey, scenarioName)
-        }
     }
 
     companion object {
