@@ -27,7 +27,12 @@ import assertk.assertions.prop
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -227,6 +232,26 @@ internal class AbstractBufferedEventsPublisherTest {
 
         assertEquals(900, publisher.bufferedData.size)
     }
+
+    @Test
+    @Timeout(10)
+    fun `given concurrent logs filling many batches when stopping then each event is published exactly once`() =
+        runBlocking {
+            val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+            val publisher = TestAbstractBufferedEventsPublisher(scope, EventLevel.INFO, Duration.ofMinutes(1), 7)
+            publisher.start()
+
+            (1..4).map {
+                scope.launch {
+                    repeat(2_500) { publisher.publish(Event(EVENT_NAME, EventLevel.WARN)) }
+                }
+            }.joinAll()
+            publisher.stop()
+            scope.cancel()
+
+            assertEquals(10_000, publisher.publishedCount.get())
+            Assertions.assertTrue(publisher.bufferedData.isEmpty())
+        }
 
     @Test
     @Timeout(5)
