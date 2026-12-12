@@ -28,6 +28,8 @@ import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.context.StepError
 import io.qalipsis.api.context.StepName
+import io.qalipsis.api.events.EventsPublisher
+import io.qalipsis.api.events.LimitedEventsPublisher
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.meters.CampaignMeterRegistry
@@ -47,6 +49,7 @@ import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.campaign.Campaign
 import io.qalipsis.core.factory.campaign.CampaignLifeCycleAware
+import io.qalipsis.core.factory.configuration.FactoryConfiguration
 import io.qalipsis.core.factory.context.StepContextBuilder
 import io.qalipsis.core.factory.context.StepContextImpl
 import io.qalipsis.core.factory.context.TailStepContext
@@ -59,8 +62,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withContext
+import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.LongAccumulator
+import java.util.concurrent.atomic.LongAdder
 
 /**
  * The Runner is the masterpiece of the factory and drives the minions to execute directed acyclic graphs (aka DAGs)
@@ -71,6 +78,9 @@ import java.util.concurrent.atomic.AtomicInteger
  * The DAGs generally have input and output which are connected via messaging to the other
  * DAGs of the same minions running on different factories.
  *
+ * The steps are delayed while too many events are waiting for their export. They wait here rather than when logging an
+ * event, because [io.qalipsis.api.events.EventsLogger] cannot suspend and would block the threads of the factory.
+ *
  * @author Eric Jessé
  */
 @Singleton
@@ -78,7 +88,9 @@ import java.util.concurrent.atomic.AtomicInteger
 class RunnerImpl(
     @Named(Executors.CAMPAIGN_EXECUTOR_NAME) private val coroutineScope: CoroutineScope,
     private val meterRegistry: CampaignMeterRegistry,
-    private val reportLiveStateRegistry: CampaignReportLiveStateRegistry
+    private val reportLiveStateRegistry: CampaignReportLiveStateRegistry,
+    eventsPublishers: Collection<EventsPublisher>,
+    private val factoryConfiguration: FactoryConfiguration
 ) : StepExecutor, Runner, CampaignLifeCycleAware {
 
     /**
@@ -97,12 +109,33 @@ class RunnerImpl(
 
     private val executedStepCounters = ConcurrentHashMap<ScenarioName, Counter>()
 
+    private val limitedEventsPublishers = eventsPublishers.filterIsInstance<LimitedEventsPublisher>()
+
+    /**
+     * Delays of the steps by scenario, caused by the export of the events.
+     */
+    private val exportDelays = ConcurrentHashMap<ScenarioName, ExportDelays>()
+
+    private val lostEvents = AtomicLong()
+
+    @Volatile
+    private var campaignRunning = false
+
+    init {
+        limitedEventsPublishers.forEach { it.onEventsLost(::recordLostEvents) }
+    }
+
     override suspend fun init(campaign: Campaign) {
         failRecordsOfInterruptedMinions = false
         recordsDroppedByCompletedMinions.clear()
+        exportDelays.clear()
+        lostEvents.set(0)
+        campaignRunning = true
     }
 
     override suspend fun close(campaign: Campaign) {
+        campaignRunning = false
+        reportEventsExport(campaign)
         runningStepsGauges.clear()
         executedStepCounters.clear()
     }
@@ -436,6 +469,7 @@ class RunnerImpl(
                 }
                 gauge.increment()
                 try {
+                    awaitEventsExport(minion, step, stepContext)
                     log.trace { "Performing the execution of the step..." }
                     executeStep(minion, step as Step<Any?, Any?>, stepContext as StepContext<Any?, Any?>)
                 } catch (t: Throwable) {
@@ -466,6 +500,79 @@ class RunnerImpl(
         stepContext.close()
     }
 
+    /**
+     * Delays the execution of [step] while too many events are waiting for their export.
+     */
+    private suspend fun awaitEventsExport(minion: Minion, step: Step<*, *>, stepContext: StepContext<*, *>) {
+        if (limitedEventsPublishers.all { it.hasCapacity }) {
+            return
+        }
+        val start = System.nanoTime()
+        try {
+            limitedEventsPublishers.forEach { it.awaitCapacity() }
+        } catch (e: CancellationException) {
+            reportUnprocessedRecords(minion, step, stepContext, 1)
+            throw e
+        } finally {
+            recordExportDelay(stepContext.scenarioName, Duration.ofNanos(System.nanoTime() - start))
+        }
+    }
+
+    private fun recordExportDelay(scenarioName: ScenarioName, delay: Duration) {
+        exportDelays.computeIfAbsent(scenarioName) {
+            log.warn { "The events are not exported fast enough, the steps of the scenario $scenarioName are slowed down" }
+            ExportDelays()
+        }.record(delay)
+        meterRegistry.timer(
+            scenarioName = scenarioName,
+            stepName = "",
+            name = EXPORT_DELAY_TIMER_NAME,
+            tags = mapOf("scenario" to scenarioName)
+        ).record(delay)
+    }
+
+    private fun recordLostEvents(count: Int) {
+        if (campaignRunning) {
+            lostEvents.addAndGet(count.toLong())
+            meterRegistry.counter(scenarioName = "", stepName = "", name = LOST_EVENTS_COUNTER_NAME)
+                .increment(count.toDouble())
+        }
+    }
+
+    /**
+     * Tells in the report of [campaign] whether the export of the events reduced the load or lost events.
+     */
+    private suspend fun reportEventsExport(campaign: Campaign) {
+        val zone = factoryConfiguration.zone?.takeIf { it.isNotBlank() }?.let { " in the zone $it" }.orEmpty()
+        exportDelays.forEach { (scenarioName, delays) ->
+            // Not a warning, because it would make the process fail when the campaign is started automatically.
+            reportEventsExport(
+                campaign, scenarioName, ReportMessageSeverity.INFO,
+                "The load was reduced by a factory$zone, because the events were not exported fast enough: " +
+                        "${delays.count} steps were delayed, by ${delays.mean.toMillis()} ms on average " +
+                        "and at most ${delays.max.toMillis()} ms"
+            )
+        }
+        lostEvents.get().takeIf { it > 0 }?.let { count ->
+            campaign.assignments.map { it.scenarioName }.distinct().forEach { scenarioName ->
+                reportEventsExport(
+                    campaign, scenarioName, ReportMessageSeverity.WARN,
+                    "$count events of the campaign could not be exported by a factory$zone and are lost"
+                )
+            }
+        }
+    }
+
+    private suspend fun reportEventsExport(
+        campaign: Campaign,
+        scenarioName: ScenarioName,
+        severity: ReportMessageSeverity,
+        message: String
+    ) {
+        // The ID is generated, because several factories might report on the same scenario and the IDs of the nodes
+        // are too long to be part of it.
+        reportLiveStateRegistry.put(campaign.campaignKey, scenarioName, "", severity, message)
+    }
 
     private fun isReportedStep(step: Step<*, *>): Boolean = when (step) {
         is ReportingStepDecorator<*, *> -> true
@@ -481,7 +588,38 @@ class RunnerImpl(
         }
     }
 
+    /**
+     * Statistics of the delays of the steps, caused by the export of the events.
+     */
+    private class ExportDelays {
+
+        private val counter = LongAdder()
+
+        private val totalNanos = LongAdder()
+
+        private val maxNanos = LongAccumulator(Math::max, 0)
+
+        val count: Long
+            get() = counter.sum()
+
+        val mean: Duration
+            get() = Duration.ofNanos(totalNanos.sum() / count.coerceAtLeast(1))
+
+        val max: Duration
+            get() = Duration.ofNanos(maxNanos.get())
+
+        fun record(delay: Duration) {
+            counter.increment()
+            totalNanos.add(delay.toNanos())
+            maxNanos.accumulate(delay.toNanos())
+        }
+    }
+
     companion object {
+
+        private const val EXPORT_DELAY_TIMER_NAME = "_events-export-wait"
+
+        private const val LOST_EVENTS_COUNTER_NAME = "_events-export-lost"
 
         private const val DROPPED_RECORDS_MESSAGE_ID_PREFIX = "dropped-records-"
 
