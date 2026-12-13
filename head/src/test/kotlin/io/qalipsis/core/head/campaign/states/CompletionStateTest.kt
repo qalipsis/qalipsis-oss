@@ -31,6 +31,7 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import io.mockk.confirmVerified
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.qalipsis.api.context.NodeId
@@ -74,10 +75,13 @@ internal class CompletionStateTest : AbstractStateTest() {
     }
 
     @Test
-    fun `should close the campaign and disable it on init when no factory remains`() =
+    fun `should close the campaign with the status of its report and disable it on init when no factory remains`() =
         testDispatcherProvider.runTest {
             // given
             every { campaign.factories } returns mutableMapOf()
+            coEvery { campaignReportStateKeeper.generateReport("my-campaign") } returns relaxedMockk {
+                every { status } returns ExecutionStatus.FAILED
+            }
 
             // when
             val directives = CompletionState(campaign).run {
@@ -93,7 +97,7 @@ internal class CompletionStateTest : AbstractStateTest() {
             }
             coVerifyOnce {
                 campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.SUCCESSFUL, null)
-                campaignService.close("my-tenant", "my-campaign", ExecutionStatus.SUCCESSFUL, null)
+                campaignService.close("my-tenant", "my-campaign", ExecutionStatus.FAILED, null)
                 factoryService.releaseFactories(refEq(campaign), any())
             }
         }
@@ -138,7 +142,6 @@ internal class CompletionStateTest : AbstractStateTest() {
             }
             coVerifyOnce {
                 campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.SUCCESSFUL)
-                campaignService.close("my-tenant", "my-campaign", ExecutionStatus.SUCCESSFUL)
             }
             confirmVerified(campaignService, factoryService, campaignReportStateKeeper)
         }

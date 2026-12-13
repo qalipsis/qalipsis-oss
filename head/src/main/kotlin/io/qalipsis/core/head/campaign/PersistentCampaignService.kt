@@ -134,7 +134,12 @@ class PersistentCampaignService(
         campaignRepository.complete(tenant, campaignKey, result, failureReason)
         val campaign = retrieve(tenant, campaignKey)
         // Use the actual persisted status, which may differ if the campaign was already closed.
-        campaignReportStateKeeper.complete(campaignKey, campaign.status, campaign.failureReason ?: failureReason)
+        campaignReportStateKeeper.complete(
+            campaignKey,
+            campaign.status,
+            // The message of a campaign that did not fail should not be reported as an error.
+            (campaign.failureReason ?: failureReason).takeIf { campaign.status in CampaignService.FORCED_STATUSES }
+        )
         return campaign
     }
 

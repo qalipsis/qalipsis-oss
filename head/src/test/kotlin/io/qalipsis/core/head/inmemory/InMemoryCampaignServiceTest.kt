@@ -468,4 +468,40 @@ internal class InMemoryCampaignServiceTest {
             }
             confirmVerified(campaignReportStateKeeper)
         }
+
+    @Test
+    internal fun `given a softly aborted campaign when it is closed as successful then no failure is reported`() =
+        testDispatcherProvider.run {
+            // given
+            val configuration = CampaignConfiguration(
+                name = "This is a campaign",
+                speedFactor = 123.2,
+                timeout = Duration.ofSeconds(715),
+                scenarios = mapOf("scenario-1" to ScenarioRequest(1))
+            )
+            val runningCampaign = relaxedMockk<RunningCampaign> {
+                every { key } returns "my-campaign"
+                every { message } returns "Aborting campaign"
+                every { scenarios } returns mapOf(
+                    "scenario-1" to relaxedMockk { every { minionsCount } returns 6272 }
+                )
+            }
+            coEvery {
+                campaignConfigurationConverter.convertConfiguration("my-tenant", refEq(configuration))
+            } returns runningCampaign
+            inMemoryCampaignService.create("my-tenant", "my-user", configuration)
+            inMemoryCampaignService.abort("my-tenant", "my-user", "my-campaign")
+            inMemoryCampaignService.enrich(runningCampaign)
+            clearMocks(campaignReportStateKeeper, answers = false)
+
+            // when
+            val campaign = inMemoryCampaignService.close("my-tenant", "my-campaign", ExecutionStatus.SUCCESSFUL)
+
+            // then
+            assertThat(campaign.status).isEqualTo(ExecutionStatus.SUCCESSFUL)
+            coVerifyOnce {
+                campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.SUCCESSFUL, null)
+            }
+            confirmVerified(campaignReportStateKeeper)
+        }
 }

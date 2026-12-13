@@ -104,4 +104,12 @@ interface CampaignService {
      * Enrich the details of the campaign, based upon the content of [runningCampaign].
      */
     suspend fun enrich(runningCampaign: RunningCampaign)
+
+    companion object {
+
+        /**
+         * Final statuses set when a campaign is stopped before its completion. They prevail on the status of its report.
+         */
+        val FORCED_STATUSES = setOf(ExecutionStatus.ABORTED, ExecutionStatus.FAILED)
+    }
 }

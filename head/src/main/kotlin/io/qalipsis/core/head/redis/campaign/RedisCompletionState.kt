@@ -23,7 +23,6 @@ package io.qalipsis.core.head.redis.campaign
 
 import io.lettuce.core.ExperimentalLettuceCoroutinesApi
 import io.qalipsis.api.logging.LoggerHelper.logger
-import io.qalipsis.api.report.ExecutionStatus
 import io.qalipsis.core.campaigns.RunningCampaign
 import io.qalipsis.core.directives.Directive
 import io.qalipsis.core.feedbacks.CampaignShutdownFeedback
@@ -59,9 +58,7 @@ class RedisCompletionState(
     override suspend fun doTransition(feedback: Feedback): CampaignExecutionState<CampaignExecutionContext> {
         return if (feedback is CampaignShutdownFeedback && feedback.status.isDone) {
             if (operations.markFeedbackForFactory(campaign.tenant, campaignKey, feedback.nodeId)) {
-                context.campaignReportStateKeeper.complete(campaignKey, ExecutionStatus.SUCCESSFUL)
-                context.campaignService.close(campaign.tenant, campaignKey, ExecutionStatus.SUCCESSFUL)
-                RedisDisabledState(campaign, true, operations)
+                complete()
             } else {
                 this
             }
@@ -70,9 +67,7 @@ class RedisCompletionState(
             // would never come.
             campaign.factories.remove(feedback.nodeId)
             if (operations.markFeedbackForFactory(campaign.tenant, campaignKey, feedback.nodeId)) {
-                context.campaignReportStateKeeper.complete(campaignKey, ExecutionStatus.SUCCESSFUL)
-                context.campaignService.close(campaign.tenant, campaignKey, ExecutionStatus.SUCCESSFUL)
-                RedisDisabledState(campaign, true, operations)
+                complete()
             } else {
                 this
             }

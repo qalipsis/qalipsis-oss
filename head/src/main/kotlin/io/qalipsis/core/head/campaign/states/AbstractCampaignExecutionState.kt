@@ -111,11 +111,17 @@ abstract class AbstractCampaignExecutionState<C : CampaignExecutionContext>(
         log.debug { "Terminating campaign $campaign" }
         context.campaignReportStateKeeper.complete(campaignKey, status, failureReason)
         context.campaignService.close(campaign.tenant, campaignKey, status, failureReason)
-        return disabledState.run {
+        return initialize(disabledState)
+    }
+
+    /**
+     * Initializes [state] right away and returns its directives.
+     */
+    protected suspend fun initialize(state: CampaignExecutionState<CampaignExecutionContext>): List<Directive> =
+        state.run {
             inject(context)
             init()
         }
-    }
 
     /**
      * Creates the state to apply when the campaign has to be disabled without any further interaction with

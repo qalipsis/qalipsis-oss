@@ -155,7 +155,12 @@ class InMemoryCampaignService(
         }
         // Like the persistent service, the status of the first close is kept, and the report has to reflect it
         // (e.g. ABORTED after a hard abort, rather than the FAILED of the subsequent failure state).
-        campaignReportStateKeeper.complete(campaignKey, campaign.status, campaign.failureReason ?: failureReason)
+        campaignReportStateKeeper.complete(
+            campaignKey,
+            campaign.status,
+            // The message of a campaign that did not fail should not be reported as an error.
+            (campaign.failureReason ?: failureReason).takeIf { campaign.status in CampaignService.FORCED_STATUSES }
+        )
         return campaign
     }
 
@@ -171,6 +176,8 @@ class InMemoryCampaignService(
     }
 
     override suspend fun enrich(runningCampaign: RunningCampaign) {
-        currentCampaign = currentCampaign!!.copy(failureReason = runningCampaign.message)
+        currentCampaign = currentCampaign!!.let { campaign ->
+            campaign.copy(failureReason = runningCampaign.message.takeIf(String::isNotBlank) ?: campaign.failureReason)
+        }
     }
 }
