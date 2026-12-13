@@ -28,7 +28,6 @@ import io.micronaut.data.annotation.Version
 import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.api.report.ReportMessageSeverity
 import java.time.Instant
-import javax.validation.constraints.NotBlank
 import javax.validation.constraints.Size
 
 /**
@@ -44,15 +43,12 @@ data class ScenarioReportMessageEntity(
     @field:Version
     override val version: Instant,
     val scenarioReportId: Long,
-    @field:NotBlank
-    @field:Size(min = 1, max = 20)
+    @field:Size(max = 100)
     val stepName: String,
-    @field:NotBlank
-    @field:Size(min = 1, max = 20)
+    @field:Size(max = 100)
     val messageId: String,
     val severity: ReportMessageSeverity,
-    @field:NotBlank
-    @field:Size(min = 1, max = 255)
+    @field:Size(max = 500)
     val message: String
 ) : VersionedEntity {
 

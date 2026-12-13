@@ -51,4 +51,5 @@
     <include file="changelog/creation/create-campaign-meters.xml" relativeToChangelogFile="true"/>
     <include file="changelog/creation/create-step-report.xml" relativeToChangelogFile="true"/>
     <include file="changelog/update/end-aborted-scheduled-campaigns.xml" relativeToChangelogFile="true"/>
+    <include file="changelog/update/widen-report-texts.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

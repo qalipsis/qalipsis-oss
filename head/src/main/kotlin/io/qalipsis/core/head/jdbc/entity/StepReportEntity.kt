@@ -43,11 +43,11 @@ data class StepReportEntity(
     val scenarioReportId: Long,
 
     @field:NotBlank
-    @field:Size(min = 1, max = 255)
+    @field:Size(max = 100)
     val name: String,
 
     @field:NotBlank
-    @field:Size(min = 1, max = 255)
+    @field:Size(max = 100)
     val dagId: String,
 
     val isUnderLoad: Boolean,
