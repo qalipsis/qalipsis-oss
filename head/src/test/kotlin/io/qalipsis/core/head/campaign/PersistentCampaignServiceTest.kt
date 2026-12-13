@@ -279,6 +279,23 @@ internal class PersistentCampaignServiceTest {
     }
 
     @Test
+    internal fun `given a campaign with a message when it is closed as successful then no failure is reported`() =
+        testDispatcherProvider.run {
+            // given
+            coEvery { campaignConverter.convertToModel(any()) } returns relaxedMockk {
+                every { status } returns ExecutionStatus.SUCCESSFUL
+                every { failureReason } returns "Aborting campaign"
+            }
+            coEvery { campaignRepository.findByTenantAndKey("my-tenant", "my-campaign") } returns relaxedMockk()
+
+            // when
+            persistentCampaignService.close("my-tenant", "my-campaign", ExecutionStatus.SUCCESSFUL, null)
+
+            // then
+            coVerifyOnce { campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.SUCCESSFUL, null) }
+        }
+
+    @Test
     internal fun `should returns the searched campaigns from the repository with default sorting`() =
         testDispatcherProvider.run {
             // given

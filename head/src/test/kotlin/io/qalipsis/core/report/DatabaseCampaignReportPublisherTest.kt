@@ -49,9 +49,12 @@ import io.qalipsis.core.head.jdbc.repository.StepReportRepository
 import io.qalipsis.core.head.report.DatabaseCampaignReportPublisher
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyNever
+import io.qalipsis.test.mockk.relaxedMockk
 import kotlinx.coroutines.flow.flowOf
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Clock
 import java.time.Instant
@@ -98,7 +101,6 @@ internal class DatabaseCampaignReportPublisherTest {
             scheduledMinions = 123
         ).copy(id = 8)
         coEvery { campaignRepository.findByKey("my-campaign") } returns campaignEntity
-        coEvery { campaignRepository.update(any()) } returnsArgument 0
         val mockedSavedScenarioReport = mockk<ScenarioReportEntity>(relaxed = true) {
             every { id } returns 10L
             every { name } returns "my-scenario"
@@ -166,17 +168,6 @@ internal class DatabaseCampaignReportPublisherTest {
         // then
         coVerifyOrder {
             campaignRepository.findByKey("my-campaign")
-            campaignRepository.update(
-                CampaignEntity(
-                    key = "my-campaign",
-                    name = "The campaign",
-                    creation = now.minusSeconds(12),
-                    configurer = 123L,
-                    scheduledMinions = 123,
-                    end = now.minusSeconds(500),
-                    result = ExecutionStatus.FAILED
-                ).copy(id = 8)
-            )
             campaignReportRepository.save(
                 CampaignReportEntity(
                     campaignId = 8,
@@ -233,6 +224,7 @@ internal class DatabaseCampaignReportPublisherTest {
                     )
                 )
             )
+            campaignRepository.complete("my-tenant", "my-campaign", ExecutionStatus.FAILED, null)
         }
         confirmVerified(
             campaignRepository,
@@ -255,7 +247,6 @@ internal class DatabaseCampaignReportPublisherTest {
             scheduledMinions = 123
         ).copy(id = 8)
         coEvery { campaignRepository.findByKey("my-campaign") } returns campaignEntity
-        coEvery { campaignRepository.update(any()) } returnsArgument 0
         val mockedSavedScenarioReport = mockk<ScenarioReportEntity>(relaxed = true) {
             every { id } returns 10L
             every { name } returns "my-scenario"
@@ -299,9 +290,9 @@ internal class DatabaseCampaignReportPublisherTest {
         // then
         coVerifyOrder {
             campaignRepository.findByKey("my-campaign")
-            campaignRepository.update(any())
             campaignReportRepository.save(any())
             scenarioReportRepository.saveAll(any<Iterable<ScenarioReportEntity>>())
+            campaignRepository.complete("my-tenant", "my-campaign", ExecutionStatus.SUCCESSFUL, null)
         }
         confirmVerified(
             campaignRepository,
@@ -311,6 +302,28 @@ internal class DatabaseCampaignReportPublisherTest {
             stepReportRepository
         )
     }
+
+    @Test
+    internal fun `given scenarios that cannot be saved when publishing then the campaign is not ended`() =
+        testDispatcherProvider.run {
+            // given
+            coEvery { campaignRepository.findByKey("my-campaign") } returns relaxedMockk()
+            coEvery { campaignReportRepository.save(any()) } returns relaxedMockk()
+            coEvery { scenarioReportRepository.saveAll(any<Iterable<ScenarioReportEntity>>()) } throws
+                    IllegalStateException("Not saved")
+            val campaignReport = relaxedMockk<CampaignReport> {
+                every { status } returns ExecutionStatus.FAILED
+                every { scenariosReports } returns emptyList()
+            }
+
+            // when
+            assertThrows<IllegalStateException> {
+                databaseCampaignReportPublisher.publish("my-tenant", "my-campaign", campaignReport)
+            }
+
+            // then
+            coVerifyNever { campaignRepository.complete(any(), any(), any(), any()) }
+        }
 
     private fun getTimeMock(): Instant {
         val now = Instant.now()

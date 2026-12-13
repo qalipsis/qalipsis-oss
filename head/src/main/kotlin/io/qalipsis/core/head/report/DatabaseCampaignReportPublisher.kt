@@ -33,6 +33,7 @@ import io.qalipsis.api.report.ReportMessage
 import io.qalipsis.api.report.ScenarioReport
 import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.configuration.ExecutionEnvironments
+import io.qalipsis.core.head.campaign.CampaignService
 import io.qalipsis.core.head.jdbc.entity.CampaignReportEntity
 import io.qalipsis.core.head.jdbc.entity.ScenarioReportEntity
 import io.qalipsis.core.head.jdbc.entity.ScenarioReportMessageEntity
@@ -70,7 +71,11 @@ class DatabaseCampaignReportPublisher(
 
     @LogInput(Level.DEBUG)
     override suspend fun publish(tenant: String, campaignKey: CampaignKey, report: CampaignReport) {
-        val campaignReportEntity = saveCampaignReport(report)
+        val campaignEntity = campaignRepository.findByKey(campaignKey)
+        // A campaign is only ended before its report is saved when it failed or was aborted, what prevails on the report.
+        val finalStatus = campaignEntity.result?.takeIf { campaignEntity.end != null && it in CampaignService.FORCED_STATUSES }
+            ?: report.status
+        val campaignReportEntity = saveCampaignReport(campaignEntity.id, report, finalStatus)
         val scenarioReportEntitiesToSave = report.scenariosReports.map {
             mapToScenarioReportEntity(it, campaignReportEntity.id)
         }.toList()
@@ -109,26 +114,23 @@ class DatabaseCampaignReportPublisher(
         if (stepReportEntitiesToSave.isNotEmpty()) {
             stepReportRepository.saveAll(stepReportEntitiesToSave).toList()
         }
+        // The campaign is ended last, so that its end is never visible without its final status and its whole report.
+        campaignRepository.complete(tenant, campaignKey, finalStatus, null)
     }
 
-    private suspend fun saveCampaignReport(campaignReport: CampaignReport): CampaignReportEntity {
-        val campaignEntity = campaignRepository.findByKey(campaignReport.campaignKey)
-        // Synchronize the campaign details with the ones from the report.
-        val updatedCampaignEntity = campaignRepository.update(
-            campaignEntity.copy(
-                result = campaignEntity.result?.takeIf { it in setOf(ExecutionStatus.ABORTED, ExecutionStatus.FAILED) }
-                    ?: campaignReport.status,
-                end = campaignEntity.end ?: campaignReport.end
-            )
-        )
+    private suspend fun saveCampaignReport(
+        campaignId: Long,
+        campaignReport: CampaignReport,
+        status: ExecutionStatus
+    ): CampaignReportEntity {
         return campaignReportRepository.save(
             CampaignReportEntity(
-                campaignId = campaignEntity.id,
+                campaignId = campaignId,
                 startedMinions = campaignReport.startedMinions!!,
                 completedMinions = campaignReport.completedMinions!!,
                 successfulExecutions = campaignReport.successfulExecutions!!,
                 failedExecutions = campaignReport.failedExecutions!!,
-                status = updatedCampaignEntity.result!!
+                status = status
             )
         )
     }
