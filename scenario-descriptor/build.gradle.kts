@@ -30,6 +30,7 @@ description = "QALIPSIS declarative scenarios"
 
 allOpen {
     annotations(
+        "jakarta.inject.Singleton",
         "org.openjdk.jmh.annotations.State"
     )
 }
@@ -59,20 +60,27 @@ jmh {
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
 
+    api(project(":qalipsis-api-scenario-descriptor"))
+
     implementation("dev.cel:compiler")
     implementation("dev.cel:runtime")
     implementation("io.micronaut:micronaut-core")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
+    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
+    implementation("io.micronaut:micronaut-validation")
+
+    kapt(platform(project(":qalipsis-dev-platform")))
+    kapt("io.micronaut:micronaut-inject-java")
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-test"))
+    testImplementation(testFixtures(project(":qalipsis-runtime")))
+    testRuntimeOnly(project(":qalipsis-runtime"))
+    testRuntimeOnly(project(":qalipsis-head"))
+    testRuntimeOnly(project(":qalipsis-factory"))
 
     kaptTest(platform(project(":qalipsis-dev-platform")))
     kaptTest("io.micronaut:micronaut-inject-java")
-}
-
-tasks.register("printSpikeClasspath") {
-    dependsOn("testClasses", "classes")
-    doLast { println("CP=" + sourceSets["test"].runtimeClasspath.asPath) }
+    kaptTest(project(":qalipsis-api-processors"))
 }

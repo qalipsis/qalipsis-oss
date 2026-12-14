@@ -24,6 +24,7 @@ package io.qalipsis.core.scenario.descriptor.expression
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.core.scenario.descriptor.expression.cel.CelExpressionEngine
 import org.openjdk.jmh.annotations.Benchmark
 import org.openjdk.jmh.annotations.Scope

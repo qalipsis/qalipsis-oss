@@ -55,6 +55,7 @@ val apacheLicensedModules = setOf(
     "qalipsis-api-dsl",
     "qalipsis-api-common",
     "qalipsis-api-processors",
+    "qalipsis-api-scenario-descriptor",
     "qalipsis-test",
     "qalipsis-plugin-platform",
 )
