@@ -29,9 +29,13 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import io.qalipsis.api.annotations.Scenario
+import io.qalipsis.api.scenario.Injector
+import io.qalipsis.api.scenario.ScenarioLoader
+import io.qalipsis.api.scenario.ScenarioLoaderProvider
 import io.qalipsis.api.scenario.scenario
 import io.qalipsis.api.steps.blackHole
 import io.qalipsis.api.steps.delay
+import io.qalipsis.api.steps.onEach
 import io.qalipsis.api.steps.pipe
 import io.qalipsis.api.steps.returns
 import io.qalipsis.api.steps.verify
@@ -50,6 +54,7 @@ import java.io.File
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.time.Duration
+import java.time.Instant
 import java.util.concurrent.TimeUnit
 
 /**
@@ -178,27 +183,89 @@ internal class QalipsisBootstrapIntegrationTest {
     internal fun `given more scenarios than allowed when running the standalone process then it exits with an error`(
         @TempDir tempDir: File
     ) {
-        // given
-        val output = File(tempDir, "output.log")
+        val (exitCode, output) = runProcess(tempDir, "-a", "-s", "do-nothing-*")
+
+        assertThat(exitCode).isEqualTo(CampaignAutoStarter.EXIT_CODE_START_FAILURE)
+        assertThat(output).contains("The count of scenarios in the campaign should not exceed 4")
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given a scenario from a provider when selecting it then it is executed`(@TempDir tempDir: File) {
+        declareProvider(tempDir, ProvidedScenarios::class.java)
+
+        val (exitCode, output) = runProcess(tempDir, "-a", "-s", "provided-scenario")
+
+        assertThat(output).contains("The provided scenario was executed")
+        assertThat(exitCode).isEqualTo(0)
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given a scenario name used by a provider and an annotation when starting then it exits with both origins`(
+        @TempDir tempDir: File
+    ) {
+        declareProvider(tempDir, ConflictingScenarios::class.java)
+
+        val (exitCode, output) = runProcess(tempDir, "-a", "-s", "do-nothing-scenario")
+
+        assertThat(output).contains(
+            "The scenario do-nothing-scenario is declared several times: " +
+                    "io.qalipsis.api.scenariosloader.QalipsisBootstrapIntegrationTest\$\$doNothingScenario, " +
+                    "the test file from ${ConflictingScenarios::class.java.name}"
+        )
+        assertThat(exitCode).isEqualTo(103)
+    }
+
+    private fun declareProvider(classpathRoot: File, provider: Class<out ScenarioLoaderProvider>) {
+        File(classpathRoot, "META-INF/services/qalipsis/scenarioLoaderProviders").apply { parentFile.mkdirs() }
+            .writeText(provider.name)
+    }
+
+    /**
+     * Runs QALIPSIS in its own process, with [directory] in the classpath, and returns the exit code and the output.
+     */
+    private fun runProcess(directory: File, vararg arguments: String): Pair<Int, String> {
+        val output = File(directory, "output.log")
         val process = ProcessBuilder(
             File(System.getProperty("java.home"), "bin/java").absolutePath,
             "-Djava.awt.headless=true",
-            "-cp", System.getProperty("java.class.path"),
+            "-cp", System.getProperty("java.class.path") + File.pathSeparator + directory.absolutePath,
             Qalipsis::class.java.name,
-            "-a",
-            "-s", "do-nothing-*"
+            *arguments
         ).redirectErrorStream(true).redirectOutput(output).start()
-
-        // when
         val exited = process.waitFor(45, TimeUnit.SECONDS)
-
-        // then
         if (!exited) {
             process.destroyForcibly()
         }
         assertThat(exited).isTrue()
-        assertThat(process.exitValue()).isEqualTo(CampaignAutoStarter.EXIT_CODE_START_FAILURE)
-        assertThat(output.readText()).contains("The count of scenarios in the campaign should not exceed 4")
+        return process.exitValue() to output.readText()
+    }
+
+    class ProvidedScenarios : ScenarioLoaderProvider {
+
+        override fun loaders(): Collection<ScenarioLoader> = listOf(ProvidedScenario("provided-scenario"))
+    }
+
+    class ConflictingScenarios : ScenarioLoaderProvider {
+
+        override fun loaders(): Collection<ScenarioLoader> = listOf(ProvidedScenario("do-nothing-scenario"))
+    }
+
+    private class ProvidedScenario(override val name: String) : ScenarioLoader {
+
+        override val version = "1.0"
+
+        override val builtAt: Instant = Instant.EPOCH
+
+        override fun toString() = "the test file"
+
+        override fun load(injector: Injector) {
+            scenario { }.start()
+                .returns(Unit)
+                .onEach { println("The provided scenario was executed") }
+                .blackHole()
+        }
     }
 
     @Test
