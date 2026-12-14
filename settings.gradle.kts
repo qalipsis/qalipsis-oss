@@ -42,6 +42,7 @@ include(
     ":qalipsis-api-common",
     ":qalipsis-api-dsl",
     ":qalipsis-api-processors",
+    ":qalipsis-api-scenario-descriptor",
     ":qalipsis-test",
 
     ":qalipsis-shared",
@@ -63,6 +64,7 @@ project(":qalipsis-api-dev").projectDir = apiRootDir.resolve("api-dev")
 project(":qalipsis-api-common").projectDir = apiRootDir.resolve("api-common")
 project(":qalipsis-api-dsl").projectDir = apiRootDir.resolve("api-dsl")
 project(":qalipsis-api-processors").projectDir = apiRootDir.resolve("api-processors")
+project(":qalipsis-api-scenario-descriptor").projectDir = apiRootDir.resolve("api-scenario-descriptor")
 project(":qalipsis-test").projectDir = apiRootDir.resolve("test")
 
 project(":qalipsis-shared").projectDir = rootDir.resolve("shared")

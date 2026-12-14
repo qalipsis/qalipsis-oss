@@ -206,11 +206,14 @@ class ClasspathScenarioInitializer : ScenarioFactory {
             // Executes the load on the scenario loaders one-by-one.
             val result = filteredLoaders.mapValues { (scenarioName, loader) ->
                 LOADING_SEMAPHORE.acquire()
-                // Set the name globally to make it available to the newScenario function.
-                CURRENT_SCENARIO_NAME = scenarioName
-                loader.load(injector)
-                val scenarioSpecification = CURRENT_SCENARIO_SPECIFICATION!!
-                LOADING_SEMAPHORE.release()
+                val scenarioSpecification = try {
+                    // Set the name globally to make it available to the newScenario function.
+                    CURRENT_SCENARIO_NAME = scenarioName
+                    loader.load(injector)
+                    CURRENT_SCENARIO_SPECIFICATION!!
+                } finally {
+                    LOADING_SEMAPHORE.release()
+                }
 
                 scenarioSpecification.description = loader.description?.takeUnless(String::isNullOrBlank)
                 scenarioSpecification.version = loader.version

@@ -38,6 +38,21 @@ import java.util.Optional
 /**
  * Gives CEL a lazy view on the Kotlin objects: the properties are read with the [BeanIntrospection]s,
  * without reflection nor copy, and the containers are converted element by element when they are read.
+ *
+ * Laziness matters because the input of an expression is often big, for example a whole HTTP response, while the
+ * expression reads one field: `input.response.body.items[0].id` reads one item of the list, and none of the others.
+ *
+ * Conversions to CEL ([toCel]):
+ * - `Int`, `Short`, `Byte` become `Long`, `Float` becomes `Double`: CEL only knows 64-bit numbers;
+ * - an enum becomes its name, a `Char` a text, a `ByteArray` bytes, an `Optional` its value or `null`;
+ * - a `List`, `Collection` or `Array` becomes a [ListView], a `Map` a [MapView];
+ * - a `Pair` is an object with the fields `first` and `second`;
+ * - a Jackson `JsonNode` becomes the equivalent CEL value, an object node being read field by field;
+ * - any other object is readable field by field when its class, a parent class or an interface is
+ *   `@Introspected`; else it is given as is to CEL, which cannot read its fields.
+ *
+ * The result of an expression is converted back into plain Kotlin values ([toKotlin]): `null`, `String`, `Long`,
+ * `Double`, `Boolean`, `ByteArray`, lists and maps of them, or the original objects.
  */
 internal object CelValueAdapter : CelValueConverter() {
 

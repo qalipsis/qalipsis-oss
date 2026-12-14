@@ -88,6 +88,8 @@ dependencies {
     implementation("org.hdrhistogram:HdrHistogram:2.1.12")
     implementation("com.h2database:h2")
 
+    // Loads the declarative scenarios.
+    runtimeOnly(project(":qalipsis-scenario-descriptor"))
     runtimeOnly("io.micronaut.sql:micronaut-jdbc-hikari")
 
     kapt(platform(project(":qalipsis-dev-platform")))

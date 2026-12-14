@@ -29,9 +29,9 @@ import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.prop
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import io.qalipsis.core.scenario.descriptor.expression.EvaluationScope
-import io.qalipsis.core.scenario.descriptor.expression.ExpressionCompilationException
-import io.qalipsis.core.scenario.descriptor.expression.ExpressionEvaluationException
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
+import io.qalipsis.api.scenario.descriptor.expression.ExpressionCompilationException
+import io.qalipsis.api.scenario.descriptor.expression.ExpressionEvaluationException
 import io.qalipsis.core.scenario.descriptor.expression.NotIntrospected
 import io.qalipsis.core.scenario.descriptor.expression.ReadCountingList
 import io.qalipsis.core.scenario.descriptor.expression.Samples
@@ -60,7 +60,7 @@ internal class CelExpressionEngineTest {
 
     @Test
     internal fun `should use the declared variables`() {
-        val expression = engine.compile("input + record.value", setOf("record"))
+        val expression = engine.compile("input + record.value", setOf("input", "record"))
         assertThat(expression.evaluate(EvaluationScope(1, mapOf("record" to mapOf("value" to 2))))).isEqualTo(3L)
     }
 
@@ -102,6 +102,9 @@ internal class CelExpressionEngineTest {
             .isEqualTo("/orders/42?sku=sku-1")
         assertThat(compiler.compile("{{ input.id }}").evaluate(scope)).isEqualTo(42L)
         assertThat(compiler.compile("{{ input.comment }}").evaluate(scope)).isNull()
+        assertThat(compiler.compile("Bearer {{ input.comment }}").evaluate(scope)).isEqualTo("Bearer null")
+        assertThat(compiler.compile("Bearer {{ default(input.comment, '') }}").evaluate(scope)).isEqualTo("Bearer ")
+        assertThat(compiler.compile("{{ {'a': {'b': 1} } }}").evaluate(scope)).isEqualTo(mapOf("a" to mapOf("b" to 1L)))
         assertThat(assertThrows<Exception> { compiler.compile("a {{ input") })
             .isInstanceOf(ExpressionCompilationException::class)
     }
@@ -160,7 +163,15 @@ internal class CelExpressionEngineTest {
             Arguments.of("count(input, x, x > 1)", listOf(1, 2, 3), 2L),
             Arguments.of("map(filter(input, x, x > 1), y, toString(y))", listOf(1, 2, 3), listOf("2", "3")),
             Arguments.of("toJson({'a': input.tags, 'b': input.comment})", Samples.order, """{"a":["a","b"],"b":null}"""),
-            Arguments.of("toInt('12') + 1", null, 13L)
+            Arguments.of("toInt('12') + 1", null, 13L),
+            // Examples of the documentation.
+            Arguments.of("input.response.body.price > 12", Samples.httpResult, true),
+            Arguments.of("input.response.body.price * 1.2", Samples.httpResult, 15.0),
+            Arguments.of("lowercase('SKU-1')", null, "sku-1"),
+            Arguments.of("uppercase('eur')", null, "EUR"),
+            Arguments.of("toInt(4.7)", null, 4L),
+            Arguments.of("toString(42)", null, "42"),
+            Arguments.of("toJson({'id': 1})", null, """{"id":1}""")
         )
     }
 }
