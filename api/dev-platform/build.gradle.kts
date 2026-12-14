@@ -31,9 +31,11 @@ val micronautViews = "3.8.2"
 val jackson = "2.18.4"
 val klogging = "3.0.5"
 val logback = "1.4.14"
-val guava = "33.4.8-jre"
+val guava = "33.7.2-jre"
 val caffeineCache = "3.2.0"
 val cuid = "0.1.1"
+val cel = "0.15.0"
+val protobuf = "4.36.2"
 val commonsLang = "3.17.0"
 
 val reactor = "2023.0.19"
@@ -89,6 +91,9 @@ dependencies {
         api("com.github.ben-manes.caffeine:caffeine:$caffeineCache")
         api("org.postgresql:postgresql:$postgresqlDriver")
         api("cool.graph:cuid-java:$cuid")
+        api("dev.cel:compiler:$cel")
+        api("dev.cel:runtime:$cel")
+        api("com.google.protobuf:protobuf-java:$protobuf")
         api("org.apache.commons:commons-lang3:$commonsLang")
         api("org.bouncycastle:bcprov-jdk15on:$bouncycastle")
         api("org.bouncycastle:bcprov-ext-jdk15on:$bouncycastle")
