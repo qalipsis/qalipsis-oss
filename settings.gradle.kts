@@ -49,6 +49,7 @@ include(
     ":qalipsis-head",
     ":qalipsis-factory",
     ":qalipsis-runtime",
+    ":qalipsis-scenario-descriptor",
     ":qalipsis-plugin-platform",
 
     ":qalipsis-webapp",
@@ -69,6 +70,7 @@ project(":qalipsis-cluster").projectDir = rootDir.resolve("cluster")
 project(":qalipsis-head").projectDir = rootDir.resolve("head")
 project(":qalipsis-factory").projectDir = rootDir.resolve("factory")
 project(":qalipsis-runtime").projectDir = rootDir.resolve("runtime")
+project(":qalipsis-scenario-descriptor").projectDir = rootDir.resolve("scenario-descriptor")
 project(":qalipsis-plugin-platform").projectDir = rootDir.resolve("plugin-platform")
 
 project(":qalipsis-webapp").projectDir = rootDir.resolve("webapp")
