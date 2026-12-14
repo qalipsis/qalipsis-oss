@@ -35,7 +35,34 @@ import dev.cel.parser.CelStandardMacro
 import dev.cel.runtime.CelFunctionBinding
 
 /**
- * Sample of the global functions of the declarative scenarios: one per kind of signature.
+ * Functions and macros added to the standard ones of CEL for the declarative scenarios.
+ *
+ * Functions, all accepting any type:
+ *
+ * | Function              | Example                                  | Result                          |
+ * |-----------------------|------------------------------------------|---------------------------------|
+ * | `lowercase(value)`    | `lowercase("SKU-1")`                     | `"sku-1"`                       |
+ * | `uppercase(value)`    | `uppercase("eur")`                       | `"EUR"`                         |
+ * | `toInt(value)`        | `toInt("42")`, `toInt(4.7)`              | `42`, `4`                       |
+ * | `toString(value)`     | `toString(42)`                           | `"42"`                          |
+ * | `toJson(value)`       | `toJson({"id": 1})`                      | `"{\"id\":1}"`                  |
+ * | `default(value, def)` | `default(input.comment, "none")`         | `"none"` when the value is null |
+ *
+ * `lowercase`, `uppercase`, `toInt` and `toString` return `null` for a `null` value, so that they can be combined
+ * with `default`. `toJson` serializes the dates as ISO-8601 texts.
+ *
+ * Macros: CEL only offers `list.map(x, expr)` and the like; the global forms are added, being easier to read in a
+ * YAML document and closer to the other languages:
+ *
+ * | Macro                    | Example                                        |
+ * |--------------------------|------------------------------------------------|
+ * | `map(list, x, expr)`     | `map(input.items, i, i.id)`                    |
+ * | `filter(list, x, expr)`  | `filter(input.items, i, i.price > 10.0)`       |
+ * | `all(list, x, expr)`     | `all(input.items, i, i.stock > 0)`             |
+ * | `exists(list, x, expr)`  | `exists(input.items, i, i.sku == "SKU-1")`     |
+ * | `count(list, x, expr)`   | `count(input.items, i, i.price > 10.0)`        |
+ *
+ * `count` is a shortcut for `size(filter(list, x, expr))`.
  */
 internal object CelFunctions {
 
@@ -84,7 +111,7 @@ internal object CelFunctions {
         global("filter", CelStandardMacro.FILTER),
         global("all", CelStandardMacro.ALL),
         global("exists", CelStandardMacro.EXISTS),
-        CelMacro.newGlobalMacro("count", 3) { factory, target, arguments ->
+        CelMacro.newGlobalMacro("count", 3) { factory, _, arguments ->
             CelStandardMacro.FILTER.definition.expander.expandMacro(factory, arguments[0], arguments.subList(1, 3))
                 .map { filtered -> factory.newGlobalCall("size", filtered) }
         }
