@@ -33,17 +33,44 @@ import dev.cel.runtime.CelRuntime
 import dev.cel.runtime.CelRuntimeFactory
 import dev.cel.runtime.CelVariableResolver
 import dev.cel.runtime.Program
-import io.qalipsis.core.scenario.descriptor.expression.EvaluationScope
-import io.qalipsis.core.scenario.descriptor.expression.Expression
-import io.qalipsis.core.scenario.descriptor.expression.ExpressionCompilationException
-import io.qalipsis.core.scenario.descriptor.expression.ExpressionEngine
-import io.qalipsis.core.scenario.descriptor.expression.ExpressionEvaluationException
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
+import io.qalipsis.api.scenario.descriptor.expression.Expression
+import io.qalipsis.api.scenario.descriptor.expression.ExpressionCompilationException
+import io.qalipsis.api.scenario.descriptor.expression.ExpressionEngine
+import io.qalipsis.api.scenario.descriptor.expression.ExpressionEvaluationException
+import jakarta.inject.Singleton
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * [ExpressionEngine] for the Common Expression Language.
+ * [ExpressionEngine] for the [Common Expression Language](https://cel.dev), the default language of the
+ * declarative scenarios (`expressionLanguage: cel`).
+ *
+ * CEL is not Turing-complete: an expression cannot loop forever nor have side effects, and is cheap to evaluate
+ * once compiled. Examples of expressions, with the output of an HTTP step as input:
+ *
+ * ```
+ * input.response.status == 200                          // verification
+ * input.response.body.items.size() > 0                  // size of a list
+ * has(input.response.body.token)                        // presence of a field
+ * input.response.body.items[0].price > 100             // comparison of a Double with an Int
+ * input.response.body.total * 1.2                      // arithmetic, both operands of the same type
+ * map(input.response.body.items, i, i.id)               // transformation of a list
+ * count(input.response.body.items, i, i.price > 100.0)  // number of matching items
+ * default(input.response.body.comment, "none")          // fallback for a null value
+ * ```
+ *
+ * The variables are typed dynamically: the fields of the input are resolved at evaluation and an unknown field fails
+ * with an [ExpressionEvaluationException], not at compilation. The functions and macros added to the standard ones
+ * are listed in [CelFunctions].
+ *
+ * The comprehensions (`map`, `filter`, `all`, `exists`, `count`) are limited to [MAX_ITERATIONS] iterations,
+ * to protect the campaign from an expression applied to a huge list.
+ *
+ * The compilers are cached by set of variables, since they only differ by the declared variables; the runtime is
+ * shared by all the expressions.
  */
+@Singleton
 class CelExpressionEngine : ExpressionEngine {
 
     override val language = "cel"
@@ -82,7 +109,7 @@ class CelExpressionEngine : ExpressionEngine {
             .setStandardMacros(CelStandardMacro.HAS)
             .addMacros(CelFunctions.macros)
             .addFunctionDeclarations(CelFunctions.declarations)
-            .apply { (variables + EvaluationScope.INPUT).forEach { addVar(it, SimpleType.DYN) } }
+            .apply { variables.forEach { addVar(it, SimpleType.DYN) } }
             .build()
 
     private class CelExpression(private val source: String, private val program: Program) : Expression<Any?> {

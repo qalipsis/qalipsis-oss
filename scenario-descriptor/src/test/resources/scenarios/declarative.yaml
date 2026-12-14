@@ -1,0 +1,20 @@
+qalipsis: 1
+scenario:
+  name: declarative-yaml
+  minionsCount: 4
+  profile:
+    regular: { periodMs: 50, minionsCountProLaunch: 2 }
+load:
+  - returns: A
+    split:
+      - test.capture: split
+  - stage:
+      iterate: { times: 2, period: 5ms }
+      steps:
+        - test.capture: { name: in-stage, label: stage, timeout: 1s }
+  - test.capture: end
+---
+qalipsis: 1
+scenario: { name: declarative-invalid }
+load:
+  - unknown:

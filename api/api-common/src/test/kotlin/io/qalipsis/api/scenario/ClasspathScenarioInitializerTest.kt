@@ -27,6 +27,7 @@ import assertk.assertions.isNull
 import assertk.assertions.prop
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import java.time.Instant
 
@@ -78,6 +79,16 @@ internal class ClasspathScenarioInitializerTest {
     }
 
     @Test
+    @Timeout(5)
+    fun `given a scenario failing to load when loading again then the other scenarios are loaded`() {
+        failure = IllegalStateException("Not valid")
+        assertThrows<IllegalStateException> { ClasspathScenarioInitializer.reload(mockk(), "provided-1") }
+
+        failure = null
+        assertThat(ClasspathScenarioInitializer.reload(mockk(), "provided-1").keys).containsOnly("provided-1")
+    }
+
+    @Test
     fun `given a name used by two loaders when indexing then it fails with both origins`() {
         val loaders = mapOf<ScenarioLoader, String>(
             TestLoader("a") to "first origin",
@@ -104,7 +115,12 @@ internal class ClasspathScenarioInitializerTest {
         override val builtAt: Instant = Instant.EPOCH
 
         override fun load(injector: Injector) {
+            failure?.let { throw it }
             scenario { }
         }
+    }
+
+    private companion object {
+        var failure: Exception? = null
     }
 }
