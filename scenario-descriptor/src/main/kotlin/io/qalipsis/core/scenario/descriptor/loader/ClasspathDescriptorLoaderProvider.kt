@@ -19,17 +19,16 @@
  *
  */
 
-package io.qalipsis.core.scenario.descriptor.expression.cel
+package io.qalipsis.core.scenario.descriptor.loader
 
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import io.micronaut.core.beans.BeanIntrospector
-import io.qalipsis.core.scenario.descriptor.expression.Samples
+import io.qalipsis.api.scenario.ScenarioLoader
+import io.qalipsis.api.scenario.ScenarioLoaderProvider
 
 /**
- * Same libraries as the spike, without CEL, to measure its part in the size of a native image.
+ * Provides the declarative scenarios packaged in the classpath.
  */
-fun main() {
-    println(BeanIntrospector.SHARED.findIntrospection(Samples.order.javaClass).isPresent)
-    println(jacksonObjectMapper().registerModule(JavaTimeModule()).writeValueAsString(mapOf("a" to listOf(1, null))))
+class ClasspathDescriptorLoaderProvider : ScenarioLoaderProvider {
+
+    override fun loaders(): Collection<ScenarioLoader> =
+        ClasspathDescriptorFiles().findAll().flatMap(DescriptorScenarioLoader::createAll)
 }

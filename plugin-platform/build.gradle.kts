@@ -35,12 +35,14 @@ dependencies {
         api(project(":qalipsis-api-common"))
         api(project(":qalipsis-api-dev"))
         api(project(":qalipsis-api-processors"))
+        api(project(":qalipsis-api-scenario-descriptor"))
         api(project(":qalipsis-test"))
 
         // Core modules.
         api(project(":qalipsis-runtime"))
         api(project(":qalipsis-head"))
         api(project(":qalipsis-factory"))
+        api(project(":qalipsis-scenario-descriptor"))
     }
 }
 
