@@ -20,6 +20,7 @@ package io.qalipsis.api.scenario
 
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.scenario.ClasspathScenarioInitializer.Companion.SCENARIOS_DIR
+import io.qalipsis.api.services.ServicesFiles
 import java.io.File
 import java.net.JarURLConnection
 import java.net.URL
@@ -32,6 +33,8 @@ import java.util.concurrent.Semaphore
  * Scenarios are discovered by scanning all JSON files under [SCENARIOS_DIR] in the classpath.
  * Each file is named after the fully qualified loader class (compatible with [Class.forName]),
  * with inner classes using `$` as separator instead of `.`.
+ *
+ * Additional scenarios are contributed by the [ScenarioLoaderProvider]s declared in the classpath.
  */
 class ClasspathScenarioInitializer : ScenarioFactory {
 
@@ -46,6 +49,8 @@ class ClasspathScenarioInitializer : ScenarioFactory {
     companion object {
 
         private const val SCENARIOS_DIR = "META-INF/services/qalipsis/scenarios"
+
+        private const val LOADER_PROVIDERS_FILE = "META-INF/services/qalipsis/scenarioLoaderProviders"
 
         private const val SCENARIOS_LOADERS_PACKAGE_PREFIX = "io.qalipsis.api.scenariosloader."
 
@@ -85,24 +90,59 @@ class ClasspathScenarioInitializer : ScenarioFactory {
         private var CURRENT_SCENARIO_SPECIFICATION: ScenarioSpecificationImplementation? = null
 
         /**
-         * Instances of all the [ScenarioLoader] present in the classpath.
+         * Instances of all the [ScenarioLoader] present in the classpath. They are only searched when the scenarios are
+         * loaded, so that a failure is reported as any other error of a scenario.
          */
-        private val scenariosLoader: Map<String, ScenarioLoader> = loadScenariosFromClasspath()
+        private val scenariosLoader: Map<String, ScenarioLoader> by lazy {
+            indexByName(
+                loadScenariosFromClasspath().associateWith { it.javaClass.name } + loadScenariosFromProviders()
+            )
+        }
+
+        /**
+         * Indexes the loaders by the name of their scenario.
+         *
+         * @param originsByLoader description of the origin of each loader, for the error messages
+         */
+        internal fun indexByName(originsByLoader: Map<ScenarioLoader, String>): Map<ScenarioName, ScenarioLoader> {
+            return originsByLoader.keys.groupBy { it.name }.mapValues { (name, loaders) ->
+                require(loaders.size == 1) {
+                    "The scenario $name is declared several times: ${loaders.joinToString { originsByLoader.getValue(it) }}"
+                }
+                loaders.single()
+            }
+        }
 
         /**
          * Scans the classpath for individual scenario JSON files and instantiates the
          * corresponding [ScenarioLoader] classes identified by the file names.
          */
-        private fun loadScenariosFromClasspath(): Map<String, ScenarioLoader> {
+        private fun loadScenariosFromClasspath(): List<ScenarioLoader> {
             return this::class.java.classLoader.getResources(SCENARIOS_DIR)
-                .toList()
                 .asSequence()
                 .flatMap { url -> listScenarioClassNames(url) }
-                .map { className ->
-                    Class.forName(className).getConstructor().newInstance() as ScenarioLoader
-                }
-                .associateBy { it.name }
+                // The same classes might be present several times in the classpath.
+                .distinct()
+                .map { className -> newInstance<ScenarioLoader>(className) }
+                .toList()
         }
+
+        /**
+         * Collects the loaders of all the [ScenarioLoaderProvider]s declared in the classpath, with their origins.
+         */
+        private fun loadScenariosFromProviders(): Map<ScenarioLoader, String> {
+            return this::class.java.classLoader.getResources(LOADER_PROVIDERS_FILE)
+                .asSequence()
+                .flatMap { url -> ServicesFiles.readFile(url.openStream()) }
+                .distinct()
+                .flatMap { className ->
+                    newInstance<ScenarioLoaderProvider>(className).loaders().map { it to "$it from $className" }
+                }
+                .toMap()
+        }
+
+        @Suppress("UNCHECKED_CAST")
+        private fun <T> newInstance(className: String): T = Class.forName(className).getConstructor().newInstance() as T
 
         /**
          * Lists the scenario loader class names found at the given classpath [URL],

@@ -18,10 +18,17 @@
 
 package io.qalipsis.api.scenario
 
+import assertk.all
 import assertk.assertThat
+import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.prop
+import io.mockk.mockk
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.time.Instant
 
 internal class ClasspathScenarioInitializerTest {
 
@@ -50,5 +57,54 @@ internal class ClasspathScenarioInitializerTest {
         val callers = listOf("MyScenario", "io.qalipsis.api.scenariosloader.MyScenario\$\$myScenario")
 
         assertThat(ClasspathScenarioInitializer.findScenarioDeclaringPackage(callers)).isNull()
+    }
+
+    @Test
+    fun `given a declared provider when loading all the scenarios then its scenarios are loaded`() {
+        val scenarios = ClasspathScenarioInitializer.reload(mockk(), null)
+
+        assertThat(scenarios.keys).containsOnly("provided-1", "provided-2")
+        assertThat(scenarios["provided-1"]).isNotNull().all {
+            prop(ConfiguredScenarioSpecification::description).isEqualTo("Description of provided-1")
+            prop(ConfiguredScenarioSpecification::version).isEqualTo("1.2")
+            prop(ConfiguredScenarioSpecification::builtAt).isEqualTo(Instant.EPOCH)
+        }
+    }
+
+    @Test
+    fun `given a declared provider when loading with selectors then only the matching scenarios are loaded`() {
+        assertThat(ClasspathScenarioInitializer.reload(mockk(), "provided-2").keys).containsOnly("provided-2")
+        assertThat(ClasspathScenarioInitializer.reload(mockk(), "*-1,other").keys).containsOnly("provided-1")
+    }
+
+    @Test
+    fun `given a name used by two loaders when indexing then it fails with both origins`() {
+        val loaders = mapOf<ScenarioLoader, String>(
+            TestLoader("a") to "first origin",
+            TestLoader("b") to "second origin",
+            TestLoader("a") to "third origin"
+        )
+
+        val exception = assertThrows<IllegalArgumentException> { ClasspathScenarioInitializer.indexByName(loaders) }
+
+        assertThat(exception.message).isEqualTo("The scenario a is declared several times: first origin, third origin")
+    }
+
+    class TestLoaderProvider : ScenarioLoaderProvider {
+
+        override fun loaders(): Collection<ScenarioLoader> = listOf(TestLoader("provided-1"), TestLoader("provided-2"))
+    }
+
+    private class TestLoader(override val name: String) : ScenarioLoader {
+
+        override val description = "Description of $name"
+
+        override val version = "1.2"
+
+        override val builtAt: Instant = Instant.EPOCH
+
+        override fun load(injector: Injector) {
+            scenario { }
+        }
     }
 }
