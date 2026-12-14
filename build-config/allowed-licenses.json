@@ -58,6 +58,10 @@
       "moduleLicense": "The 3-Clause BSD License"
     },
     {
+      "moduleLicense": "Go License",
+      "moduleName": "com.google.re2j:re2j"
+    },
+    {
       "moduleLicense": "Universal Permissive License v 1.0"
     },
     {
