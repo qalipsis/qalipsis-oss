@@ -1,1 +1,2 @@
 io.qalipsis.core.scenario.descriptor.loader.ClasspathDescriptorLoaderProvider
+io.qalipsis.core.scenario.descriptor.loader.FileDescriptorLoaderProvider
