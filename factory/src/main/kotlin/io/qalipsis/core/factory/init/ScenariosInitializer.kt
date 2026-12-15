@@ -21,6 +21,8 @@
 
 package io.qalipsis.core.factory.init
 
+import io.qalipsis.api.runtime.Scenario
+
 /**
  * Interface of a service in charge of reading the scenario specifications and converting them into executable
  * scenarios.
@@ -33,5 +35,14 @@ interface ScenariosInitializer {
      * Refreshes the scenarios
      */
     fun refresh()
+
+    /**
+     * Loads and converts all the enabled scenarios without starting them nor declaring them to the head,
+     * to verify that they are valid.
+     *
+     * @return the converted scenarios
+     * @throws Exception the first error found in the scenarios
+     */
+    fun validate(): Collection<Scenario>
 
 }

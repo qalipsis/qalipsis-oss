@@ -22,9 +22,12 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import assertk.assertions.prop
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -62,7 +65,7 @@ internal class ClasspathScenarioInitializerTest {
 
     @Test
     fun `given a declared provider when loading all the scenarios then its scenarios are loaded`() {
-        val scenarios = ClasspathScenarioInitializer.reload(mockk(), null)
+        val scenarios = ClasspathScenarioInitializer.reload(injector(), null)
 
         assertThat(scenarios.keys).containsOnly("provided-1", "provided-2")
         assertThat(scenarios["provided-1"]).isNotNull().all {
@@ -74,18 +77,18 @@ internal class ClasspathScenarioInitializerTest {
 
     @Test
     fun `given a declared provider when loading with selectors then only the matching scenarios are loaded`() {
-        assertThat(ClasspathScenarioInitializer.reload(mockk(), "provided-2").keys).containsOnly("provided-2")
-        assertThat(ClasspathScenarioInitializer.reload(mockk(), "*-1,other").keys).containsOnly("provided-1")
+        assertThat(ClasspathScenarioInitializer.reload(injector(), "provided-2").keys).containsOnly("provided-2")
+        assertThat(ClasspathScenarioInitializer.reload(injector(), "*-1,other").keys).containsOnly("provided-1")
     }
 
     @Test
     @Timeout(5)
     fun `given a scenario failing to load when loading again then the other scenarios are loaded`() {
         failure = IllegalStateException("Not valid")
-        assertThrows<IllegalStateException> { ClasspathScenarioInitializer.reload(mockk(), "provided-1") }
+        assertThrows<IllegalStateException> { ClasspathScenarioInitializer.reload(injector(), "provided-1") }
 
         failure = null
-        assertThat(ClasspathScenarioInitializer.reload(mockk(), "provided-1").keys).containsOnly("provided-1")
+        assertThat(ClasspathScenarioInitializer.reload(injector(), "provided-1").keys).containsOnly("provided-1")
     }
 
     @Test
@@ -101,9 +104,21 @@ internal class ClasspathScenarioInitializerTest {
         assertThat(exception.message).isEqualTo("The scenario a is declared several times: first origin, third origin")
     }
 
+    @Test
+    fun `given the classpath disabled when reading the configuration then it is disabled`() {
+        assertThat(ClasspathScenarioInitializer.isClasspathEnabled(injector())).isTrue()
+        assertThat(ClasspathScenarioInitializer.isClasspathEnabled(injector(classpathEnabled = false))).isFalse()
+    }
+
+    private fun injector(classpathEnabled: Boolean = true): Injector = mockk {
+        every {
+            getProperty(ClasspathScenarioInitializer.CLASSPATH_ENABLED_PROPERTY, Boolean::class.java, true)
+        } returns classpathEnabled
+    }
+
     class TestLoaderProvider : ScenarioLoaderProvider {
 
-        override fun loaders(): Collection<ScenarioLoader> = listOf(TestLoader("provided-1"), TestLoader("provided-2"))
+        override fun loaders(injector: Injector): Collection<ScenarioLoader> = listOf(TestLoader("provided-1"), TestLoader("provided-2"))
     }
 
     private class TestLoader(override val name: String) : ScenarioLoader {
