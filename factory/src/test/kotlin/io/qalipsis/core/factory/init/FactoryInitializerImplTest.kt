@@ -21,6 +21,7 @@
 
 package io.qalipsis.core.factory.init
 
+import assertk.Assert
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.hasSize
@@ -53,6 +54,9 @@ import io.qalipsis.api.scenario.ScenarioSpecificationsKeeper
 import io.qalipsis.api.scenario.StepSpecificationRegistry
 import io.qalipsis.api.scenario.TestScenarioFactory
 import io.qalipsis.api.steps.PipeStepSpecification
+import io.qalipsis.api.steps.SingletonConfiguration
+import io.qalipsis.api.steps.SingletonStepSpecification
+import io.qalipsis.api.steps.SingletonType
 import io.qalipsis.api.steps.Step
 import io.qalipsis.api.steps.StepCreationContext
 import io.qalipsis.api.steps.StepCreationContextImpl
@@ -63,6 +67,7 @@ import io.qalipsis.api.sync.Latch
 import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.configuration.FactoryConfiguration
 import io.qalipsis.core.factory.init.catadioptre.convertScenario
+import io.qalipsis.core.factory.init.catadioptre.createNewDag
 import io.qalipsis.core.factory.init.catadioptre.decorateStep
 import io.qalipsis.core.factory.init.catadioptre.injectDependencies
 import io.qalipsis.core.factory.orchestration.LocalAssignmentStore
@@ -73,6 +78,7 @@ import io.qalipsis.core.factory.steps.BlackHoleStep
 import io.qalipsis.core.factory.steps.DagTransitionStep
 import io.qalipsis.core.factory.steps.DeadEndStep
 import io.qalipsis.core.factory.steps.PipeStep
+import io.qalipsis.core.factory.testDag
 import io.qalipsis.core.factory.testScenario
 import io.qalipsis.core.lifetime.ExitStatusException
 import io.qalipsis.test.coroutines.TestDispatcherProvider
@@ -823,4 +829,117 @@ internal class FactoryInitializerImplTest {
         }
     }
 
+    @Test
+    internal fun `given a step without parent in the loaded branch when creating its DAG then the DAG is a root under load`() {
+        // given
+        val scenario = testScenario()
+        val stepSpecification = stepSpecification(tags = mapOf("zone" to "at"))
+
+        // when
+        val dag = factoryInitializer.createNewDag(
+            "dag-1", stepSpecification, scenarioWithDagsUnderLoad("dag-1"), null, scenario
+        )
+
+        // then
+        assertThat(dag).isEqualTo(
+            DirectedAcyclicGraph(
+                name = "dag-1",
+                scenario = scenario,
+                isRoot = true,
+                isUnderLoad = true,
+                isSingleton = false,
+                tags = mapOf("zone" to "at")
+            )
+        )
+    }
+
+    @Test
+    internal fun `given a step without parent out of the loaded branch when creating its DAG then the DAG is a root not under load`() {
+        // when
+        val dag = createDag(stepSpecification(), parentDag = null, dagsUnderLoad = arrayOf("dag-other"))
+
+        // then
+        assertThat(dag).hasNature(isRoot = true, isUnderLoad = false, isSingleton = false)
+    }
+
+    @Test
+    internal fun `given a singleton step when creating its DAG then the DAG is a singleton`() {
+        // when
+        val dag = createDag(singletonStepSpecification(SingletonType.UNICAST), parentDag = null)
+
+        // then
+        assertThat(dag).hasNature(isRoot = true, isUnderLoad = false, isSingleton = true)
+    }
+
+    @Test
+    internal fun `given a sequential singleton step when creating its DAG then the DAG is not a singleton`() {
+        // when
+        val dag = createDag(singletonStepSpecification(SingletonType.SEQUENTIAL), parentDag = null)
+
+        // then
+        assertThat(dag).hasNature(isRoot = true, isUnderLoad = false, isSingleton = false)
+    }
+
+    @Test
+    internal fun `given a step with a non-singleton parent when creating its DAG then the DAG is not a root`() {
+        // when
+        val dag = createDag(
+            stepSpecification(), parentDag = testDag(isUnderLoad = true), dagsUnderLoad = arrayOf("dag-1")
+        )
+
+        // then
+        assertThat(dag).hasNature(isRoot = false, isUnderLoad = true, isSingleton = false)
+    }
+
+    @Test
+    internal fun `given a step with a singleton parent not under load when creating its DAG then the DAG is a singleton but not a root`() {
+        // when
+        val dag = createDag(stepSpecification(), parentDag = testDag(isSingleton = true))
+
+        // then
+        assertThat(dag).hasNature(isRoot = false, isUnderLoad = false, isSingleton = true)
+    }
+
+    @Test
+    internal fun `given a step with a singleton parent under load when creating its DAG then the DAG is a root but not a singleton`() {
+        // when
+        val dag = createDag(
+            stepSpecification(),
+            parentDag = testDag(isSingleton = true, isUnderLoad = true),
+            dagsUnderLoad = arrayOf("dag-1")
+        )
+
+        // then
+        assertThat(dag).hasNature(isRoot = true, isUnderLoad = true, isSingleton = false)
+    }
+
+    private fun createDag(
+        stepSpecification: StepSpecification<Any?, Any?, *>,
+        parentDag: DirectedAcyclicGraph?,
+        vararg dagsUnderLoad: String
+    ) = factoryInitializer.createNewDag(
+        "dag-1", stepSpecification, scenarioWithDagsUnderLoad(*dagsUnderLoad), parentDag, testScenario()
+    )
+
+    private fun scenarioWithDagsUnderLoad(vararg dags: String): ConfiguredScenarioSpecification = relaxedMockk {
+        every { dagsUnderLoad } returns dags.toList()
+    }
+
+    private fun stepSpecification(tags: Map<String, String> = emptyMap()): StepSpecification<Any?, Any?, *> =
+        relaxedMockk { every { this@relaxedMockk.tags } returns tags }
+
+    private fun singletonStepSpecification(type: SingletonType): StepSpecification<Any?, Any?, *> =
+        relaxedMockk<StepSpecification<Any?, Any?, *>>(SingletonStepSpecification::class) {
+            every { tags } returns emptyMap()
+            every { (this@relaxedMockk as SingletonStepSpecification).isReallySingleton } answers { callOriginal() }
+            every { (this@relaxedMockk as SingletonStepSpecification).singletonConfiguration } returns
+                    SingletonConfiguration(type)
+        }
+
+    private fun Assert<DirectedAcyclicGraph>.hasNature(isRoot: Boolean, isUnderLoad: Boolean, isSingleton: Boolean) =
+        all {
+            prop(DirectedAcyclicGraph::isRoot).isEqualTo(isRoot)
+            prop(DirectedAcyclicGraph::isUnderLoad).isEqualTo(isUnderLoad)
+            prop(DirectedAcyclicGraph::isSingleton).isEqualTo(isSingleton)
+        }
 }

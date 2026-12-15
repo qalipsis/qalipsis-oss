@@ -32,7 +32,10 @@ package io.qalipsis.api.scenario
 fun interface ScenarioLoaderProvider {
 
     /**
-     * Creates the loaders of all the scenarios known by the provider. The method is called once.
+     * Creates the loaders of all the scenarios known by the provider. The method is called each time the scenarios
+     * are loaded.
+     *
+     * @param injector access to the configuration, for example to read the paths of the scenario files to load
      */
-    fun loaders(): Collection<ScenarioLoader>
+    fun loaders(injector: Injector): Collection<ScenarioLoader>
 }
