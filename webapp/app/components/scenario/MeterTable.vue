@@ -26,7 +26,7 @@
     <tr
         v-for="(meter, index) in group.meters"
         :key="meterKey(meter)"
-        :class="[groupBorderCls(group.showName, index), 'align-top']"
+        :class="[groupBorderCls(group.showName, index), 'align-bottom']"
     >
       <td class="px-2 py-1.5">
         <template v-if="index === 0">
