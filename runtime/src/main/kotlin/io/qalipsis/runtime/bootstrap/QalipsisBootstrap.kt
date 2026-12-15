@@ -83,6 +83,29 @@ class QalipsisBootstrap : Callable<Unit> {
     )
     private var scenariosSelectors: String = ""
 
+    @Option(
+        names = ["-f", "--scenario-file"],
+        description = [
+            "Declarative scenario files to load, in addition to the ones of the classpath: files, directories, glob patterns,",
+            "or - for the standard input. Can be repeated or separated by commas - applicable in standalone and factory mode only."
+        ]
+    )
+    private var scenarioFiles: Array<String> = arrayOf()
+
+    @Option(
+        names = ["--scenario-file-only"],
+        description = ["Only loads the scenarios of the files, ignoring the ones of the classpath."],
+        defaultValue = "false"
+    )
+    private var scenarioFilesOnly: Boolean = false
+
+    @Option(
+        names = ["--validate"],
+        description = ["Loads and verifies the scenarios without running any campaign, then exits with 0, or 1 on error."],
+        defaultValue = "false"
+    )
+    private var validate: Boolean = false
+
     @Option(names = ["-c", "--configuration"], description = ["Configure the execution (parameter=value)."])
     private var configuration: Array<String> = arrayOf()
 
@@ -123,6 +146,9 @@ class QalipsisBootstrap : Callable<Unit> {
             autostart = autostart,
             persistent = persistent,
             withGui = withGui,
+            scenarioFiles = scenarioFiles.toList(),
+            scenarioFilesOnly = scenarioFilesOnly,
+            validate = validate
         )
         val applicationContextBuilder = contextInitializer.build()
         val appContext = QalipsisApplicationContext(contextInitializer.role)

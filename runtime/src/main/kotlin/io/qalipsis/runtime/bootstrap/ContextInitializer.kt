@@ -26,6 +26,7 @@ import io.micronaut.context.ApplicationContextBuilder
 import io.micronaut.context.env.Environment
 import io.qalipsis.api.lang.supplyIf
 import io.qalipsis.api.logging.LoggerHelper.logger
+import io.qalipsis.api.scenario.ClasspathScenarioInitializer
 import io.qalipsis.api.services.ServicesFiles
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.communication.FactoryChannel
@@ -50,7 +51,10 @@ class ContextInitializer(
     private val prompt: Boolean,
     private val autostart: Boolean,
     private val persistent: Boolean,
-    private val withGui: Boolean
+    private val withGui: Boolean,
+    private val scenarioFiles: List<String> = emptyList(),
+    private val scenarioFilesOnly: Boolean = false,
+    private val validate: Boolean = false
 ) {
 
     /**
@@ -59,6 +63,7 @@ class ContextInitializer(
      */
     fun build(): ApplicationContextBuilder {
         validateAndDetectRole()
+        validateScenariosOptions()
 
         val properties = mutableMapOf<String, Any>()
         // Adds the build properties to the application context.
@@ -109,6 +114,16 @@ class ContextInitializer(
                 log.info { "Detected role based upon the available libraries: $it" }
             }
         }
+    }
+
+    /**
+     * Verifies that the options related to the scenarios are supported by the role.
+     */
+    private fun validateScenariosOptions() {
+        require(role != HEAD || (scenarioFiles.isEmpty() && !scenarioFilesOnly)) {
+            "The scenario files cannot be loaded by a head, only by a standalone process or a factory"
+        }
+        require(!validate || role == STANDALONE) { "The scenarios can only be validated in standalone mode" }
     }
 
     /**
@@ -177,6 +192,12 @@ class ContextInitializer(
         properties: MutableMap<String, Any>
     ) {
         environments += loadEnvironmentsFromPlugins()
+        filterEnabledScenarios(properties)
+        if (validate) {
+            log.info { "Starting QALIPSIS to validate the scenarios" }
+            environments += listOf(Environment.CLI, ExecutionEnvironments.TRANSIENT, ExecutionEnvironments.VALIDATE)
+            return
+        }
         log.info { "Starting QALIPSIS in standalone mode" }
         if (prompt) {
             if (!autostart) {
@@ -200,7 +221,6 @@ class ContextInitializer(
         } else {
             environments.add(ExecutionEnvironments.TRANSIENT)
         }
-        filterEnabledScenarios(properties)
     }
 
     /**
@@ -266,12 +286,18 @@ class ContextInitializer(
     }
 
     /**
-     * Adds the definition of the selectors for scenarios to load.
-     * Others are just ignored, as if they were not in the classpath.
+     * Adds the definition of the selectors for scenarios to load, others being ignored as if they were not
+     * in the classpath, and the scenario files to load.
      */
     private fun filterEnabledScenarios(properties: MutableMap<String, Any>) {
         if (scenariosSelectors.isNotBlank()) {
             properties["scenarios-selectors"] = scenariosSelectors
+        }
+        if (scenarioFiles.isNotEmpty()) {
+            properties[SCENARIO_FILES_PROPERTY] = scenarioFiles
+        }
+        if (scenarioFilesOnly) {
+            properties[ClasspathScenarioInitializer.CLASSPATH_ENABLED_PROPERTY] = false
         }
     }
 
@@ -354,6 +380,11 @@ class ContextInitializer(
          * Name of the configuration file.
          */
         const val CONFIGURATION_FILE_NAME = "qalipsis"
+
+        /**
+         * Property of the paths of the declarative scenario files, read by the scenario descriptor module.
+         */
+        const val SCENARIO_FILES_PROPERTY = "scenarios.descriptors.paths"
 
         /**
          * List of root folders where to look for configuration files.

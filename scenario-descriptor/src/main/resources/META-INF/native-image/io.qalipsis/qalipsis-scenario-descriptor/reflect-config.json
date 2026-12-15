@@ -2,5 +2,9 @@
   {
     "name": "io.qalipsis.core.scenario.descriptor.loader.ClasspathDescriptorLoaderProvider",
     "methods": [{ "name": "<init>", "parameterTypes": [] }]
+  },
+  {
+    "name": "io.qalipsis.core.scenario.descriptor.loader.FileDescriptorLoaderProvider",
+    "methods": [{ "name": "<init>", "parameterTypes": [] }]
   }
 ]
