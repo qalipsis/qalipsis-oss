@@ -46,7 +46,24 @@ import kotlin.streams.toList
  * @property lastModified date of the last change of the file, given as the build date ([io.qalipsis.api.scenario.ScenarioLoader.builtAt])
  * of its scenarios.
  */
-internal class DescriptorFile(val name: String, val content: String, val lastModified: Instant)
+internal class DescriptorFile(val name: String, val content: String, val lastModified: Instant) {
+
+    companion object {
+
+        private val EXTENSIONS = setOf("yaml", "yml", "json")
+
+        /**
+         * Returns `true` when the extension of the file is one of the declarative scenarios.
+         */
+        fun isDescriptor(path: Path): Boolean = path.toString().substringAfterLast('.').lowercase() in EXTENSIONS
+
+        /**
+         * Reads the file, decoded as UTF-8.
+         */
+        fun read(path: Path, name: String): DescriptorFile =
+            DescriptorFile(name, String(Files.readAllBytes(path), Charsets.UTF_8), Files.getLastModifiedTime(path).toInstant())
+    }
+}
 
 /**
  * Searches the scenarios packaged in the folder `scenarios` of the classpath: directories, jars and native images.
@@ -80,21 +97,15 @@ internal class ClasspathDescriptorFiles(
     }
 
     private fun read(root: Path): List<DescriptorFile> = Files.walk(root).use { paths ->
-        paths.filter { path -> Files.isRegularFile(path) && path.toString().substringAfterLast('.').lowercase() in EXTENSIONS }
+        paths.filter { path -> Files.isRegularFile(path) && DescriptorFile.isDescriptor(path) }
             .sorted()
             .toList()
     }.map { path ->
-        DescriptorFile(
-            name = if (path.fileSystem == FileSystems.getDefault()) path.toString() else path.toUri().toString(),
-            content = String(Files.readAllBytes(path), Charsets.UTF_8),
-            lastModified = Files.getLastModifiedTime(path).toInstant()
-        )
+        DescriptorFile.read(path, if (path.fileSystem == FileSystems.getDefault()) path.toString() else path.toUri().toString())
     }
 
     private companion object {
 
         const val ROOT_FOLDER = "scenarios"
-
-        val EXTENSIONS = setOf("yaml", "yml", "json")
     }
 }

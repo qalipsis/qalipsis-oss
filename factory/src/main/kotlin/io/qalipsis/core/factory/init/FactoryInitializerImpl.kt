@@ -140,29 +140,7 @@ class FactoryInitializerImpl(
     override fun refresh() {
         CompletableFuture.supplyAsync {
             try {
-                log.info { "Refreshing the scenarios specifications" }
-                scenarioSpecificationsKeeper.reload()
-
-                scenarioSpecs = scenarioSpecificationsKeeper.scenariosSpecifications
-
-                if (scenarioSpecs.isEmpty() && !allowEmptyScenario) {
-                    throw ExitStatusException(IllegalArgumentException("No enabled scenario could be found"), 102)
-                }
-
-                val allScenarios = mutableListOf<Scenario>()
-                scenarioSpecs.forEach { (scenarioName, scenarioSpecification) ->
-                    scenarioSpecification as ConfiguredScenarioSpecification
-                    require(scenarioSpecification.size <= factoryConfiguration.campaign.maxScenarioStepSpecificationsCount)
-                    { "The maximal number of steps in a scenario should not exceed ${factoryConfiguration.campaign.maxScenarioStepSpecificationsCount}, but was ${scenarioSpecification.size}" }
-
-                    log.info { "Converting the scenario specification $scenarioName" }
-                    val scenario = convertScenario(scenarioName, scenarioSpecification)
-                    allScenarios.add(scenario)
-                    scenario.dags.forEach { dag ->
-                        dagsByScenario.computeIfAbsent(scenarioName) { ConcurrentHashMap() }[dag.name] = dag
-                    }
-                    log.info { "Conversion of the scenario specification $scenarioName is complete" }
-                }
+                val allScenarios = loadAndConvertAll()
                 runBlocking(coroutineDispatcher) {
                     initializationContext.startHandshake(allScenarios)
                 }
@@ -173,6 +151,36 @@ class FactoryInitializerImpl(
                 Result.failure(ExitStatusException(e, 103))
             }
         }.get(conversionTimeout.toMillis(), TimeUnit.MILLISECONDS).getOrThrow()
+    }
+
+    override fun validate(): Collection<Scenario> = loadAndConvertAll()
+
+    /**
+     * Reloads the specifications of the enabled scenarios and converts them into executable scenarios.
+     */
+    private fun loadAndConvertAll(): List<Scenario> {
+        log.info { "Refreshing the scenarios specifications" }
+        scenarioSpecificationsKeeper.reload()
+
+        scenarioSpecs = scenarioSpecificationsKeeper.scenariosSpecifications
+
+        if (scenarioSpecs.isEmpty() && !allowEmptyScenario) {
+            throw ExitStatusException(IllegalArgumentException("No enabled scenario could be found"), 102)
+        }
+
+        return scenarioSpecs.map { (scenarioName, scenarioSpecification) ->
+            scenarioSpecification as ConfiguredScenarioSpecification
+            require(scenarioSpecification.size <= factoryConfiguration.campaign.maxScenarioStepSpecificationsCount)
+            { "The maximal number of steps in a scenario should not exceed ${factoryConfiguration.campaign.maxScenarioStepSpecificationsCount}, but was ${scenarioSpecification.size}" }
+
+            log.info { "Converting the scenario specification $scenarioName" }
+            convertScenario(scenarioName, scenarioSpecification).also { scenario ->
+                scenario.dags.forEach { dag ->
+                    dagsByScenario.computeIfAbsent(scenarioName) { ConcurrentHashMap() }[dag.name] = dag
+                }
+                log.info { "Conversion of the scenario specification $scenarioName is complete" }
+            }
+        }
     }
 
     @PreDestroy
@@ -351,7 +359,6 @@ class FactoryInitializerImpl(
         }
     }
 
-    // FIXME Write unit tests cases here.
     @KTestable
     private fun createNewDag(
         dagId: DirectedAcyclicGraphName,

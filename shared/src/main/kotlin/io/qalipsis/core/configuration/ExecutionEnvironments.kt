@@ -45,6 +45,12 @@ object ExecutionEnvironments {
     const val GUI = "gui"
 
     /**
+     * Only loads and converts the scenarios to report their errors, without running any campaign.
+     * Is only applicable in conjunction with [STANDALONE].
+     */
+    const val VALIDATE = "validate"
+
+    /**
      * Starts an instance with head and factory running aside in the same JVM.
      */
     const val STANDALONE = "standalone"

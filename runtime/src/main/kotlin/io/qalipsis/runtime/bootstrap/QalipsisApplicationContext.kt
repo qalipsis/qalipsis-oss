@@ -30,6 +30,7 @@ import io.qalipsis.api.coroutines.CoroutineScopeProvider
 import io.qalipsis.api.lang.tryAndLogOrNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.core.configuration.ExecutionEnvironments
+import io.qalipsis.core.factory.init.ScenariosInitializer
 import io.qalipsis.core.lifetime.ExitStatusException
 import io.qalipsis.core.lifetime.FactoryStartupComponent
 import io.qalipsis.core.lifetime.HeadStartupComponent
@@ -64,6 +65,9 @@ class QalipsisApplicationContext(
         this.applicationContext = applicationContext
         printBanner()
         activeEnvironments = applicationContext.environment.activeNames
+        if (ExecutionEnvironments.VALIDATE in activeEnvironments) {
+            return validateScenarios()
+        }
         processBlockers =
             applicationContext.getBeansOfType(ProcessBlocker::class.java).sortedBy(ProcessBlocker::getOrder)
         processExitCodeSuppliers = applicationContext.getBeansOfType(ProcessExitCodeSupplier::class.java)
@@ -100,6 +104,29 @@ class QalipsisApplicationContext(
         }
 
         return exitCode
+    }
+
+    /**
+     * Loads and converts the scenarios without starting anything else, and prints their summaries.
+     *
+     * @return [VALID_EXIT_CODE] when all the scenarios are valid, [INVALID_EXIT_CODE] otherwise
+     */
+    private fun validateScenarios(): Int = try {
+        val scenarios = applicationContext.getBean(ScenariosInitializer::class.java).validate()
+        scenarios.sortedBy { it.name }.forEach { scenario ->
+            println(
+                "Scenario ${scenario.name} (version ${scenario.version}): ${scenario.minionsCount} minion(s), " +
+                        "${scenario.dags.size} DAG(s)" + scenario.description?.let { " - $it" }.orEmpty()
+            )
+        }
+        println("${scenarios.size} valid scenario(s)")
+        VALID_EXIT_CODE
+    } catch (e: Exception) {
+        // The wrapping exceptions repeat the class of their cause in their message.
+        val cause = generateSequence<Throwable>(e) { (it as? ExitStatusException)?.cause }.last()
+        log.error { "The scenarios are not valid: ${cause.message}" }
+        log.debug(cause) { cause.message }
+        INVALID_EXIT_CODE
     }
 
     /**
@@ -246,6 +273,11 @@ class QalipsisApplicationContext(
     }
 
     private companion object {
+
+        const val VALID_EXIT_CODE = 0
+
+        const val INVALID_EXIT_CODE = 1
+
         val log = logger()
     }
 }
