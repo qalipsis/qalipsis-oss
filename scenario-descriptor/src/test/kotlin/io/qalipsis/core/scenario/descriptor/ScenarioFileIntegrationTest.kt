@@ -1,0 +1,109 @@
+/*
+ * QALIPSIS
+ * Copyright (C) 2022 AERIS IT Solutions GmbH
+ *
+ * This program is dual-licensed: you may use, modify and distribute it under the terms of either
+ *
+ *   1. the GNU Affero General Public License as published by the Free Software Foundation,
+ *      either version 3 of the License, or (at your option) any later version; or
+ *   2. a commercial license agreement concluded with AERIS IT Solutions GmbH.
+ *
+ * Under the GNU Affero General Public License, this program is distributed in the hope that it
+ * will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * For the commercial license, see LICENSE-COMMERCIAL.md at the root of the repository.
+ *
+ */
+
+package io.qalipsis.core.scenario.descriptor
+
+import assertk.assertThat
+import assertk.assertions.containsOnly
+import assertk.assertions.isEqualTo
+import assertk.assertions.isNotEqualTo
+import io.qalipsis.runtime.test.QalipsisTestRunner
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+/**
+ * Executes the scenario files given at start-up, outside the classpath.
+ */
+internal class ScenarioFileIntegrationTest {
+
+    @TempDir
+    lateinit var directory: File
+
+    private lateinit var scenarioFile: File
+
+    @BeforeEach
+    internal fun setUp() {
+        TestCaptureBinder.captured.clear()
+        scenarioFile = File(directory, "checkout.yaml").apply {
+            writeText(
+                """
+                qalipsis: 1
+                scenario:
+                  name: from-file
+                  minionsCount: 2
+                  profile:
+                    regular: { periodMs: 50, minionsCountProLaunch: 2 }
+                load:
+                  - returns: F
+                  - test.capture: file
+                """.trimIndent()
+            )
+        }
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given a scenario file when selecting its scenario then it is executed`() {
+        val exitCode = QalipsisTestRunner.withScenarios("from-file").execute("-f", scenarioFile.absolutePath)
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(TestCaptureBinder.captured).containsOnly("file:F")
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given only the scenario files when starting then the scenarios of the classpath are ignored`() {
+        // The classpath contains an invalid scenario, which would make the campaign fail.
+        val exitCode = QalipsisTestRunner.execute("--scenario-file", directory.absolutePath, "--scenario-file-only")
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(TestCaptureBinder.captured).containsOnly("file:F")
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given valid scenarios when validating then it exits with 0 without running them`() {
+        val exitCode = QalipsisTestRunner.execute("-f", scenarioFile.absolutePath, "--scenario-file-only", "--validate")
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(TestCaptureBinder.captured).containsOnly()
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given an invalid scenario when validating then it exits with 1`() {
+        val exitCode = QalipsisTestRunner.withScenarios("declarative-invalid").execute("--validate")
+
+        assertThat(exitCode).isEqualTo(1)
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given a missing scenario file when validating or starting then it exits with an error`() {
+        val missing = File(directory, "missing.yaml").absolutePath
+
+        assertThat(QalipsisTestRunner.execute("-f", missing, "--validate")).isEqualTo(1)
+        assertThat(QalipsisTestRunner.execute("-f", missing)).isNotEqualTo(0)
+    }
+}

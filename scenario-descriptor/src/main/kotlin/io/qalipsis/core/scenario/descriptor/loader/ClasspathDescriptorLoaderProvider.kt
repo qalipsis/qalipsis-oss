@@ -21,14 +21,21 @@
 
 package io.qalipsis.core.scenario.descriptor.loader
 
+import io.qalipsis.api.scenario.ClasspathScenarioInitializer
+import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.ScenarioLoader
 import io.qalipsis.api.scenario.ScenarioLoaderProvider
 
 /**
- * Provides the declarative scenarios packaged in the classpath.
+ * Provides the declarative scenarios packaged in the classpath, unless the scenarios of the classpath are disabled
+ * (see [ClasspathScenarioInitializer.CLASSPATH_ENABLED_PROPERTY]).
  */
 class ClasspathDescriptorLoaderProvider : ScenarioLoaderProvider {
 
-    override fun loaders(): Collection<ScenarioLoader> =
-        ClasspathDescriptorFiles().findAll().flatMap(DescriptorScenarioLoader::createAll)
+    override fun loaders(injector: Injector): Collection<ScenarioLoader> =
+        if (ClasspathScenarioInitializer.isClasspathEnabled(injector)) {
+            ClasspathDescriptorFiles().findAll().flatMap(DescriptorScenarioLoader::createAll)
+        } else {
+            emptyList()
+        }
 }

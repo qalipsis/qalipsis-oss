@@ -90,14 +90,30 @@ class ClasspathScenarioInitializer : ScenarioFactory {
         private var CURRENT_SCENARIO_SPECIFICATION: ScenarioSpecificationImplementation? = null
 
         /**
-         * Instances of all the [ScenarioLoader] present in the classpath. They are only searched when the scenarios are
-         * loaded, so that a failure is reported as any other error of a scenario.
+         * Name of the property disabling the scenarios packaged in the classpath, to only load the ones of the
+         * [ScenarioLoaderProvider]s that do not read the classpath, such as the scenario files given at start-up.
          */
-        private val scenariosLoader: Map<String, ScenarioLoader> by lazy {
-            indexByName(
-                loadScenariosFromClasspath().associateWith { it.javaClass.name } + loadScenariosFromProviders()
-            )
+        const val CLASSPATH_ENABLED_PROPERTY = "scenarios.classpath.enabled"
+
+        /**
+         * Instances of all the [ScenarioLoader]s generated for the scenarios of the classpath. They are only searched
+         * when the scenarios are loaded, so that a failure is reported as any other error of a scenario.
+         */
+        private val classpathLoaders: List<ScenarioLoader> by lazy { loadScenariosFromClasspath() }
+
+        /**
+         * Collects the loaders of all the sources, indexed by the name of their scenario.
+         */
+        private fun loadAll(injector: Injector): Map<ScenarioName, ScenarioLoader> {
+            val fromClasspath = if (isClasspathEnabled(injector)) classpathLoaders else emptyList()
+            return indexByName(fromClasspath.associateWith { it.javaClass.name } + loadScenariosFromProviders(injector))
         }
+
+        /**
+         * Returns `false` when the scenarios packaged in the classpath have to be ignored.
+         */
+        fun isClasspathEnabled(injector: Injector): Boolean =
+            injector.getProperty(CLASSPATH_ENABLED_PROPERTY, Boolean::class.java, true)
 
         /**
          * Indexes the loaders by the name of their scenario.
@@ -130,13 +146,13 @@ class ClasspathScenarioInitializer : ScenarioFactory {
         /**
          * Collects the loaders of all the [ScenarioLoaderProvider]s declared in the classpath, with their origins.
          */
-        private fun loadScenariosFromProviders(): Map<ScenarioLoader, String> {
+        private fun loadScenariosFromProviders(injector: Injector): Map<ScenarioLoader, String> {
             return this::class.java.classLoader.getResources(LOADER_PROVIDERS_FILE)
                 .asSequence()
                 .flatMap { url -> ServicesFiles.readFile(url.openStream()) }
                 .distinct()
                 .flatMap { className ->
-                    newInstance<ScenarioLoaderProvider>(className).loaders().map { it to "$it from $className" }
+                    newInstance<ScenarioLoaderProvider>(className).loaders(injector).map { it to "$it from $className" }
                 }
                 .toMap()
         }
@@ -197,6 +213,7 @@ class ClasspathScenarioInitializer : ScenarioFactory {
             }
 
             // Filters the scenario loaders having names matching the selectors.
+            val scenariosLoader = loadAll(injector)
             val filteredLoaders = if (exactMatchers.isEmpty() && patternMatchers.isEmpty()) {
                 scenariosLoader
             } else scenariosLoader.filterKeys { scenarioName ->

@@ -217,6 +217,19 @@ internal class QalipsisBootstrapIntegrationTest {
         assertThat(exitCode).isEqualTo(103)
     }
 
+    @Test
+    @Timeout(20)
+    internal fun `given scenario files for a head when starting then it is rejected`() {
+        assertNotEquals(0, QalipsisBootstrap().start(arrayOf("head", "-f", "checkout.yaml")))
+        assertNotEquals(0, QalipsisBootstrap().start(arrayOf("head", "--scenario-file-only")))
+    }
+
+    @Test
+    @Timeout(20)
+    internal fun `given the validation out of the standalone mode when starting then it is rejected`() {
+        assertNotEquals(0, QalipsisBootstrap().start(arrayOf("factory", "--validate")))
+    }
+
     private fun declareProvider(classpathRoot: File, provider: Class<out ScenarioLoaderProvider>) {
         File(classpathRoot, "META-INF/services/qalipsis/scenarioLoaderProviders").apply { parentFile.mkdirs() }
             .writeText(provider.name)
@@ -244,12 +257,12 @@ internal class QalipsisBootstrapIntegrationTest {
 
     class ProvidedScenarios : ScenarioLoaderProvider {
 
-        override fun loaders(): Collection<ScenarioLoader> = listOf(ProvidedScenario("provided-scenario"))
+        override fun loaders(injector: Injector): Collection<ScenarioLoader> = listOf(ProvidedScenario("provided-scenario"))
     }
 
     class ConflictingScenarios : ScenarioLoaderProvider {
 
-        override fun loaders(): Collection<ScenarioLoader> = listOf(ProvidedScenario("do-nothing-scenario"))
+        override fun loaders(injector: Injector): Collection<ScenarioLoader> = listOf(ProvidedScenario("do-nothing-scenario"))
     }
 
     private class ProvidedScenario(override val name: String) : ScenarioLoader {
