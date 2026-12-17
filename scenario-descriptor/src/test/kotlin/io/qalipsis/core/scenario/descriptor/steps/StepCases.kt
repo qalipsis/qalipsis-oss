@@ -80,6 +80,7 @@ import java.time.Instant
  * @property yaml items of the key `load`
  * @property outputs texts of the values sent by the last step, in any order, or `null` when the steps cannot be executed
  * @property background items of the key `background`
+ * @property failing whether a step fails, making the campaign fail although the next steps are executed
  * @property kotlin creates the steps from the scenario under load and the scenario itself, and returns the last one
  */
 internal class StepCase(
@@ -87,6 +88,7 @@ internal class StepCase(
     val yaml: String,
     val outputs: List<String>?,
     val background: String = "[]",
+    val failing: Boolean = false,
     val kotlin: (load: ScenarioSpecification, scenario: ScenarioSpecification) -> StepSpecification<*, *, *>
 ) {
     override fun toString() = name
@@ -121,9 +123,9 @@ private suspend fun <O> StepContext<*, O>.sendEach(vararg values: O) {
  * Creates a case whose Kotlin scenario does not need the steps in background.
  */
 private fun case(
-    name: String, yaml: String, vararg outputs: String, background: String = "[]",
+    name: String, yaml: String, vararg outputs: String, background: String = "[]", failing: Boolean = false,
     kotlin: (ScenarioSpecification) -> StepSpecification<*, *, *>
-) = StepCase(name, yaml, outputs.toList(), background) { load, _ -> kotlin(load) }
+) = StepCase(name, yaml, outputs.toList(), background, failing) { load, _ -> kotlin(load) }
 
 internal val STEP_CASES: List<StepCase> = listOf(
     case("returns-expression", "- returns: context.scenarioName.size() * 0 + 5", "5") { it.returns<Int> { 5 } },
@@ -260,21 +262,17 @@ internal val STEP_CASES: List<StepCase> = listOf(
         it.returns(1).delay(200).zipLast { scenario -> scenario.returns(2) }
     },
 
-    // The runner does not execute the steps recovering from an error, once the context is exhausted.
-    StepCase(
-        "recover",
-        "- returns: 1\n- verify: input == 2\n- logErrors:\n- recover:",
-        null
-    ) { load, _ ->
-        load.returns(1).verify { input -> if (input != 2) throw AssertionError("Wrong") }.logErrors().recover()
+    case("recover", "- returns: 1\n- verify: input == 2\n- logErrors:\n- recover:\n- map: \"'recovered'\"", "recovered", failing = true) {
+        it.returns(1).verify { input -> if (input != 2) throw AssertionError("Wrong") }.logErrors().recover().map { "recovered" }
     },
-    StepCase(
+    case(
         "catch-exhausted-context",
         "- returns: 1\n- verify: input == 2\n" +
                 "- catchExhaustedContext: { recover: true, send: \"'fallback'\" }\n- map: input + '!'",
-        null
-    ) { load, _ ->
-        load.returns(1).verify { input -> if (input != 2) throw AssertionError("Wrong") }
+        "fallback!",
+        failing = true
+    ) {
+        it.returns(1).verify { input -> if (input != 2) throw AssertionError("Wrong") }
             .catchExhaustedContext<String> { context ->
                 context.isExhausted = false
                 context.send("fallback")
