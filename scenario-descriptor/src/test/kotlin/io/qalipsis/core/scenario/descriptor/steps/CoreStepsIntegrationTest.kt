@@ -48,8 +48,20 @@ internal class CoreStepsIntegrationTest {
     @Test
     @Timeout(60)
     internal fun `should have the same outputs in YAML and in Kotlin`() {
+        shouldHaveExpectedOutputs(STEP_CASES.filter { it.outputs != null && !it.failing }, 0)
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `should have the same outputs in YAML and in Kotlin after a failed step`() {
+        shouldHaveExpectedOutputs(STEP_CASES.filter { it.outputs != null && it.failing }, FAILED_CAMPAIGN_EXIT_CODE)
+    }
+
+    /**
+     * Executes [cases] in a unique campaign, to start the runtime only once.
+     */
+    private fun shouldHaveExpectedOutputs(cases: List<StepCase>, expectedExitCode: Int) {
         // given
-        val cases = STEP_CASES.filter { it.outputs != null }
         val file = File(directory, "cases.yaml")
         file.writeText(cases.joinToString("\n---\n") { case ->
             "qalipsis: 1\nscenario: { name: yaml-${case.name} }\nload:\n${case.yaml.trimIndent().trim('\n')}\n" +
@@ -66,11 +78,19 @@ internal class CoreStepsIntegrationTest {
             .execute("-f", file.absolutePath)
 
         // then
-        assertThat(exitCode).isEqualTo(0)
+        assertThat(exitCode).isEqualTo(expectedExitCode)
         val outputs = TestCaptureBinder.captured.groupBy({ it.substringBefore(':') }, { it.substringAfter(':') })
         val actual = cases.associate { case ->
             case.name to listOf("yaml", "kotlin").map { outputs["$it-${case.name}"].orEmpty().sorted() }
         }
         assertThat(actual).isEqualTo(cases.associate { case -> case.name to List(2) { case.outputs!!.sorted() } })
+    }
+
+    private companion object {
+
+        /**
+         * Exit code of a campaign executed until its end, but having a failed step.
+         */
+        const val FAILED_CAMPAIGN_EXIT_CODE = 201
     }
 }
