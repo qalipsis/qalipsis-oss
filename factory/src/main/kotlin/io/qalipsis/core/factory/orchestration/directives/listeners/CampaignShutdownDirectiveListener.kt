@@ -34,6 +34,7 @@ import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.orchestration.FactoryCampaignManager
 import io.qalipsis.core.feedbacks.CampaignShutdownFeedback
 import io.qalipsis.core.feedbacks.FeedbackStatus
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import org.slf4j.event.Level
 
@@ -69,7 +70,9 @@ class CampaignShutdownDirectiveListener(
             factoryChannel.publishFeedback(feedback.copy(status = FeedbackStatus.COMPLETED))
         } catch (e: Exception) {
             log.error(e) { e.message }
-            factoryChannel.publishFeedback(feedback.copy(status = FeedbackStatus.FAILED, errorMessage = e.message ?: ""))
+            factoryChannel.publishFeedback(
+                feedback.copy(status = FeedbackStatus.FAILED, errorMessage = SecretRedactor.redact(e.message.orEmpty()))
+            )
         }
     }
 

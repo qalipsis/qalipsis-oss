@@ -38,7 +38,7 @@ object CommonStepProperties {
      * Options accepted by every step, unless its binder declares a property with the same name.
      */
     val DECLARATION = properties {
-        value(NAME, String::class, "Name of the step, unique in the scenario")
+        value(NAME, String::class, "Name of the step, unique in the scenario", display = true)
         value(TIMEOUT, Duration::class, "Duration after which a non completed execution fails")
         obj(ITERATE, "Repetition of the step for each minion") {
             value("times", Long::class, "Number of executions", required = true)
@@ -46,7 +46,7 @@ object CommonStepProperties {
             value("stopOnError", Boolean::class, "Stops the repetition after a failure, defaults to false")
         }
         any(RETRY, "Retry policy in case of failure: `none`, or an object with the key `backoff`")
-        map(TAGS, "Tags of the factories where the step is executed")
+        map(TAGS, "Tags of the factories where the step is executed", display = true)
         obj(REPORT, "Reporting of the step") {
             value("reportErrors", Boolean::class, "Marks the campaign as failed when the step fails, defaults to true")
         }

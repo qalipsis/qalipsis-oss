@@ -98,9 +98,16 @@ internal object CelValueAdapter : CelValueConverter() {
 
     private val preAdaptedType = preAdapted(emptyList())::class.java
 
+    /**
+     * Wraps the list into a [ListView], marked as already adapted: otherwise CEL would convert and copy all the items,
+     * even when only one of them is read. A list already marked is returned as is.
+     */
     private fun listView(list: List<*>): Any =
         if (list.javaClass === preAdaptedType) list else preAdapted(ListView(list))
 
+    /**
+     * Converts a Jackson node: the scalar ones into plain values, the arrays and objects into views read on demand.
+     */
     private fun jsonToCel(node: JsonNode): Any = when {
         node.isNull || node.isMissingNode -> NullValue.NULL_VALUE
         node.isTextual -> node.textValue()
@@ -126,6 +133,9 @@ internal object CelValueAdapter : CelValueConverter() {
                 }.orEmpty()
         }
 
+        /**
+         * Returns the interfaces of the type and, recursively, the ones they extend.
+         */
         private fun interfacesOf(type: Class<*>): Sequence<Class<*>> =
             type.interfaces.asSequence().flatMap { sequenceOf(it) + interfacesOf(it) }
     }
@@ -135,6 +145,11 @@ internal object CelValueAdapter : CelValueConverter() {
  * Object whose fields are read on demand.
  */
 internal abstract class ObjectValue : StructValue<String, Any>() {
+
+    /**
+     * Names of the readable fields.
+     */
+    abstract val names: Collection<String>
 
     abstract fun read(field: String): Any?
 
@@ -169,6 +184,8 @@ internal abstract class ObjectValue : StructValue<String, Any>() {
 
 internal class BeanValue(private val bean: Any, private val properties: Map<String, BeanProperty<Any, Any?>>) : ObjectValue() {
 
+    override val names get() = properties.keys
+
     override fun value() = bean
 
     override fun has(field: String) = field in properties
@@ -184,6 +201,8 @@ internal class BeanValue(private val bean: Any, private val properties: Map<Stri
 
 internal class PairValue(private val pair: Pair<*, *>) : ObjectValue() {
 
+    override val names = listOf("first", "second")
+
     override fun value() = pair
 
     override fun has(field: String) = field == "first" || field == "second"
@@ -192,6 +211,8 @@ internal class PairValue(private val pair: Pair<*, *>) : ObjectValue() {
 }
 
 internal class JsonValue(private val node: JsonNode) : ObjectValue() {
+
+    override val names get() = node.fieldNames().asSequence().toList()
 
     override fun value() = node
 
@@ -227,6 +248,12 @@ internal class MapView(val source: Map<*, *>) : AbstractMap<Any, Any>() {
 
     override fun get(key: Any): Any? = keyOf(key)?.let { CelValueAdapter.toCel(source[it]) }
 
+    /**
+     * Returns the key as it is in the [source], or `null` when it is absent.
+     *
+     * CEL only knows the integers as [Long], while the keys of a Kotlin map are often [Int]: `1L` and `1` are different
+     * keys, so that the second one is searched when the first one is absent.
+     */
     private fun keyOf(key: Any): Any? = when {
         source.containsKey(key) -> key
         key is Long && key in Int.MIN_VALUE..Int.MAX_VALUE -> key.toInt().takeIf(source::containsKey)
