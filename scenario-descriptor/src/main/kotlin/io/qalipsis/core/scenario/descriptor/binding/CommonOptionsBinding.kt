@@ -25,6 +25,7 @@ import io.qalipsis.api.scenario.descriptor.BindingContext
 import io.qalipsis.api.scenario.descriptor.CommonStepProperties
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
+import io.qalipsis.api.scenario.descriptor.positiveDuration
 import io.qalipsis.api.scenario.descriptor.value
 import io.qalipsis.api.steps.BroadcastSpecification
 import io.qalipsis.api.steps.ConfigurableStepSpecification

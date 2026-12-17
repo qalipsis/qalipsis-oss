@@ -5,7 +5,7 @@ scenario:
   profile:
     regular: { periodMs: 50, minionsCountProLaunch: 2 }
 load:
-  - returns: A
+  - returns: { value: A }
     split:
       - test.capture: split
   - stage:

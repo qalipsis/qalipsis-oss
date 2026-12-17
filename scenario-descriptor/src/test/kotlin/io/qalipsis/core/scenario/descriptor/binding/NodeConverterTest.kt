@@ -111,6 +111,9 @@ internal class NodeConverterTest {
 
     @Test
     internal fun `should locate the errors of a bean`() {
+        /**
+         * Returns the message of the error thrown when binding the source to a bean.
+         */
         fun errorOf(source: String) =
             assertThrows<DescriptorException> { converter.bindBean(Configuration(), parse(source).asObject()) }.message
 
@@ -119,6 +122,9 @@ internal class NodeConverterTest {
         assertThat(errorOf("fixed: 1")).isEqualTo("test.yaml:1:8: The property 'fixed' cannot be set")
     }
 
+    /**
+     * Parses a YAML value. A value that is not a document on its own, such as a text, is wrapped into a list.
+     */
     private fun parse(source: String): DescriptorNode = DescriptorParser.parse("test.yaml", source).singleOrNull()
         ?: DescriptorParser.parse("test.yaml", "[$source]").single().asList().items.single()
 
@@ -144,6 +150,9 @@ internal class NodeConverterTest {
         private val conversionService: ConversionService<*> =
             DefaultConversionService().also { TimeConverterRegistrar().register(it) }
 
+        /**
+         * Provides the YAML source and the expected value, whose type is the one to convert to.
+         */
         @JvmStatic
         fun validValues() = listOf(
             Arguments.of("12", 12L),
@@ -159,6 +168,9 @@ internal class NodeConverterTest {
             Arguments.of("'a{{ 2 * 3 }}'", "a6")
         )
 
+        /**
+         * Provides the YAML source, the type to convert to, and the expected error.
+         */
         @JvmStatic
         fun invalidValues() = listOf(
             Arguments.of("text", Int::class.javaObjectType, "The value 'text' is not a valid Integer"),

@@ -176,12 +176,18 @@ internal class ConfigurationInlinerTest {
         assertThat(typeMismatch.message).isNotNull().doesNotContain(SECRET)
     }
 
+    /**
+     * Compiles an expression as the one of a step, with the variable `input` and the configuration of the scenario.
+     */
     private fun compile(source: String) = engine.compile(source, setOf(EvaluationScope.INPUT), configuration)
 
     private companion object {
 
         const val SECRET = "p@ssw0rd"
 
+        /**
+         * Provides the expression and the expected value, known when the scenario is loaded.
+         */
         @JvmStatic
         fun constants(): List<Arguments> = listOf(
             Arguments.of("1000 * 60", 60_000L),

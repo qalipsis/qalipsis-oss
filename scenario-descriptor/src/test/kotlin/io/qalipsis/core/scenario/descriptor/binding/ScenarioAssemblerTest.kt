@@ -31,7 +31,6 @@ import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
-import io.micronaut.context.ApplicationContext
 import io.qalipsis.api.executionprofile.AcceleratingExecutionProfile
 import io.qalipsis.api.executionprofile.CompletionMode
 import io.qalipsis.api.executionprofile.ExecutionProfile
@@ -46,7 +45,6 @@ import io.qalipsis.api.executionprofile.StageExecutionProfile
 import io.qalipsis.api.executionprofile.TimeFrameExecutionProfile
 import io.qalipsis.api.retry.BackoffRetryPolicy
 import io.qalipsis.api.retry.NoRetryPolicy
-import io.qalipsis.api.scenario.ClasspathScenarioInitializer
 import io.qalipsis.api.scenario.ConfiguredScenarioSpecification
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.steps.PipeStepSpecification
@@ -57,10 +55,8 @@ import io.qalipsis.api.steps.StageStepEndSpecification
 import io.qalipsis.api.steps.StageStepStartSpecification
 import io.qalipsis.api.steps.StepMonitoringConfiguration
 import io.qalipsis.api.steps.StepSpecification
-import io.qalipsis.core.redaction.SecretRedactor
+import io.qalipsis.core.scenario.descriptor.TestAssembler
 import io.qalipsis.core.scenario.descriptor.TestSourceSpecification
-import io.qalipsis.core.scenario.descriptor.loader.DescriptorParser
-import io.qalipsis.core.scenario.descriptor.loader.ScenarioDocument
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
@@ -189,7 +185,7 @@ internal class ScenarioAssemblerTest {
     internal fun `should chain, split and group the steps`() {
         val scenario = assemble(
             load = """
-            - returns: A
+            - returns: { value: A }
               split:
                 - pipe: { name: single }
                 - [ pipe: { name: b1 }, pipe: { name: b2 } ]
@@ -225,7 +221,7 @@ internal class ScenarioAssemblerTest {
 
     @Test
     internal fun `should create a stage as root`() {
-        val scenario = assemble(load = "- stage: [ returns: A, pipe: ]")
+        val scenario = assemble(load = "- stage: [ returns: 1, pipe: ]")
 
         assertThat(flatten(scenario.rootSteps.single()).map { it::class }).containsExactly(
             StageStepStartSpecification::class, SimpleStepSpecification::class, PipeStepSpecification::class,
@@ -241,52 +237,39 @@ internal class ScenarioAssemblerTest {
         assertThat(exception.message).isEqualTo(message)
     }
 
+    /**
+     * Returns the step and all the ones that follow it, depth first.
+     */
     private fun flatten(step: StepSpecification<*, *, *>): List<StepSpecification<*, *, *>> =
         listOf(step) + step.nextSteps.flatMap(::flatten)
 
     /**
-     * Lines of the documents: 1 for the format, 3 for the configuration, 5 for the first line of the steps.
+     * Assembles a minimal valid scenario, in which only the part relevant for the test is replaced.
      */
-    private fun assemble(
-        scenario: String = "", load: String = "- pipe:", background: String = "[]"
-    ): ConfiguredScenarioSpecification {
-        val configuration = scenario.removeSurrounding("{", "}").trim().let { if (it.isEmpty()) "" else ", $it" }
-        val document = "qalipsis: 1\nscenario:\n  { name: test$configuration }\nload:\n" +
-                "${load.trimIndent().trim('\n')}\nbackground: $background"
-        currentName.set(null, "test")
-        val root = DescriptorParser.parse("test.yaml", document).single().asObject()
-        context.getBean(ScenarioAssembler::class.java).assemble(ScenarioDocument(root))
-        return currentSpecification.get(null) as ConfiguredScenarioSpecification
-    }
+    private fun assemble(scenario: String = "", load: String = "- pipe:", background: String = "[]") =
+        assembler.assemble(scenario, load, background)
 
     companion object {
 
         private const val SECRET = "p@ssw0rd"
 
-        private lateinit var context: ApplicationContext
-
-        private val currentName = field("CURRENT_SCENARIO_NAME")
-
-        private val currentSpecification = field("CURRENT_SCENARIO_SPECIFICATION")
-
-        private fun field(name: String) =
-            ClasspathScenarioInitializer::class.java.getDeclaredField(name).also { it.trySetAccessible() }
+        private lateinit var assembler: TestAssembler
 
         @BeforeAll
         @JvmStatic
         internal fun startContext() {
-            context = ApplicationContext.run(
-                mapOf("load.minions" to 20, "target.url" to "http://shop", "qalipsis.secrets.db.password" to SECRET)
-            )
+            assembler = TestAssembler("load.minions" to 20, "target.url" to "http://shop", "qalipsis.secrets.db.password" to SECRET)
         }
 
         @AfterAll
         @JvmStatic
         internal fun closeContext() {
-            context.close()
-            SecretRedactor.clear()
+            assembler.close()
         }
 
+        /**
+         * Provides the execution profile in YAML and the expected one.
+         */
         @JvmStatic
         fun profiles() = listOf(
             Arguments.of("{ regular: { periodMs: 100, minionsCountProLaunch: 5 } }", RegularExecutionProfile(100, 5)),
@@ -312,10 +295,19 @@ internal class ScenarioAssemblerTest {
             )
         )
 
+        /**
+         * Expects an error in the configuration of the scenario, the steps being valid.
+         */
         private fun scenarioError(scenario: String, message: String) = Arguments.of(scenario, "- pipe:", message)
 
+        /**
+         * Expects an error in the steps, the configuration of the scenario being valid.
+         */
         private fun stepError(load: String, message: String) = Arguments.of("", load, message)
 
+        /**
+         * Provides the configuration of the scenario, the steps under load, and the expected error.
+         */
         @JvmStatic
         fun errors() = listOf(
             scenarioError("minionsCount: 0", "test.yaml:3:31: The value of 'minionsCount' should be at least 1"),
@@ -335,12 +327,16 @@ internal class ScenarioAssemblerTest {
             scenarioError("defaults: { other: {} }", "test.yaml:3:29: There is no default configuration for 'other'"),
             stepError(
                 "- unknown:",
-                "test.yaml:5:3: The step 'unknown' is unknown, expected: pipe, returns, stage, test.capture, test.failure, test.source"
+                "test.yaml:5:3: The step 'unknown' is unknown, expected: blackHole, catchExhaustedContext, collect, counter, delay, " +
+                        "execute, filter, filterNotNull, flatMap, flatten, gauge, innerJoin, logErrors, map, mapWithContext, onEach, " +
+                        "pace, pipe, randomDelay, rate, recover, returns, shelve, singletonPipe, stage, summary, test.capture, " +
+                        "test.failure, test.source, throughput, timer, unshelve, validate, verify, verifyAndMap, verifyDecreasing, " +
+                        "verifyIncreasing, zip, zipLast"
             ),
             stepError("- { pipe: , returns: A }", "test.yaml:5:3: Exactly one step is expected, but found: pipe, returns"),
             stepError("- test.capture: A", "test.yaml:5:3: The step 'test.capture' cannot be the first one of a chain"),
             stepError("- pipe:\n- returns: A", "test.yaml:6:3: The step 'returns' can only be the first one of a chain"),
-            stepError("- returns: {}", "test.yaml:5:12: The property 'value' is missing"),
+            stepError("- returns: {}", "test.yaml:5:12: One of the properties expression, value is expected"),
             stepError(
                 "- pipe:\n    nam: A", "test.yaml:6:5: The property 'nam' is unknown for the step 'pipe', " +
                         "expected: name, timeout, iterate, retry, tags, report, singleton"
@@ -353,8 +349,12 @@ internal class ScenarioAssemblerTest {
             ),
             scenarioError("configuration: { region: }", "test.yaml:3:34: The configuration property 'region' is required, but is not set"),
             stepError(
-                "- returns: \"{{ config.region }}\"",
+                "- returns: config.region",
                 "test.yaml:5:12: The configuration property 'region' is not set (line 1, column 7 of the expression)"
+            ),
+            stepError(
+                "- returns: \"{{ config.region }}\"",
+                "test.yaml:5:12: An expression is expected, it should be written without {{ }}"
             ),
             // The secrets are neither displayed nor in the errors.
             stepError(
