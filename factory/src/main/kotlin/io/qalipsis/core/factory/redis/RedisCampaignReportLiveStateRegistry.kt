@@ -46,6 +46,7 @@ import io.qalipsis.core.annotations.LogInputAndOutput
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.campaign.Campaign
 import io.qalipsis.core.factory.campaign.CampaignLifeCycleAware
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Named
 import jakarta.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -176,7 +177,7 @@ class RedisCampaignReportLiveStateRegistry(
         val key = buildRedisReportKey(campaignKey, scenarioName) + FAILED_STEP_INITIALIZATION_KEY_POSTFIX
         val causeName = cause?.javaClass?.canonicalName?.let { "$it: " } ?: ""
         val causeMessage = cause?.message ?: "<Unknown>"
-        redisHashCommands.hset(key, "$dagId:$underLoad:$stepName", "$causeName$causeMessage")
+        redisHashCommands.hset(key, "$dagId:$underLoad:$stepName", SecretRedactor.redact("$causeName$causeMessage"))
     }
 
     @LogInput

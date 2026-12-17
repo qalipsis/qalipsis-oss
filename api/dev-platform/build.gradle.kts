@@ -35,6 +35,7 @@ val guava = "33.7.2-jre"
 val caffeineCache = "3.2.0"
 val cuid = "0.1.1"
 val cel = "0.15.0"
+val re2j = "1.8"
 val protobuf = "4.36.2"
 val commonsLang = "3.17.0"
 
@@ -93,6 +94,7 @@ dependencies {
         api("cool.graph:cuid-java:$cuid")
         api("dev.cel:compiler:$cel")
         api("dev.cel:runtime:$cel")
+        api("com.google.re2j:re2j:$re2j")
         api("com.google.protobuf:protobuf-java:$protobuf")
         api("org.apache.commons:commons-lang3:$commonsLang")
         api("org.bouncycastle:bcprov-jdk15on:$bouncycastle")

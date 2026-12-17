@@ -18,6 +18,8 @@
 
 package io.qalipsis.api.scenario.descriptor.expression
 
+import io.qalipsis.api.scenario.descriptor.configuration.ScenarioConfiguration
+
 /**
  * Compiled expression of a declarative scenario, evaluated each time a value depends on runtime data.
  *
@@ -44,6 +46,17 @@ package io.qalipsis.api.scenario.descriptor.expression
  * @param T type of the result, `Any?` for the expressions written by the users, whose type is only known at runtime
  */
 fun interface Expression<T> {
+
+    /**
+     * Whether the value does not depend on any runtime data: it was computed when the scenario was loaded,
+     * and is the same for each evaluation.
+     */
+    val isConstant: Boolean get() = false
+
+    /**
+     * Whether a secret is used to compute the value, which should then never be displayed.
+     */
+    val isSecret: Boolean get() = false
 
     /**
      * Computes the value of the expression with the values of [scope].
@@ -94,6 +107,16 @@ class EvaluationScope(
          * Name of the variable referencing the input of the step.
          */
         const val INPUT = "input"
+
+        /**
+         * Name of the variable referencing the context of the step, see [StepContextView].
+         */
+        const val CONTEXT = "context"
+
+        /**
+         * Name of the variable referencing the record to correlate, a [io.qalipsis.api.context.CorrelationRecord].
+         */
+        const val RECORD = "record"
     }
 }
 
@@ -127,11 +150,20 @@ interface ExpressionEngine {
      * Compiles a raw expression, written without the `{{ }}` of the templates.
      *
      * @param source the expression, for example `input.items.size() > 0`
-     * @param variables names of the variables the expression can use. An expression compiled without any variable
-     * is constant, such as `1000 * 60`, and can be evaluated when the scenario is loaded.
-     * @throws ExpressionCompilationException when the expression is not valid
+     * The values of the [configuration] are read once, at the compilation. An expression which uses no variable nor
+     * random value, such as `1000 * 60` or `config("target.url")`, is evaluated at once and its result is kept:
+     * see [Expression.isConstant].
+     *
+     * @param variables names of the variables the expression can use
+     * @param configuration properties, secrets and environment variables the expression can read
+     * @throws ExpressionCompilationException when the expression is not valid, uses a configuration property or a secret
+     * that does not exist, or is constant and cannot be evaluated
      */
-    fun compile(source: String, variables: Set<String> = setOf(EvaluationScope.INPUT)): Expression<Any?>
+    fun compile(
+        source: String,
+        variables: Set<String> = setOf(EvaluationScope.INPUT),
+        configuration: ScenarioConfiguration = ScenarioConfiguration.EMPTY
+    ): Expression<Any?>
 }
 
 /**
@@ -147,4 +179,4 @@ class ExpressionCompilationException(message: String, val line: Int, val column:
  * Error when evaluating a valid expression, caused by the values of the [EvaluationScope],
  * for example `input.unknown` when the input has no property `unknown`, or `toInt(input)` when the input is `"abc"`.
  */
-class ExpressionEvaluationException(message: String, cause: Throwable) : RuntimeException(message, cause)
+class ExpressionEvaluationException(message: String, cause: Throwable? = null) : RuntimeException(message, cause)

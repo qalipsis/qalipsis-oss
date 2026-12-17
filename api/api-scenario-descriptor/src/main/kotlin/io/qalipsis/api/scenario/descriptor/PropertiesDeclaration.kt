@@ -75,6 +75,7 @@ enum class PropertyKind {
  * @property required whether the property has to be set
  * @property shorthand whether the property receives the value set directly on the step, as in `delay: 1s`
  * @property properties declared properties of an [PropertyKind.OBJECT] or of the items of a [PropertyKind.LIST]
+ * @property display whether the value is shown in the reports, logs or events: the secrets are refused in it
  */
 data class PropertyDeclaration(
     val name: String,
@@ -83,7 +84,8 @@ data class PropertyDeclaration(
     val type: KClass<*> = String::class,
     val required: Boolean = false,
     val shorthand: Boolean = false,
-    val properties: PropertiesDeclaration? = null
+    val properties: PropertiesDeclaration? = null,
+    val display: Boolean = false
 )
 
 /**
@@ -162,14 +164,20 @@ class PropertiesBuilder internal constructor() {
     private val properties = mutableListOf<PropertyDeclaration>()
 
     fun value(
-        name: String, type: KClass<*>, description: String, required: Boolean = false, shorthand: Boolean = false
-    ) = add(PropertyDeclaration(name, PropertyKind.VALUE, description, type, required, shorthand))
+        name: String, type: KClass<*>, description: String, required: Boolean = false, shorthand: Boolean = false,
+        display: Boolean = false
+    ) = add(PropertyDeclaration(name, PropertyKind.VALUE, description, type, required, shorthand, display = display))
 
     fun expression(name: String, description: String, required: Boolean = false, shorthand: Boolean = false) =
         add(PropertyDeclaration(name, PropertyKind.EXPRESSION, description, required = required, shorthand = shorthand))
 
-    fun template(name: String, description: String, required: Boolean = false, shorthand: Boolean = false) =
-        add(PropertyDeclaration(name, PropertyKind.TEMPLATE, description, required = required, shorthand = shorthand))
+    fun template(
+        name: String, description: String, required: Boolean = false, shorthand: Boolean = false, display: Boolean = false
+    ) = add(
+        PropertyDeclaration(
+            name, PropertyKind.TEMPLATE, description, required = required, shorthand = shorthand, display = display
+        )
+    )
 
     fun obj(name: String, description: String, required: Boolean = false, declaration: PropertiesBuilder.() -> Unit) =
         add(PropertyDeclaration(name, PropertyKind.OBJECT, description, required = required, properties = properties(declaration)))
@@ -186,8 +194,8 @@ class PropertiesBuilder internal constructor() {
     fun objects(name: String, description: String, required: Boolean = false, declaration: PropertiesBuilder.() -> Unit) =
         add(PropertyDeclaration(name, PropertyKind.LIST, description, required = required, properties = properties(declaration)))
 
-    fun map(name: String, description: String, required: Boolean = false) =
-        add(PropertyDeclaration(name, PropertyKind.MAP, description, required = required))
+    fun map(name: String, description: String, required: Boolean = false, display: Boolean = false) =
+        add(PropertyDeclaration(name, PropertyKind.MAP, description, required = required, display = display))
 
     fun steps(name: String, description: String, required: Boolean = false, shorthand: Boolean = false) =
         add(PropertyDeclaration(name, PropertyKind.STEPS, description, required = required, shorthand = shorthand))

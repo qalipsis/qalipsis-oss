@@ -21,8 +21,11 @@
 
 package io.qalipsis.core.scenario.descriptor
 
+import assertk.all
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsOnly
+import assertk.assertions.doesNotContain
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import io.qalipsis.runtime.test.QalipsisTestRunner
@@ -30,7 +33,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.PrintStream
 
 /**
  * Executes the scenario files given at start-up, outside the classpath.
@@ -96,6 +101,46 @@ internal class ScenarioFileIntegrationTest {
         val exitCode = QalipsisTestRunner.withScenarios("declarative-invalid").execute("--validate")
 
         assertThat(exitCode).isEqualTo(1)
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given a configuration and secrets when executing then they are used but the secrets are not logged`() {
+        val secrets = File(directory, "secrets").apply { mkdir() }
+        File(secrets, "token").writeText("s3cr3t-token\n")
+        scenarioFile.writeText(
+            """
+            qalipsis: 1
+            scenario:
+              name: from-file
+              configuration:
+                greeting: Hello
+                user.name:
+                token: { secret: true }
+            load:
+              - returns: "{{ config.greeting }} {{ config('user.name') }}"
+              - test.capture: "{{ secret('token') }}"
+              - test.failure: "Refused: {{ secret('token') }}"
+            """.trimIndent()
+        )
+        val output = ByteArrayOutputStream()
+        val console = System.out
+        System.setOut(PrintStream(output, true))
+        val exitCode = try {
+            QalipsisTestRunner.withScenarios("from-file")
+                .withConfiguration("user.name=Eve", "scenarios.secrets.directories=${secrets.absolutePath}")
+                .execute("-f", scenarioFile.absolutePath)
+        } finally {
+            System.setOut(console)
+        }
+
+        // The value is available for the step.
+        assertThat(TestCaptureBinder.captured).containsOnly("s3cr3t-token:Hello Eve")
+        assertThat(exitCode).isNotEqualTo(0)
+        assertThat(output.toString()).all {
+            contains("Refused: ******")
+            doesNotContain("s3cr3t-token")
+        }
     }
 
     @Test

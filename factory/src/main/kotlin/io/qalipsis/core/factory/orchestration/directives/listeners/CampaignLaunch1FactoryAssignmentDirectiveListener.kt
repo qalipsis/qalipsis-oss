@@ -35,6 +35,7 @@ import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.orchestration.MinionAssignmentKeeper
 import io.qalipsis.core.feedbacks.FactoryAssignmentFeedback
 import io.qalipsis.core.feedbacks.FeedbackStatus
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import org.slf4j.event.Level
 import java.time.Instant
@@ -90,7 +91,7 @@ class CampaignLaunch1FactoryAssignmentDirectiveListener(
             factoryChannel.publishFeedback(
                 feedback.copy(
                     status = FeedbackStatus.FAILED,
-                    errorMessage = e.message ?: ""
+                    errorMessage = SecretRedactor.redact(e.message.orEmpty())
                 )
             )
         }
