@@ -159,7 +159,7 @@ internal val STEP_CASES: List<StepCase> = listOf(
     },
     case("pipe-root", "- pipe:\n- map: \"'piped'\"", "piped") { it.pipe<Unit>().map { "piped" } },
     case("pipe-next", "- returns: 1\n- pipe:", "1") { it.returns(1).pipe() },
-    // After a step under load, the singleton minion never receives the record and the campaign does not complete.
+    // A singleton following a step under load is refused once the scenario is converted.
     StepCase("singleton-pipe", "- returns: 1\n- singletonPipe:", null) { load, _ -> load.returns(1).singletonPipe() },
     case("black-hole", "- returns: 1\n- blackHole:") { it.returns(1).blackHole() },
     case("stage", "- stage: [ returns: 1, map: input + 1 ]\n- stage: { name: next, steps: [ map: input * 10 ] }", "20") {

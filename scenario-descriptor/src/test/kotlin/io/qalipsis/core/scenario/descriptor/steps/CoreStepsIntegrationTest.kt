@@ -111,11 +111,39 @@ internal class CoreStepsIntegrationTest {
         assertThat(exitCode).isEqualTo(FAILED_CAMPAIGN_EXIT_CODE)
     }
 
+    @Test
+    @Timeout(30)
+    internal fun `should refuse a singleton after a step under load instead of blocking the campaign`() {
+        // given
+        val file = File(directory, "singleton.yaml")
+        file.writeText(
+            """
+            qalipsis: 1
+            scenario: { name: misplaced-singleton }
+            load:
+            - returns: 1
+            - singletonPipe:
+            - test.capture: misplaced-singleton
+            """.trimIndent()
+        )
+
+        // when
+        val exitCode = QalipsisTestRunner.withScenarios("misplaced-singleton").execute("-f", file.absolutePath)
+
+        // then
+        assertThat(exitCode).isEqualTo(INVALID_SCENARIO_EXIT_CODE)
+    }
+
     private companion object {
 
         /**
          * Exit code of a campaign executed until its end, but having a failed step or not satisfying an expectation.
          */
         const val FAILED_CAMPAIGN_EXIT_CODE = 201
+
+        /**
+         * Exit code when a scenario cannot be converted.
+         */
+        const val INVALID_SCENARIO_EXIT_CODE = 103
     }
 }

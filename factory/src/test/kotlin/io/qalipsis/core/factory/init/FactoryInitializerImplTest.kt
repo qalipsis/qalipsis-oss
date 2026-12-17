@@ -33,6 +33,7 @@ import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.prop
+import assertk.assertions.startsWith
 import io.aerisconsulting.catadioptre.coInvokeInvisible
 import io.mockk.coEvery
 import io.mockk.coJustRun
@@ -68,6 +69,7 @@ import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.configuration.FactoryConfiguration
 import io.qalipsis.core.factory.init.catadioptre.convertScenario
 import io.qalipsis.core.factory.init.catadioptre.createNewDag
+import io.qalipsis.core.factory.init.catadioptre.verifySingletonPlacement
 import io.qalipsis.core.factory.init.catadioptre.decorateStep
 import io.qalipsis.core.factory.init.catadioptre.injectDependencies
 import io.qalipsis.core.factory.orchestration.LocalAssignmentStore
@@ -92,6 +94,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
+import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Duration
@@ -911,6 +914,52 @@ internal class FactoryInitializerImplTest {
 
         // then
         assertThat(dag).hasNature(isRoot = true, isUnderLoad = true, isSingleton = false)
+    }
+
+    @Test
+    internal fun `given a singleton step after a step under load when verifying its placement then it is refused`() {
+        // given
+        val singleton = singletonStepSpecification(SingletonType.UNICAST)
+        every { singleton.name } returns "my-singleton"
+        every { singleton.directedAcyclicGraphName } returns "my-dag"
+
+        // when
+        val exception = assertThrows<InvalidSpecificationException> {
+            factoryInitializer.verifySingletonPlacement(testScenario("my-scenario"), singleton, testDag("my-dag", isUnderLoad = true))
+        }
+
+        // then
+        assertThat(exception.message).isNotNull().startsWith(
+            "The step 'my-singleton' of the scenario my-scenario is a singleton and cannot receive the records of the previous step."
+        )
+    }
+
+    @Test
+    internal fun `given a singleton step in another DAG than its parent not under load when verifying its placement then it is refused`() {
+        // given
+        val singleton = singletonStepSpecification(SingletonType.BROADCAST)
+        every { singleton.directedAcyclicGraphName } returns "dag-2"
+
+        // when, then
+        assertThrows<InvalidSpecificationException> {
+            factoryInitializer.verifySingletonPlacement(testScenario(), singleton, testDag("dag-1"))
+        }
+    }
+
+    @Test
+    internal fun `given steps allowed at their position when verifying their placement then they are accepted`() {
+        val scenario = testScenario()
+        val singleton = singletonStepSpecification(SingletonType.UNICAST)
+        every { singleton.directedAcyclicGraphName } returns "my-dag"
+
+        assertDoesNotThrow {
+            factoryInitializer.verifySingletonPlacement(scenario, singleton, null)
+            factoryInitializer.verifySingletonPlacement(scenario, singleton, testDag("my-dag"))
+            factoryInitializer.verifySingletonPlacement(
+                scenario, singletonStepSpecification(SingletonType.SEQUENTIAL), testDag(isUnderLoad = true)
+            )
+            factoryInitializer.verifySingletonPlacement(scenario, stepSpecification(), testDag(isUnderLoad = true))
+        }
     }
 
     private fun createDag(
