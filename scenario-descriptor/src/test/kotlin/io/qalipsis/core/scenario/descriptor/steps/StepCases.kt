@@ -317,8 +317,7 @@ internal val STEP_CASES: List<StepCase> = listOf(
     ) {
         it.returns(2).rate("r") { _, input -> RateIncrement(if (input == 2) 1.0 else 0.0, 1.0) }
     },
-    // The current value of a rate is always NaN in a standalone execution, hence the expectations cannot be satisfied.
-    StepCase(
+    case(
         "rate-expectations",
         """
         - returns: 2
@@ -327,9 +326,9 @@ internal val STEP_CASES: List<StepCase> = listOf(
             value: { observedDelta: 1, totalDelta: 1 }
             shouldSatisfy: [ { statistic: current, isGreaterThanOrEqual: 0.5 }, { statistic: current, isLessThanOrEqual: 1 } ]
         """,
-        null
-    ) { load, _ ->
-        load.returns(2).rate("r") { _, _ -> RateIncrement(1.0, 1.0) }.shouldSatisfy {
+        "2"
+    ) {
+        it.returns(2).rate("r") { _, _ -> RateIncrement(1.0, 1.0) }.shouldSatisfy {
             current.isGreaterThanOrEqual(0.5)
             current.isLessThanOrEqual(1.0)
         }
