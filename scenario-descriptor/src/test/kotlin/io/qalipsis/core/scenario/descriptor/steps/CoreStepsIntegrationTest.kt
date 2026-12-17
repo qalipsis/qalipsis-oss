@@ -86,10 +86,35 @@ internal class CoreStepsIntegrationTest {
         assertThat(actual).isEqualTo(cases.associate { case -> case.name to List(2) { case.outputs!!.sorted() } })
     }
 
+    @Test
+    @Timeout(60)
+    internal fun `should fail the campaign when the expectation on a rate is not satisfied`() {
+        // given
+        val file = File(directory, "rate.yaml")
+        file.writeText(
+            """
+            qalipsis: 1
+            scenario: { name: unsatisfied-rate }
+            load:
+            - returns: 2
+            - rate:
+                name: r
+                value: { observedDelta: 1, totalDelta: 2 }
+                shouldSatisfy: [ { statistic: current, isGreaterThanOrEqual: 0.6 } ]
+            """.trimIndent()
+        )
+
+        // when
+        val exitCode = QalipsisTestRunner.withScenarios("unsatisfied-rate").execute("-f", file.absolutePath)
+
+        // then
+        assertThat(exitCode).isEqualTo(FAILED_CAMPAIGN_EXIT_CODE)
+    }
+
     private companion object {
 
         /**
-         * Exit code of a campaign executed until its end, but having a failed step.
+         * Exit code of a campaign executed until its end, but having a failed step or not satisfying an expectation.
          */
         const val FAILED_CAMPAIGN_EXIT_CODE = 201
     }
