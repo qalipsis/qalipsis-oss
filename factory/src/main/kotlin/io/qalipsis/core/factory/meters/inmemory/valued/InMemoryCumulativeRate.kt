@@ -53,7 +53,18 @@ internal class InMemoryCumulativeRate(
 
     private val buckets = List(bufferSize) { StepRate(id, meterReporter) }.toTypedArray()
 
-    private val total = DoubleAdder()
+    /**
+     * Benchmark and total over the whole campaign. They are fed by each update rather than by the snapshots, because
+     * the benchmark and total of a same operation might be spread over two buckets, and ratios cannot be summed up.
+     */
+    private val campaignBenchmark = DoubleAdder()
+
+    private val campaignTotal = DoubleAdder()
+
+    override fun current(): Double {
+        val total = campaignTotal.sum()
+        return if (total == 0.0) 0.0 else campaignBenchmark.sum() / total
+    }
 
     override fun report(configure: Meter.ReportingConfiguration<Rate>.() -> Unit): Rate {
         if (reportingConfigured.compareAndSet(false, true)) {
@@ -66,10 +77,7 @@ internal class InMemoryCumulativeRate(
         val currentBucket = currentBucketHolder.get()
         // Change to the next available bucket to avoid concurrent changes during the reading.
         return if (currentBucketHolder.compareAndSet(currentBucket, (currentBucket + 1) % bufferSize)) {
-            buckets[currentBucket].let { rate ->
-                total.add(rate.current())
-                rate.snapshot(timestamp)
-            }
+            buckets[currentBucket].snapshot(timestamp)
         } else {
             listOf(MeterSnapshotImpl(timestamp, id, emptyList()))
         }
@@ -81,7 +89,7 @@ internal class InMemoryCumulativeRate(
             MeterSnapshotImpl(
                 timestamp,
                 id.copy(tags = id.tags + ("scope" to "campaign")),
-                listOf(MeasurementMetric(total.sum(), Statistic.VALUE))
+                listOf(MeasurementMetric(current(), Statistic.VALUE))
             )
         )
     }
@@ -97,18 +105,22 @@ internal class InMemoryCumulativeRate(
     }
 
     override fun decrementBenchmark(amount: Double) {
+        campaignBenchmark.add(-amount)
         buckets[currentBucketHolder.get()].decrementBenchmark(amount)
     }
 
     override fun decrementTotal(amount: Double) {
+        campaignTotal.add(-amount)
         buckets[currentBucketHolder.get()].decrementTotal(amount)
     }
 
     override fun incrementBenchmark(amount: Double) {
+        campaignBenchmark.add(amount)
         buckets[currentBucketHolder.get()].incrementBenchmark(amount)
     }
 
     override fun incrementTotal(amount: Double) {
+        campaignTotal.add(amount)
         buckets[currentBucketHolder.get()].incrementTotal(amount)
     }
 
