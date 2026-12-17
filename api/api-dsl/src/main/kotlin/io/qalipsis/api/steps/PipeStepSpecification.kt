@@ -72,6 +72,7 @@ class SingletonPipeStepSpecification<INPUT> :
  * to support special workflows (joins, splits...)
  *
  * Contrary to [pipe], this function creates a tube as a singleton, meaning that it is visited to be executed only once.
+ * It can only directly follow another singleton step that is not under load: a scenario using it elsewhere is refused.
  *
  * @see [pipe]
  *
