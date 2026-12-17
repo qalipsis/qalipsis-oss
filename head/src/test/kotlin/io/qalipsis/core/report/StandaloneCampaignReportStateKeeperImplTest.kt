@@ -62,12 +62,14 @@ import io.qalipsis.core.head.model.Zone
 import io.qalipsis.core.head.report.CampaignMeterEnricher
 import io.qalipsis.core.head.report.MeterDistribution
 import io.qalipsis.core.head.zone.ZoneService
+import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.lang.TestIdGenerator
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyOnce
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
@@ -104,6 +106,11 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
     private val now: Instant = Instant.parse("2024-01-15T10:00:00Z")
     private val start: Instant = Instant.parse("2024-01-15T09:00:00Z")
     private val end: Instant = Instant.parse("2024-01-15T09:30:00Z")
+
+    @AfterEach
+    internal fun tearDown() {
+        SecretRedactor.clear()
+    }
 
     @Test
     internal fun `should start the scenario in all the campaigns`() = testDispatcherProvider.run {
@@ -610,8 +617,9 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
     }
 
     @Test
-    internal fun `should record failed step initialization`() = testDispatcherProvider.runTest {
+    internal fun `should record failed step initialization without the secrets`() = testDispatcherProvider.runTest {
         // given
+        SecretRedactor.register("s3cr3t")
         val campaignStateKeeper =
             StandaloneCampaignReportStateKeeperImpl(
                 idGenerator,
@@ -629,7 +637,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         // when
         campaignStateKeeper.recordFailedStepInitialization(
             "the campaign", "the scenario", "step-1", "dag-1", true,
-            TimeoutException("Connection timed out")
+            TimeoutException("Connection timed out with the password s3cr3t")
         )
         campaignStateKeeper.recordFailedStepInitialization(
             "the campaign", "the scenario", "step-2", "dag-2", false
@@ -641,7 +649,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             key("dag-1/step-1").all {
                 prop(InMemoryStepExecutionState::initialized).isEqualTo(false)
                 prop(InMemoryStepExecutionState::initializationError)
-                    .isEqualTo("java.util.concurrent.TimeoutException: Connection timed out")
+                    .isEqualTo("java.util.concurrent.TimeoutException: Connection timed out with the password ******")
             }
             key("dag-2/step-2").all {
                 prop(InMemoryStepExecutionState::initialized).isEqualTo(false)

@@ -25,11 +25,13 @@ import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.SourceLocation
 import io.qalipsis.api.scenario.descriptor.properties
+import io.qalipsis.core.scenario.descriptor.configuration.ConfigurationDeclaration
 
 /**
  * Document describing a scenario, whose structure was verified.
  *
  * @property scenario configuration of the scenario
+ * @property configuration configuration properties and secrets expected by the scenario, by key
  * @property load chain of steps under load
  * @property background chains of steps that are not under load
  */
@@ -38,6 +40,8 @@ internal class ScenarioDocument(root: ObjectNode) {
     val location: SourceLocation = root.location
 
     val scenario: ObjectNode
+
+    val configuration: Map<String, ConfigurationDeclaration>
 
     val load: DescriptorNode
 
@@ -59,6 +63,7 @@ internal class ScenarioDocument(root: ObjectNode) {
             }
         }
         scenario = root.required("scenario").asObject()
+        configuration = ConfigurationDeclaration.parse(scenario[CONFIGURATION]?.asObject())
         load = root.required("load")
         background = root["background"]?.asList()?.items.orEmpty()
         expressionLanguage = root["expressionLanguage"]
@@ -77,6 +82,8 @@ internal class ScenarioDocument(root: ObjectNode) {
 
         private const val FORMAT_VERSION = "qalipsis"
 
+        private const val CONFIGURATION = "configuration"
+
         private const val SUPPORTED_FORMAT = 1
 
         // Same rule as for the scenarios in Kotlin.
@@ -90,6 +97,7 @@ internal class ScenarioDocument(root: ObjectNode) {
                 value("description", String::class, "Description of the scenario")
                 value("version", String::class, "Version of the scenario, defaults to a hash of the file")
                 value("minionsCount", Int::class, "Default number of minions, defaults to 1")
+                map(CONFIGURATION, "Configuration properties and secrets expected by the scenario, by key")
                 any("retry", "Default retry policy of the steps: `none`, or an object with the key `backoff`")
                 any("profile", "Execution profile, defaults to `immediate`")
                 map("defaults", "Default configuration of the steps of the plugins, by namespace")

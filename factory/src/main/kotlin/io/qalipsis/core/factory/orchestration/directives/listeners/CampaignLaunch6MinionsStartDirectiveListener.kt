@@ -36,6 +36,7 @@ import io.qalipsis.core.factory.orchestration.MinionAssignmentKeeper
 import io.qalipsis.core.factory.orchestration.MinionsKeeper
 import io.qalipsis.core.feedbacks.FeedbackStatus
 import io.qalipsis.core.feedbacks.MinionsStartFeedback
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import org.slf4j.event.Level
 
@@ -112,7 +113,7 @@ class CampaignLaunch6MinionsStartDirectiveListener(
                     campaignKey = directive.campaignKey,
                     scenarioName = directive.scenarioName,
                     status = FeedbackStatus.FAILED,
-                    errorMessage = e.message ?: ""
+                    errorMessage = SecretRedactor.redact(e.message.orEmpty())
                 )
             )
         }

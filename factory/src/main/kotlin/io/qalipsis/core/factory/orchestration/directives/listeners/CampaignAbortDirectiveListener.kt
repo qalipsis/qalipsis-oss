@@ -35,6 +35,7 @@ import io.qalipsis.core.factory.orchestration.MinionsKeeper
 import io.qalipsis.core.factory.orchestration.Runner
 import io.qalipsis.core.feedbacks.CampaignAbortFeedback
 import io.qalipsis.core.feedbacks.FeedbackStatus
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import org.slf4j.event.Level
 
@@ -82,7 +83,7 @@ class CampaignAbortDirectiveListener(
             factoryChannel.publishFeedback(
                 feedback.copy(
                     status = FeedbackStatus.FAILED,
-                    errorMessage = e.message ?: ""
+                    errorMessage = SecretRedactor.redact(e.message.orEmpty())
                 )
             )
         }

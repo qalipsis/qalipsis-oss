@@ -24,6 +24,7 @@ package io.qalipsis.core.scenario.descriptor
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.annotations.PluginComponent
 import io.qalipsis.api.lang.concurrentList
+import io.qalipsis.api.logging.LoggerHelper
 import io.qalipsis.api.scenario.ConfigurableScenarioSpecification
 import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.StepSpecificationRegistry
@@ -92,6 +93,29 @@ internal class TestCaptureBinder : StepBinder {
 
     companion object {
         val captured = concurrentList<String>()
+    }
+}
+
+/**
+ * Logs a message and fails with it.
+ */
+@PluginComponent
+internal class TestFailureBinder : StepBinder {
+    override val type = "test.failure"
+    override val placement = Placement.NEXT
+    override val properties = properties { template("message", "Message of the error", required = true, shorthand = true) }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun bind(anchor: StepAnchor, node: ObjectNode, context: BindingContext): StepSpecification<*, *, *> {
+        val message = context.value<String>(node.required("message"))
+        return ((anchor as StepAnchor.Next).previous as StepSpecification<*, Any?, *>).onEach {
+            logger.warn(IllegalStateException(message)) { message }
+            throw IllegalStateException(message)
+        }
+    }
+
+    private companion object {
+        val logger = LoggerHelper.run { logger() }
     }
 }
 

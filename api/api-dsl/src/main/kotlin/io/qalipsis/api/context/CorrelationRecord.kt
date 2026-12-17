@@ -18,6 +18,8 @@
 
 package io.qalipsis.api.context
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  *
  * Entity used to extract a correlation key from incoming values.
@@ -26,6 +28,7 @@ package io.qalipsis.api.context
  *
  * @author Eric Jessé
  */
+@Introspected
 data class CorrelationRecord<I : Any?>(
     val minionId: MinionId,
     val stepName: StepName,

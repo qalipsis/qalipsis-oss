@@ -30,7 +30,8 @@ interface BindingContext {
 
     /**
      * Converts a node into a value, which has to be known when the scenario is loaded. The strings can contain
-     * placeholders, as long as they do not refer to runtime data.
+     * placeholders, as long as they do not refer to runtime data: literals, configuration properties, secrets and
+     * environment variables are accepted, neither the variables such as `input` nor the random values are.
      */
     fun <T : Any> value(node: DescriptorNode, type: Class<T>): T
 

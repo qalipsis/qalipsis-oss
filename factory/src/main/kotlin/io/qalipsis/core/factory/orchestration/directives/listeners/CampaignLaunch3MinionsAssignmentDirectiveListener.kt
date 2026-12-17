@@ -35,6 +35,7 @@ import io.qalipsis.core.factory.orchestration.MinionAssignmentKeeper
 import io.qalipsis.core.factory.orchestration.MinionsKeeper
 import io.qalipsis.core.feedbacks.FeedbackStatus
 import io.qalipsis.core.feedbacks.MinionsAssignmentFeedback
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import org.slf4j.event.Level
 
@@ -82,7 +83,9 @@ class CampaignLaunch3MinionsAssignmentDirectiveListener(
             }
         } catch (e: Exception) {
             log.error(e) { e.message }
-            factoryChannel.publishFeedback(feedback.copy(status = FeedbackStatus.FAILED, errorMessage = e.message ?: ""))
+            factoryChannel.publishFeedback(
+                feedback.copy(status = FeedbackStatus.FAILED, errorMessage = SecretRedactor.redact(e.message.orEmpty()))
+            )
         }
     }
 
