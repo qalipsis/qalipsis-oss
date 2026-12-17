@@ -296,6 +296,7 @@ class FactoryInitializerImpl(
         log.debug {
             "Creating step ${stepSpecification.name.takeIf(String::isNotBlank) ?: "<no specified name>"} specified by ${stepSpecification::class.qualifiedName} with parent ${parentStep?.name ?: "<ROOT>"} in DAG ${stepSpecification.directedAcyclicGraphName}"
         }
+        verifySingletonPlacement(scenario, stepSpecification, parentDag)
 
         val actualParent =
             if (parentDag != null
@@ -349,6 +350,37 @@ class FactoryInitializerImpl(
             convertNextSteps(
                 scenarioSpecification, scenario, step, dag,
                 stepSpecification.nextSteps as List<StepSpecification<Any?, Any?, *>>
+            )
+        }
+    }
+
+    /**
+     * Refuses a singleton step that would never receive or forward its records:
+     * - after a step under load, the campaign would never complete: the steps following a singleton receive their
+     *   records from a topic and belong to a root DAG, but a minion only executes the first of its root DAGs;
+     * - after a step that is not under load, the records would be lost: the minion executing the previous DAG is stopped
+     *   as soon as this DAG completes, hence before it executes the singleton.
+     *
+     * When a singleton not under load directly follows another one, it belongs to the DAG of the proxy step, that
+     * receives the records from the topic: there is no transition between DAGs.
+     */
+    @KTestable
+    private fun verifySingletonPlacement(
+        scenario: Scenario,
+        stepSpecification: StepSpecification<Any?, Any?, *>,
+        parentDag: DirectedAcyclicGraph?
+    ) {
+        val isSingleton = (stepSpecification as? SingletonStepSpecification)?.isReallySingleton == true
+        if (isSingleton && parentDag != null
+            && (parentDag.isUnderLoad || parentDag.name != stepSpecification.directedAcyclicGraphName)
+        ) {
+            // The names starting with an underscore are generated, hence unknown to the user.
+            val step = stepSpecification.name.takeUnless { it.isBlank() || it.startsWith("_") }?.let { "step '$it'" }
+                ?: "step of type ${stepSpecification.type}"
+            throw InvalidSpecificationException(
+                "The $step of the scenario ${scenario.name} is a singleton and cannot receive the records of the previous step. " +
+                        "Place it at the root of the scenario, or use a step that is not a singleton, " +
+                        "for example pipe() instead of singletonPipe()"
             )
         }
     }

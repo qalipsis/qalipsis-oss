@@ -193,7 +193,7 @@ internal class PipeBinder : StepBinder {
 }
 
 /**
- * Forwards its input to all the minions: `singletonPipe:`.
+ * Forwards its input as a singleton, only after another singleton that is not under load: `singletonPipe:`.
  */
 @PluginComponent
 internal class SingletonPipeBinder : NextStepBinder("singletonPipe") {
