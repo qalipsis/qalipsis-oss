@@ -60,7 +60,7 @@ internal class ScenarioFileIntegrationTest {
                   profile:
                     regular: { periodMs: 50, minionsCountProLaunch: 2 }
                 load:
-                  - returns: F
+                  - returns: { value: F }
                   - test.capture: file
                 """.trimIndent()
             )
@@ -118,7 +118,7 @@ internal class ScenarioFileIntegrationTest {
                 user.name:
                 token: { secret: true }
             load:
-              - returns: "{{ config.greeting }} {{ config('user.name') }}"
+              - returns: config.greeting + " " + config("user.name")
               - test.capture: "{{ secret('token') }}"
               - test.failure: "Refused: {{ secret('token') }}"
             """.trimIndent()

@@ -34,6 +34,7 @@ import io.qalipsis.api.scenario.descriptor.ScenarioDefaultsBinder
 import io.qalipsis.api.scenario.descriptor.SourceLocation
 import io.qalipsis.api.scenario.descriptor.StepAnchor
 import io.qalipsis.api.scenario.descriptor.StepBinder
+import io.qalipsis.api.scenario.descriptor.atLeast
 import io.qalipsis.api.scenario.descriptor.configuration.SecretResolver
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEngine
 import io.qalipsis.api.scenario.scenario
