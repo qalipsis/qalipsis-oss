@@ -125,6 +125,9 @@ internal class DeclaredScenarioConfigurationTest {
         assertThat(SecretRedactor.redact("from-file, from-properties")).isEqualTo("******, ******")
     }
 
+    /**
+     * Creates the configuration from its declaration in YAML and the properties set in the environment.
+     */
     private fun configuration(source: String, vararg properties: Pair<String, Any>): DeclaredScenarioConfiguration {
         context = ApplicationContext.run(mapOf(*properties))
         val declarations = DescriptorParser.parse("test.yaml", source.trimIndent()).single().asObject()

@@ -40,6 +40,7 @@ import io.qalipsis.api.scenario.descriptor.value
 import io.qalipsis.api.steps.StageStepEndSpecification
 import io.qalipsis.api.steps.StepMonitoringConfiguration
 import io.qalipsis.api.steps.StepSpecification
+import java.util.Collections
 import java.util.IdentityHashMap
 import javax.validation.Validator
 
@@ -59,9 +60,19 @@ internal class ScenarioBindingContext(
     private val stepLocations = IdentityHashMap<StepSpecification<*, *, *>, SourceLocation>()
 
     /**
-     * Location of each step name given in the document, to detect the duplicates.
+     * Steps having a name in the document, to detect the duplicates and to find the referenced ones.
      */
-    private val stepNames = mutableMapOf<String, SourceLocation>()
+    private val namedSteps = mutableMapOf<String, NamedStep>()
+
+    /**
+     * References to other steps, to verify once all the steps are created.
+     */
+    private val references = mutableListOf<StepReference>()
+
+    /**
+     * Nodes of the references made by the step being bound, until its specification is created.
+     */
+    private var currentReferences = mutableListOf<DescriptorNode>()
 
     override fun <T : Any> value(node: DescriptorNode, type: Class<T>): T = converter.value(node, Argument.of(type))
 
@@ -88,6 +99,8 @@ internal class ScenarioBindingContext(
         value<Boolean>(options, "events")?.let { configuration.events = it }
         value<Boolean>(options, "meters")?.let { configuration.meters = it }
     }
+
+    override fun stepReference(node: DescriptorNode): String = value<String>(node).also { currentReferences += node }
 
     override fun bindSteps(anchor: StepAnchor, node: DescriptorNode): StepSpecification<*, *, *> {
         // A chain of a single step can be written without list.
@@ -139,14 +152,28 @@ internal class ScenarioBindingContext(
         CommonStepProperties.DECLARATION.validate(common)
         validateOwnProperties(binder, own)
 
-        val specification = locateErrors(step) { binder.bind(anchor, own, this) }
+        val specification = locateErrors(step) { createSpecification(binder, anchor, own) }
         record(specification, step)
-        common[CommonStepProperties.NAME]?.let(::verifyNameIsUnique)
         locateErrors(step) { CommonOptionsBinding.bind(specification, common, this) }
+        // Some steps, such as the meters, declare the name as one of their own properties.
+        node[CommonStepProperties.NAME]?.let { registerName(it, specification) }
         verifyNoDisplayedSecret(CommonStepProperties.DECLARATION, common)
         verifyNoDisplayedSecret(binder.properties, own)
         split[SPLIT]?.let { bindBranches(specification, it) }
         return specification
+    }
+
+    /**
+     * Calls the binder and links the references it makes to the created step. A binder can itself bind other steps,
+     * which have their own references.
+     */
+    private fun createSpecification(binder: StepBinder, anchor: StepAnchor, node: ObjectNode): StepSpecification<*, *, *> {
+        val parentReferences = currentReferences
+        currentReferences = mutableListOf()
+        return binder.bind(anchor, node, this).also { specification ->
+            currentReferences.mapTo(references) { StepReference(it, specification) }
+            currentReferences = parentReferences
+        }
     }
 
     /**
@@ -176,11 +203,12 @@ internal class ScenarioBindingContext(
     }
 
     /**
-     * Fails when the name of the step was already given to another step of the scenario, mentioning the location of the first one.
+     * Keeps the name of the step, and fails when it was already given to another step of the scenario, mentioning the
+     * location of the first one.
      */
-    private fun verifyNameIsUnique(node: DescriptorNode) {
-        stepNames.put(value(node), node.location)?.let { previous ->
-            throw node.error("The step name '${node.asScalar().text}' is already used at $previous")
+    private fun registerName(node: DescriptorNode, specification: StepSpecification<*, *, *>) {
+        namedSteps.put(value(node), NamedStep(specification, node.location))?.let { previous ->
+            throw node.error("The step name '${node.asScalar().text}' is already used at ${previous.location}")
         }
     }
 
@@ -226,9 +254,11 @@ internal class ScenarioBindingContext(
     }
 
     /**
-     * Applies the same constraints as at the conversion of the steps, but with the location of the faulty one.
+     * Verifies the scenario once all its steps are created: the references between the steps, then the same constraints
+     * as at the conversion of the steps, but with the location of the faulty one.
      */
     fun verify() {
+        verifyReferences()
         stepLocations.forEach { (specification, location) ->
             if (BeanIntrospector.SHARED.findIntrospection(specification.javaClass).isPresent) {
                 validator.validate(specification).takeIf { it.isNotEmpty() }?.let { violations ->
@@ -239,6 +269,48 @@ internal class ScenarioBindingContext(
             }
         }
     }
+
+    /**
+     * Fails when a referenced step does not exist, or waits itself for the step which refers to it: the creation of the
+     * steps would never end.
+     */
+    private fun verifyReferences() {
+        val dependents = IdentityHashMap<StepSpecification<*, *, *>, MutableList<StepSpecification<*, *, *>>>()
+        references.forEach { (node, specification) ->
+            val referenced = namedSteps[value(node)]?.specification
+                ?: throw node.error("The step '${node.asScalar().text}' does not exist in the scenario")
+            dependents.computeIfAbsent(referenced) { mutableListOf() } += specification
+        }
+        references.forEach { (node, specification) ->
+            if (isAfter(namedSteps.getValue(value(node)).specification, specification, dependents)) {
+                throw node.error("The step '${node.asScalar().text}' cannot be used here, because it is executed after this step")
+            }
+        }
+    }
+
+    /**
+     * Returns `true` when [step] is [first] or is created after it, following the chains and the references.
+     */
+    private fun isAfter(
+        step: StepSpecification<*, *, *>, first: StepSpecification<*, *, *>,
+        dependents: Map<StepSpecification<*, *, *>, List<StepSpecification<*, *, *>>>
+    ): Boolean {
+        val visited = Collections.newSetFromMap(IdentityHashMap<StepSpecification<*, *, *>, Boolean>())
+        val pending = ArrayDeque(listOf(first))
+        while (pending.isNotEmpty()) {
+            val current = pending.removeFirst()
+            if (current === step) return true
+            if (visited.add(current)) pending += current.nextSteps + dependents[current].orEmpty()
+        }
+        return false
+    }
+
+    private class NamedStep(val specification: StepSpecification<*, *, *>, val location: SourceLocation)
+
+    /**
+     * Use of a step by its name, set in [node], by the step [specification].
+     */
+    private data class StepReference(val node: DescriptorNode, val specification: StepSpecification<*, *, *>)
 
     private companion object {
         const val SPLIT = "split"

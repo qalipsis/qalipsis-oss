@@ -103,5 +103,8 @@ internal class DescriptorParserTest {
         assertThat(assertThrows<DescriptorException> { DescriptorParser.parse("a.json", "{\"a\": ]") }.message!!).startsWith("a.json:1:")
     }
 
+    /**
+     * Parses the content as a file named `test.yaml`, whose documents should all be objects.
+     */
     private fun parse(content: String): List<ObjectNode> = DescriptorParser.parse("test.yaml", content).map { it.asObject() }
 }

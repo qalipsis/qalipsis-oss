@@ -1,5 +1,5 @@
 {
   "qalipsis": 1,
   "scenario": { "name": "declarative-json" },
-  "load": [{ "returns": "B" }, { "test.capture": "json" }]
+  "load": [{ "returns": { "value": "B" } }, { "test.capture": "json" }]
 }

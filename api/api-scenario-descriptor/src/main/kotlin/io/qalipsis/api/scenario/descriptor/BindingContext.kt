@@ -22,6 +22,7 @@ import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.expression.Expression
 import io.qalipsis.api.steps.StepMonitoringConfiguration
 import io.qalipsis.api.steps.StepSpecification
+import java.time.Duration
 
 /**
  * Tools to convert the nodes of a declarative scenario. All the errors are [DescriptorException]s.
@@ -69,6 +70,12 @@ interface BindingContext {
      */
     fun bindSteps(anchor: StepAnchor, node: DescriptorNode): StepSpecification<*, *, *>
 
+    /**
+     * Returns the name of another step of the scenario, which may be declared later in the document. Once all the steps
+     * are created, the scenario is refused when that step does not exist or can only be executed after the one being bound.
+     */
+    fun stepReference(node: DescriptorNode): String
+
     companion object {
 
         private val INPUT_ONLY = setOf(EvaluationScope.INPUT)
@@ -84,3 +91,20 @@ inline fun <reified T : Any> BindingContext.value(node: DescriptorNode): T = val
  * Converts a field into a value, or returns `null` when the field is absent.
  */
 inline fun <reified T : Any> BindingContext.value(node: ObjectNode, name: String): T? = node[name]?.let { value<T>(it) }
+
+/**
+ * Reads the optional number [name] of [node], failing when it is lower than [minimum].
+ */
+inline fun <reified T> BindingContext.atLeast(node: ObjectNode, name: String, minimum: T): T?
+        where T : Number, T : Comparable<T> =
+    value<T>(node, name)?.also {
+        if (it < minimum) throw node.required(name).error("The value of '$name' should be at least $minimum")
+    }
+
+/**
+ * Reads the optional duration [name] of [node], failing when it is zero or negative.
+ */
+fun BindingContext.positiveDuration(node: ObjectNode, name: String): Duration? =
+    value<Duration>(node, name)?.also {
+        if (it <= Duration.ZERO) throw node.required(name).error("The duration '$name' should be positive")
+    }

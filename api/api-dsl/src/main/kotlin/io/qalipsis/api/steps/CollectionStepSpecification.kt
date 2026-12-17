@@ -22,7 +22,7 @@ import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.constraints.PositiveDuration
 import io.qalipsis.api.lang.isLongerThan
 import java.time.Duration
-import javax.validation.constraints.Positive
+import javax.validation.constraints.PositiveOrZero
 
 /**
  * Specification for a [io.qalipsis.core.factory.steps.CollectionStep].
@@ -32,7 +32,7 @@ import javax.validation.constraints.Positive
 @Introspected
 data class CollectionStepSpecification<INPUT>(
     @field:PositiveDuration val batchTimeout: Duration?,
-    @field:Positive val batchSize: Int
+    @field:PositiveOrZero val batchSize: Int
 ) :
     AbstractStepSpecification<INPUT, List<INPUT>, CollectionStepSpecification<INPUT>>()
 

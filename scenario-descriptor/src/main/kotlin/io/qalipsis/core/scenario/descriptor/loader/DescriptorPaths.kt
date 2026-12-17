@@ -72,6 +72,9 @@ internal class DescriptorPaths(
         return files.values.toList()
     }
 
+    /**
+     * Resolves a path written without any pattern. A missing file is an error, while a pattern can match nothing.
+     */
     private fun existing(value: String): Path = workingDirectory.resolve(value).also {
         require(Files.exists(it)) { "The scenario file or directory '$value' does not exist" }
     }
@@ -122,6 +125,9 @@ internal class DescriptorPaths(
         return if (real.startsWith(root)) root.relativize(real).toString() else real.toString()
     }
 
+    /**
+     * Tells whether the value contains a special character of the patterns of paths.
+     */
     private fun isGlob(value: String) = value.any { it in GLOB_CHARACTERS }
 
     private companion object {

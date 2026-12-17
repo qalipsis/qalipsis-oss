@@ -94,5 +94,8 @@ internal class DescriptorScenarioLoaderTest {
         assertThat(assertThrows<DescriptorException> { createAll(content) }.message).isEqualTo(message)
     }
 
+    /**
+     * Creates the loaders of all the scenarios of a file named `test.yaml`.
+     */
     private fun createAll(content: String) = DescriptorScenarioLoader.createAll(DescriptorFile("test.yaml", content, Instant.EPOCH))
 }
