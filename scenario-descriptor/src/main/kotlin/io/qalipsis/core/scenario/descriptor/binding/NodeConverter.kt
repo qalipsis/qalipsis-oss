@@ -30,23 +30,34 @@ import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ListNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.ScalarNode
+import io.qalipsis.api.scenario.descriptor.configuration.ScenarioConfiguration
+import io.qalipsis.api.scenario.descriptor.configuration.Secret
 import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.expression.Expression
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionCompilationException
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEngine
-import io.qalipsis.api.scenario.descriptor.expression.ExpressionEvaluationException
+import io.qalipsis.core.scenario.descriptor.expression.ConstantExpression
 import io.qalipsis.core.scenario.descriptor.expression.TemplateCompiler
+import io.qalipsis.core.scenario.descriptor.expression.compose
 import java.math.BigDecimal
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * Converts the nodes into values, expressions and plain configuration objects.
  */
 internal class NodeConverter(
     private val engine: ExpressionEngine,
-    private val conversionService: ConversionService<*>
+    private val conversionService: ConversionService<*>,
+    private val configuration: ScenarioConfiguration = ScenarioConfiguration.EMPTY
 ) {
 
-    private val templates = TemplateCompiler(engine)
+    private val templates = TemplateCompiler(engine, configuration)
+
+    /**
+     * Nodes whose expression uses a secret, by identity.
+     */
+    private val secretNodes: MutableSet<DescriptorNode> = Collections.newSetFromMap(IdentityHashMap())
 
     fun <T : Any> value(node: DescriptorNode, type: Argument<T>): T {
         val value = if (type.type == String::class.java && node is ScalarNode && !node.isTemplate()) {
@@ -61,22 +72,31 @@ internal class NodeConverter(
     }
 
     fun expression(node: DescriptorNode, variables: Set<String>): Expression<Any?> =
-        compile(node) { engine.compile(node.asScalar().text, variables) }
+        compile(node) { engine.compile(node.asScalar().text, variables, configuration) }
 
     fun template(node: DescriptorNode, variables: Set<String>): Expression<Any?> = when (node) {
         is ScalarNode -> if (node.isTemplate()) {
             compile(node) { templates.compile(node.text, variables) }
         } else {
-            Expression { node.value }
+            ConstantExpression(node.value)
         }
 
         is ListNode -> node.items.map { template(it, variables) }.let { items ->
-            Expression { scope -> items.map { it.evaluate(scope) } }
+            compose(items) { scope -> items.map { it.evaluate(scope) } }
         }
 
         is ObjectNode -> node.fields.mapValues { (_, field) -> template(field, variables) }.let { fields ->
-            Expression { scope -> fields.mapValues { (_, field) -> field.evaluate(scope) } }
+            compose(fields.values) { scope -> fields.mapValues { (_, field) -> field.evaluate(scope) } }
         }
+    }
+
+    /**
+     * Returns the first node using a secret in the tree, among the nodes already converted, or `null` when there is none.
+     */
+    fun findSecret(node: DescriptorNode): DescriptorNode? = when (node) {
+        is ScalarNode -> node.takeIf { it in secretNodes }
+        is ListNode -> node.items.firstNotNullOfOrNull(::findSecret)
+        is ObjectNode -> node.fields.values.firstNotNullOfOrNull(::findSecret)
     }
 
     fun bindBean(bean: Any, node: ObjectNode) {
@@ -131,12 +151,14 @@ internal class NodeConverter(
      * Evaluates the tree of values without any runtime data.
      */
     private fun constant(node: DescriptorNode): Any? {
-        val template = template(node, emptySet())
-        return try {
-            template.evaluate(EvaluationScope(null))
-        } catch (e: ExpressionEvaluationException) {
-            throw node.error(e.message!!, e)
+        // The variables are declared to make the difference between a wrong expression and one used at a wrong place.
+        val template = template(node, RUNTIME_VARIABLES)
+        if (!template.isConstant) {
+            throw node.error(
+                "The value has to be known when the scenario is loaded, it cannot depend on the input, the context or a random value"
+            )
         }
+        return template.evaluate(EvaluationScope(null))
     }
 
     /**
@@ -169,16 +191,20 @@ internal class NodeConverter(
      * the line and the column in the expression being added to the message.
      */
     private fun compile(node: DescriptorNode, compilation: () -> Expression<Any?>): Expression<Any?> = try {
-        compilation()
+        compilation().also { if (it.isSecret) secretNodes += node }
     } catch (e: ExpressionCompilationException) {
         throw node.error("${e.message} (line ${e.line}, column ${e.column} of the expression)", e)
     }
 
     /**
      * Returns the value for the error messages: as written in the document when it is a single value, for example `1.10`
-     * rather than `1.1`, else as evaluated.
+     * rather than `1.1`, else as evaluated unless it contains a secret.
      */
-    private fun describe(node: DescriptorNode, value: Any): String = if (node is ScalarNode) node.text else value.toString()
+    private fun describe(node: DescriptorNode, value: Any): String = when {
+        node is ScalarNode -> node.text
+        findSecret(node) != null -> Secret.MASK
+        else -> value.toString()
+    }
 
     /**
      * Returns `true` when the node is a text with at least one `{{ ... }}` placeholder.
@@ -187,5 +213,7 @@ internal class NodeConverter(
 
     private companion object {
         val BOOLEANS = setOf("true", "false")
+
+        val RUNTIME_VARIABLES = setOf(EvaluationScope.INPUT, EvaluationScope.CONTEXT, EvaluationScope.RECORD)
     }
 }

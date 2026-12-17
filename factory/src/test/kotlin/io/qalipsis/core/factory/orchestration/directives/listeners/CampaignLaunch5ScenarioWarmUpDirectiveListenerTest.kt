@@ -36,8 +36,10 @@ import io.qalipsis.core.factory.orchestration.FactoryCampaignManager
 import io.qalipsis.core.factory.orchestration.LocalAssignmentStore
 import io.qalipsis.core.feedbacks.FeedbackStatus
 import io.qalipsis.core.feedbacks.ScenarioWarmUpFeedback
+import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -64,6 +66,11 @@ internal class CampaignLaunch5ScenarioWarmUpDirectiveListenerTest {
 
     @InjectMockKs
     private lateinit var processor: CampaignLaunch5ScenarioWarmUpDirectiveListener
+
+    @AfterEach
+    internal fun tearDown() {
+        SecretRedactor.clear()
+    }
 
     @Test
     @Timeout(1)
@@ -158,14 +165,15 @@ internal class CampaignLaunch5ScenarioWarmUpDirectiveListenerTest {
 
 
     @Test
-    internal fun `should fail to warm up the campaign`() = testCoroutineDispatcher.runTest {
+    internal fun `should fail to warm up the campaign without revealing the secrets`() = testCoroutineDispatcher.runTest {
         // given
+        SecretRedactor.register("s3cr3t")
         val directive =
             ScenarioWarmUpDirective("my-campaign", "my-scenario", "")
         every { localAssignmentStore.hasMinionsAssigned("my-scenario") } returns true
         coEvery {
             factoryCampaignManager.warmUpCampaignScenario(any(), any())
-        } throws RuntimeException("A problem occurred")
+        } throws RuntimeException("Cannot connect with the password s3cr3t")
 
         // when
         processor.notify(directive)
@@ -186,7 +194,7 @@ internal class CampaignLaunch5ScenarioWarmUpDirectiveListenerTest {
                     campaignKey = "my-campaign",
                     scenarioName = "my-scenario",
                     status = FeedbackStatus.FAILED,
-                    errorMessage = "A problem occurred"
+                    errorMessage = "Cannot connect with the password ******"
                 )
             )
         }

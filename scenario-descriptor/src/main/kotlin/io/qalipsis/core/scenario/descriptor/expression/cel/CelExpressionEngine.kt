@@ -21,7 +21,9 @@
 
 package io.qalipsis.core.scenario.descriptor.expression.cel
 
+import dev.cel.common.CelAbstractSyntaxTree
 import dev.cel.common.CelOptions
+import dev.cel.common.CelValidationResult
 import dev.cel.common.types.SimpleType
 import dev.cel.common.values.CelValueConverter
 import dev.cel.common.values.CelValueProvider
@@ -33,11 +35,14 @@ import dev.cel.runtime.CelRuntime
 import dev.cel.runtime.CelRuntimeFactory
 import dev.cel.runtime.CelVariableResolver
 import dev.cel.runtime.Program
+import io.qalipsis.api.scenario.descriptor.configuration.ScenarioConfiguration
 import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.expression.Expression
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionCompilationException
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEngine
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEvaluationException
+import io.qalipsis.core.redaction.SecretRedactor
+import io.qalipsis.core.scenario.descriptor.expression.ConstantExpression
 import jakarta.inject.Singleton
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
@@ -67,6 +72,9 @@ import java.util.concurrent.ConcurrentHashMap
  * The comprehensions (`map`, `filter`, `all`, `exists`, `count`) are limited to [MAX_ITERATIONS] iterations,
  * to protect the campaign from an expression applied to a huge list.
  *
+ * The references to the configuration, the secrets and the environment variables are replaced by their values at the
+ * compilation, see [ConfigurationInliner]. The value of an expression using a secret is considered as secret as well.
+ *
  * The compilers are cached by set of variables, since they only differ by the declared variables; the runtime is
  * shared by all the expressions.
  */
@@ -89,19 +97,53 @@ class CelExpressionEngine : ExpressionEngine {
         .addFunctionBindings(CelFunctions.bindings)
         .build()
 
-    override fun compile(source: String, variables: Set<String>): Expression<Any?> {
-        val validation = compilers.computeIfAbsent(variables, ::createCompiler).compile(source)
-        if (validation.hasError()) {
-            val issue = validation.errors.first()
-            throw ExpressionCompilationException(
-                issue.message,
-                issue.sourceLocation.line,
-                issue.sourceLocation.column + 1
-            )
+    override fun compile(
+        source: String, variables: Set<String>, configuration: ScenarioConfiguration
+    ): Expression<Any?> {
+        val compiler = compilers.computeIfAbsent(variables, ::createCompiler)
+        val inliner = ConfigurationInliner(configuration, variables)
+        val ast = compiler.check(inliner.inline(compiler.parse(source).validAst())).validAst()
+        val expression = CelExpression(source, runtime.createProgram(ast), inliner.isSecret)
+        if (!inliner.isConstant) {
+            return expression
         }
-        return CelExpression(source, runtime.createProgram(validation.ast))
+        val value = evaluateOnce(expression)
+        if (inliner.isSecret && value is String) {
+            // A text computed from a secret, such as an encoded header, is as sensitive as the secret itself.
+            SecretRedactor.register(value)
+        }
+        return ConstantExpression(value, inliner.isSecret)
     }
 
+    /**
+     * Returns the syntax tree, or fails with the first error. CEL counts the columns from 0, while QALIPSIS starts from 1.
+     */
+    private fun CelValidationResult.validAst(): CelAbstractSyntaxTree {
+        errors.firstOrNull()?.let { issue ->
+            throw ExpressionCompilationException(
+                issue.message, issue.sourceLocation.line, issue.sourceLocation.column + 1
+            )
+        }
+        return ast
+    }
+
+    /**
+     * Evaluates a constant expression while it is compiled, so that a failure is reported when the scenario is loaded.
+     *
+     * The whole expression is designated as the location of the error, because CEL does not give a more accurate one.
+     * The cause is not kept, its message being already in the one of the error.
+     */
+    private fun evaluateOnce(expression: Expression<Any?>): Any? = try {
+        expression.evaluate(EvaluationScope(null))
+    } catch (e: ExpressionEvaluationException) {
+        throw ExpressionCompilationException(e.message.orEmpty(), 1, 1)
+    }
+
+    /**
+     * Creates a compiler accepting only the given variables, the use of any other name being an error at compilation.
+     *
+     * The variables are dynamically typed, since the type of the input of a step is unknown when the scenario is loaded.
+     */
     private fun createCompiler(variables: Set<String>): CelCompiler =
         CelCompilerFactory.standardCelCompilerBuilder()
             .setOptions(options)
@@ -112,12 +154,19 @@ class CelExpressionEngine : ExpressionEngine {
             .apply { variables.forEach { addVar(it, SimpleType.DYN) } }
             .build()
 
-    private class CelExpression(private val source: String, private val program: Program) : Expression<Any?> {
+    private class CelExpression(
+        private val source: String, private val program: Program, override val isSecret: Boolean
+    ) : Expression<Any?> {
 
         override fun evaluate(scope: EvaluationScope): Any? = try {
             CelValueAdapter.toKotlin(program.eval(ScopeResolver(scope)))
         } catch (e: CelEvaluationException) {
-            throw ExpressionEvaluationException("The expression `$source` failed: ${e.message}", e)
+            // The details of the failure may contain the values used in the expression.
+            throw if (isSecret) {
+                ExpressionEvaluationException("The expression `$source` failed, the cause is hidden because it uses a secret")
+            } else {
+                ExpressionEvaluationException("The expression `$source` failed: ${CelFunctions.readable(e.message)}", e)
+            }
         }
     }
 

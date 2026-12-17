@@ -24,6 +24,7 @@ package io.qalipsis.core.factory.events
 import io.mockk.confirmVerified
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.spyk
+import io.mockk.verify
 import io.qalipsis.api.events.Event
 import io.qalipsis.api.events.EventLevel
 import io.qalipsis.api.events.EventTag
@@ -31,13 +32,14 @@ import io.qalipsis.api.events.EventsPublisher
 import io.qalipsis.api.events.toTags
 import io.qalipsis.core.factory.events.catadioptre.checkLevelAndLog
 import io.qalipsis.core.factory.events.catadioptre.checkLevelAndLogWithSupplier
+import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyExactly
 import io.qalipsis.test.mockk.verifyNever
 import io.qalipsis.test.mockk.verifyOnce
-import org.junit.jupiter.api.Test
 import java.time.Instant
+import org.junit.jupiter.api.Test
 
 /**
  * @author Eric Jessé
@@ -50,6 +52,28 @@ internal class EventsLoggerImplTest {
 
     @RelaxedMockK
     lateinit var publisher2: EventsPublisher
+
+    @Test
+    internal fun `should mask the secrets in the values and the tags`() {
+        // given
+        SecretRedactor.register("s3cr3t")
+        val logger = EventsLoggerImpl(configuration(EventLevel.TRACE), listOf(publisher1, publisher2))
+
+        // when
+        try {
+            logger.log(EventLevel.INFO, EVENT_NAME, "a s3cr3t", EVENT_INSTANT, mapOf("url" to "/s3cr3t"))
+            logger.log(EventLevel.INFO, EVENT_NAME, "a s3cr3t", EVENT_INSTANT) { mapOf("url" to "/s3cr3t") }
+        } finally {
+            SecretRedactor.clear()
+        }
+
+        // then
+        val expected = Event(EVENT_NAME, EventLevel.INFO, listOf(EventTag("url", "/******")), "a ******", EVENT_INSTANT)
+        verify(exactly = 2) {
+            publisher1.publish(expected)
+            publisher2.publish(expected)
+        }
+    }
 
     @Test
     internal fun `should not log anything when there are no publishers`() {
