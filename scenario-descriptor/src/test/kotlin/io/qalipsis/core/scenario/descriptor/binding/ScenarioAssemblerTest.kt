@@ -57,6 +57,7 @@ import io.qalipsis.api.steps.StageStepEndSpecification
 import io.qalipsis.api.steps.StageStepStartSpecification
 import io.qalipsis.api.steps.StepMonitoringConfiguration
 import io.qalipsis.api.steps.StepSpecification
+import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.core.scenario.descriptor.TestSourceSpecification
 import io.qalipsis.core.scenario.descriptor.loader.DescriptorParser
 import io.qalipsis.core.scenario.descriptor.loader.ScenarioDocument
@@ -168,6 +169,23 @@ internal class ScenarioAssemblerTest {
     }
 
     @Test
+    internal fun `should use the configuration and the secrets in the values`() {
+        val scenario = assemble(
+            scenario = "minionsCount: \"{{ config.load.minions }}\", configuration: { load.minions: { type: integer }, pause: 2s }, " +
+                    "defaults: { test: { url: \"{{ config('target.url') }}/{{ secret('db.password') }}\" } }",
+            load = """
+            - test.source: "{{ config.pause }}"
+            """
+        )
+
+        assertThat(scenario.minionsCount).isEqualTo(20)
+        assertThat(scenario.rootSteps.single()).isInstanceOf(TestSourceSpecification::class).all {
+            prop(TestSourceSpecification::default).isEqualTo("http://shop/$SECRET")
+            prop(TestSourceSpecification::interval).isEqualTo(Duration.ofSeconds(2))
+        }
+    }
+
+    @Test
     internal fun `should chain, split and group the steps`() {
         val scenario = assemble(
             load = """
@@ -243,6 +261,8 @@ internal class ScenarioAssemblerTest {
 
     companion object {
 
+        private const val SECRET = "p@ssw0rd"
+
         private lateinit var context: ApplicationContext
 
         private val currentName = field("CURRENT_SCENARIO_NAME")
@@ -255,13 +275,16 @@ internal class ScenarioAssemblerTest {
         @BeforeAll
         @JvmStatic
         internal fun startContext() {
-            context = ApplicationContext.run()
+            context = ApplicationContext.run(
+                mapOf("load.minions" to 20, "target.url" to "http://shop", "qalipsis.secrets.db.password" to SECRET)
+            )
         }
 
         @AfterAll
         @JvmStatic
         internal fun closeContext() {
             context.close()
+            SecretRedactor.clear()
         }
 
         @JvmStatic
@@ -312,7 +335,7 @@ internal class ScenarioAssemblerTest {
             scenarioError("defaults: { other: {} }", "test.yaml:3:29: There is no default configuration for 'other'"),
             stepError(
                 "- unknown:",
-                "test.yaml:5:3: The step 'unknown' is unknown, expected: pipe, returns, stage, test.capture, test.source"
+                "test.yaml:5:3: The step 'unknown' is unknown, expected: pipe, returns, stage, test.capture, test.failure, test.source"
             ),
             stepError("- { pipe: , returns: A }", "test.yaml:5:3: Exactly one step is expected, but found: pipe, returns"),
             stepError("- test.capture: A", "test.yaml:5:3: The step 'test.capture' cannot be the first one of a chain"),
@@ -327,6 +350,24 @@ internal class ScenarioAssemblerTest {
             ),
             stepError(
                 "- pipe: { singleton: { type: UNICAST } }", "test.yaml:5:30: The step does not support the singleton type UNICAST"
+            ),
+            scenarioError("configuration: { region: }", "test.yaml:3:34: The configuration property 'region' is required, but is not set"),
+            stepError(
+                "- returns: \"{{ config.region }}\"",
+                "test.yaml:5:12: The configuration property 'region' is not set (line 1, column 7 of the expression)"
+            ),
+            // The secrets are neither displayed nor in the errors.
+            stepError(
+                "- pipe: { name: \"a-{{ secret('db.password') }}\" }",
+                "test.yaml:5:17: A secret cannot be used in 'name', which is displayed"
+            ),
+            stepError(
+                "- pipe: { tags: { zone: \"{{ secret('db.password') }}\" } }",
+                "test.yaml:5:25: A secret cannot be used in 'tags', which is displayed"
+            ),
+            stepError(
+                "- test.source: \"{{ secret('db.password') }}\"",
+                "test.yaml:5:16: The value '{{ secret('db.password') }}' is not a valid Duration"
             ),
             // Error thrown by the DSL or the plugin.
             stepError("- test.source: 0s", "test.yaml:5:3: The interval is too short"),

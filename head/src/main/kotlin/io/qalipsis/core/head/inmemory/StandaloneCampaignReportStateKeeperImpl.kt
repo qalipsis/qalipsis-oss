@@ -54,6 +54,7 @@ import io.qalipsis.core.head.report.toCampaignExecutionDetails
 import io.qalipsis.core.head.report.toCampaignReport
 import io.qalipsis.core.head.zone.ZoneService
 import io.qalipsis.core.lifetime.ProcessBlocker
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.annotation.Nullable
 import jakarta.annotation.PreDestroy
 import jakarta.inject.Named
@@ -160,9 +161,10 @@ class StandaloneCampaignReportStateKeeperImpl(
         message: String
     ): String {
         return (messageId?.takeIf(String::isNotBlank) ?: idGenerator.short()).also { id ->
-            consoleCampaignProgressionReporter?.attachMessage(scenarioName, stepName, severity, id, message)
+            val redactedMessage = SecretRedactor.redact(message)
+            consoleCampaignProgressionReporter?.attachMessage(scenarioName, stepName, severity, id, redactedMessage)
             campaignStates[campaignKey]!![scenarioName]!!.keyedMessages[id] =
-                ReportMessage(stepName, id, severity, message)
+                ReportMessage(stepName, id, severity, redactedMessage)
         }
     }
 
@@ -235,7 +237,9 @@ class StandaloneCampaignReportStateKeeperImpl(
         underLoad: Boolean,
         cause: Throwable?
     ) {
-        consoleCampaignProgressionReporter?.recordFailedStepInitialization(campaignKey, scenarioName, stepName, cause)
+        consoleCampaignProgressionReporter?.recordFailedStepInitialization(
+            campaignKey, scenarioName, stepName, cause?.let(SecretRedactor::redact)
+        )
         val causeName = cause?.javaClass?.canonicalName?.let { "$it: " } ?: ""
         val causeMessage = cause?.message ?: "<Unknown>"
         campaignStates[campaignKey]!![scenarioName]!!.registerStep(
@@ -245,7 +249,7 @@ class StandaloneCampaignReportStateKeeperImpl(
                 dagId = dagId,
                 isUnderLoad = underLoad,
                 initialized = false,
-                initializationError = "$causeName$causeMessage"
+                initializationError = SecretRedactor.redact("$causeName$causeMessage")
             )
         )
     }

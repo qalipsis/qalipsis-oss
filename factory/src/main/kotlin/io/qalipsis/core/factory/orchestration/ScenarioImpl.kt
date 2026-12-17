@@ -41,6 +41,7 @@ import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.steps.DagTransitionStep
 import io.qalipsis.core.feedbacks.CampaignStartedForDagFeedback
 import io.qalipsis.core.feedbacks.FeedbackStatus
+import io.qalipsis.core.redaction.SecretRedactor
 import kotlinx.coroutines.runBlocking
 import org.slf4j.event.Level
 import java.time.Instant
@@ -156,7 +157,7 @@ internal class ScenarioImpl(
                     dagId = dag.name,
                     campaignKey = campaignKey,
                     status = FeedbackStatus.FAILED,
-                    errorMessage = "The start of the DAG ${dag.name} failed: ${e.message}"
+                    errorMessage = SecretRedactor.redact("The start of the DAG ${dag.name} failed: ${e.message}")
                 ).also {
                     log.trace { "Sending feedback: $it" }
                     factoryChannel.publishFeedback(it)

@@ -43,6 +43,7 @@ import io.qalipsis.core.factory.orchestration.MinionAssignmentKeeper
 import io.qalipsis.core.factory.orchestration.ScenarioRegistry
 import io.qalipsis.core.feedbacks.FeedbackStatus
 import io.qalipsis.core.feedbacks.MinionsDeclarationFeedback
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import org.slf4j.event.Level
 
@@ -84,7 +85,7 @@ class CampaignLaunch2MinionsDeclarationDirectiveListener(
             factoryChannel.publishFeedback(
                 feedback.copy(
                     status = FeedbackStatus.FAILED,
-                    errorMessage = e.message ?: ""
+                    errorMessage = SecretRedactor.redact(e.message.orEmpty())
                 )
             )
         }

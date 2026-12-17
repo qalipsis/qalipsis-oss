@@ -22,6 +22,7 @@
 package io.qalipsis.core.scenario.descriptor.binding
 
 import io.micronaut.core.convert.ConversionService
+import io.micronaut.core.value.PropertyResolver
 import io.qalipsis.api.scenario.ConfigurableScenarioSpecification
 import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.descriptor.AliasProvider
@@ -33,8 +34,11 @@ import io.qalipsis.api.scenario.descriptor.ScenarioDefaultsBinder
 import io.qalipsis.api.scenario.descriptor.SourceLocation
 import io.qalipsis.api.scenario.descriptor.StepAnchor
 import io.qalipsis.api.scenario.descriptor.StepBinder
+import io.qalipsis.api.scenario.descriptor.configuration.SecretResolver
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEngine
 import io.qalipsis.api.scenario.scenario
+import io.qalipsis.core.redaction.SecretRedactor
+import io.qalipsis.core.scenario.descriptor.configuration.DeclaredScenarioConfiguration
 import io.qalipsis.core.scenario.descriptor.loader.ScenarioDocument
 import jakarta.inject.Singleton
 import javax.validation.Validator
@@ -49,7 +53,9 @@ internal class ScenarioAssembler(
     private val aliasProviders: Collection<AliasProvider<*>>,
     expressionEngines: Collection<ExpressionEngine>,
     private val conversionService: ConversionService<*>,
-    private val validator: Validator
+    private val validator: Validator,
+    private val properties: PropertyResolver,
+    private val secretResolvers: Collection<SecretResolver>
 ) {
 
     private val stepBinders = stepBinders.uniqueBy("binder for the step") { it.type }
@@ -59,7 +65,9 @@ internal class ScenarioAssembler(
     private val expressionEngines = expressionEngines.uniqueBy("engine for the language") { it.language }
 
     fun assemble(document: ScenarioDocument) {
-        val converter = NodeConverter(engine(document.expressionLanguage), conversionService)
+        val configuration = DeclaredScenarioConfiguration(properties, secretResolvers, document.configuration)
+        configuration.verify()
+        val converter = NodeConverter(engine(document.expressionLanguage), conversionService, configuration)
         val context = ScenarioBindingContext(converter, stepBinders, aliasProviders, validator)
 
         val specification = scenario { configure(this, document.scenario, context) }
@@ -118,12 +126,12 @@ internal class ScenarioAssembler(
 }
 
 /**
- * Adds the location to the errors thrown by the DSL and the plugins.
+ * Adds the location to the errors thrown by the DSL and the plugins, which may contain the value of a secret.
  */
 internal fun <T> locateErrors(location: SourceLocation, block: () -> T): T = try {
     block()
 } catch (e: DescriptorException) {
     throw e
 } catch (e: Exception) {
-    throw DescriptorException(location, e.message ?: e.javaClass.name, e)
+    throw DescriptorException(location, SecretRedactor.redact(e.message ?: e.javaClass.name), SecretRedactor.redact(e))
 }

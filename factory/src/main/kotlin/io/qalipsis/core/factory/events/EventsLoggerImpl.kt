@@ -31,6 +31,7 @@ import io.qalipsis.api.events.EventsPublisher
 import io.qalipsis.api.events.toTags
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.core.configuration.ExecutionEnvironments
+import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -141,8 +142,7 @@ class EventsLoggerImpl(
     ) {
         val actualLevel = findActualEventLevel(name)
         if (level >= actualLevel) {
-            publishers.asSequence()
-                .forEach { it.publish(Event(name, level, this.tags + tagsSupplier().toTags(), value, timestamp)) }
+            publish(level, name, value, timestamp, tagsSupplier())
         }
     }
 
@@ -153,9 +153,17 @@ class EventsLoggerImpl(
     ) {
         val actualLevel = findActualEventLevel(name)
         if (level >= actualLevel) {
-            publishers.asSequence()
-                .forEach { it.publish(Event(name, level, this.tags + tags.toTags(), value, timestamp)) }
+            publish(level, name, value, timestamp, tags)
         }
+    }
+
+    /**
+     * Publishes the event, with the known secrets masked in its value and tags.
+     */
+    private fun publish(level: EventLevel, name: String, value: Any?, timestamp: Instant, tags: Map<String, String>) {
+        val actualTags = if (SecretRedactor.isActive) tags.mapValues { (_, tag) -> SecretRedactor.redact(tag) } else tags
+        val event = Event(name, level, this.tags + actualTags.toTags(), SecretRedactor.redactValue(value), timestamp)
+        publishers.forEach { it.publish(event) }
     }
 
     /**

@@ -62,8 +62,11 @@ dependencies {
 
     api(project(":qalipsis-api-scenario-descriptor"))
 
+    implementation(project(":qalipsis-shared"))
+
     implementation("dev.cel:compiler")
     implementation("dev.cel:runtime")
+    implementation("com.google.re2j:re2j")
     implementation("io.micronaut:micronaut-core")
     implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")

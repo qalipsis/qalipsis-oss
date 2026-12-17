@@ -31,6 +31,7 @@ import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ListNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
+import io.qalipsis.api.scenario.descriptor.PropertiesDeclaration
 import io.qalipsis.api.scenario.descriptor.SourceLocation
 import io.qalipsis.api.scenario.descriptor.StepAnchor
 import io.qalipsis.api.scenario.descriptor.StepBinder
@@ -142,6 +143,8 @@ internal class ScenarioBindingContext(
         record(specification, step)
         common[CommonStepProperties.NAME]?.let(::verifyNameIsUnique)
         locateErrors(step) { CommonOptionsBinding.bind(specification, common, this) }
+        verifyNoDisplayedSecret(CommonStepProperties.DECLARATION, common)
+        verifyNoDisplayedSecret(binder.properties, own)
         split[SPLIT]?.let { bindBranches(specification, it) }
         return specification
     }
@@ -178,6 +181,24 @@ internal class ScenarioBindingContext(
     private fun verifyNameIsUnique(node: DescriptorNode) {
         stepNames.put(value(node), node.location)?.let { previous ->
             throw node.error("The step name '${node.asScalar().text}' is already used at $previous")
+        }
+    }
+
+    /**
+     * Fails when a property shown to the users, such as a name or a message, contains a secret.
+     *
+     * It has to be called after the properties were bound, since the secrets are detected when compiling the expressions.
+     */
+    private fun verifyNoDisplayedSecret(declaration: PropertiesDeclaration, node: ObjectNode) {
+        declaration.properties.forEach { property ->
+            val value = node[property.name] ?: return@forEach
+            if (property.display) {
+                converter.findSecret(value)?.let { throw it.error("A secret cannot be used in '${property.name}', which is displayed") }
+            }
+            property.properties?.let { nested ->
+                val items = if (value is ListNode) value.items else listOf(value)
+                items.filterIsInstance<ObjectNode>().forEach { verifyNoDisplayedSecret(nested, it) }
+            }
         }
     }
 

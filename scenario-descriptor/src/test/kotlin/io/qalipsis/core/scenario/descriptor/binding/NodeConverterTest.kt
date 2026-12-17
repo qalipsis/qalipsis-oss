@@ -168,7 +168,15 @@ internal class NodeConverterTest {
             Arguments.of("other", CompletionMode::class.java, "The value 'other' is not a valid CompletionMode"),
             Arguments.of(
                 "'{{ input }}'", String::class.java,
-                "undeclared reference to 'input' (in container '') (line 1, column 1 of the expression)"
+                "The value has to be known when the scenario is loaded, it cannot depend on the input, the context or a random value"
+            ),
+            Arguments.of(
+                "'{{ uuid() }}'", String::class.java,
+                "The value has to be known when the scenario is loaded, it cannot depend on the input, the context or a random value"
+            ),
+            Arguments.of(
+                "'{{ other }}'", String::class.java,
+                "undeclared reference to 'other' (in container '') (line 1, column 1 of the expression)"
             )
         )
     }
