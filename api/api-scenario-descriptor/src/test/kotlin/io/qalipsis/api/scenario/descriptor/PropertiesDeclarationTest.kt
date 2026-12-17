@@ -104,7 +104,41 @@ internal class PropertiesDeclarationTest {
         assertThat(others.locationOf("c")).isEqualTo(keyLocation("c"))
     }
 
+    @Test
+    internal fun `given short forms when reading the items then they are all objects`() {
+        val rule = scalar("a")
+
+        assertThat(RULES.itemsOf(rule).map { it.fields }).containsExactly(mapOf("expression" to rule))
+        assertThat(RULES.itemsOf(list(rule, node("expression" to rule))).map { it.fields })
+            .containsExactly(mapOf("expression" to rule), mapOf("expression" to rule))
+        assertThrows<DescriptorException> { properties { value("a", String::class, "") }.itemsOf(rule) }
+    }
+
+    @Test
+    internal fun `given expressions, rules and a source when validating then no error is thrown`() {
+        val steps = node("steps" to list())
+
+        SOURCES.validate(node("send" to scalar("a"), "that" to scalar("a"), "on" to scalar("a")))
+        SOURCES.validate(node("send" to list(scalar("a")), "that" to list(scalar("a")), "on" to steps))
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidSources")
+    internal fun `given wrong expressions, rules or source when validating then the error is located`(
+        node: ObjectNode, message: String
+    ) {
+        assertThat(assertThrows<DescriptorException> { SOURCES.validate(node) }.message).isEqualTo(message)
+    }
+
     private companion object {
+
+        val RULES = properties { expression("expression", "", required = true, shorthand = true) }
+
+        val SOURCES = properties {
+            expressions("send", "")
+            objects("that", "", RULES)
+            stepSource("on", "")
+        }
 
         val LOCATION = SourceLocation("test", 1, 1)
 
@@ -118,15 +152,42 @@ internal class PropertiesDeclarationTest {
             monitoring()
         }
 
+        /**
+         * Gives a distinct location to each key, its column being the code of its first letter, to verify which one is reported.
+         */
         fun keyLocation(name: String) = SourceLocation("test", 2, name.first().code)
 
+        /**
+         * Creates a single value, always located at `test:1:1`.
+         */
         fun scalar(value: Any?) = ScalarNode(value, value?.toString().orEmpty(), LOCATION)
 
+        /**
+         * Creates a list, always located at `test:1:1`.
+         */
         fun list(vararg items: DescriptorNode) = ListNode(items.toList(), LOCATION)
 
+        /**
+         * Creates an object, whose keys are located by [keyLocation].
+         */
         fun node(vararg fields: Pair<String, DescriptorNode>) =
             ObjectNode(fields.toMap(), LOCATION, fields.associate { (name, _) -> name to keyLocation(name) })
 
+        /**
+         * Provides the node of a step and the expected error.
+         */
+        @JvmStatic
+        fun invalidSources() = listOf(
+            Arguments.of(node("send" to node()), "test:1:1: A single value is expected, but was an object"),
+            Arguments.of(node("send" to list(list())), "test:1:1: A single value is expected, but was a list"),
+            Arguments.of(node("that" to list(node())), "test:1:1: The property 'expression' is missing"),
+            Arguments.of(node("on" to node()), "test:1:1: The property 'steps' is missing"),
+            Arguments.of(node("on" to node("steps" to scalar("a"))), "test:1:1: A list is expected, but was 'a'")
+        )
+
+        /**
+         * Provides the node of a step and the expected error.
+         */
         @JvmStatic
         fun invalidNodes() = listOf(
             Arguments.of(node(), "test:1:1: The property 'url' is missing"),

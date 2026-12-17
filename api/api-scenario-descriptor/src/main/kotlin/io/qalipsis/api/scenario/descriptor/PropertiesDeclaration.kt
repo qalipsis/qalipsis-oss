@@ -36,6 +36,11 @@ enum class PropertyKind {
     EXPRESSION,
 
     /**
+     * One raw expression, or a list of them.
+     */
+    EXPRESSIONS,
+
+    /**
      * Value, or tree of values, whose strings may contain `{{ ... }}` placeholders evaluated at runtime.
      */
     TEMPLATE,
@@ -46,7 +51,8 @@ enum class PropertyKind {
     OBJECT,
 
     /**
-     * List of values, or of objects when the items have declared properties.
+     * List of values, or of objects when the items have declared properties. The objects can be written in short form,
+     * and a single one without list, when their declaration has a shorthand.
      */
     LIST,
 
@@ -59,6 +65,12 @@ enum class PropertyKind {
      * Chain of steps.
      */
     STEPS,
+
+    /**
+     * Step providing additional data: the name of a step of the scenario, or an object with the key
+     * [PropertiesDeclaration.SOURCE_STEPS] for a chain of steps only used for this purpose.
+     */
+    STEP_SOURCE,
 
     /**
      * Content only known by the binder.
@@ -115,6 +127,19 @@ class PropertiesDeclaration(val properties: List<PropertyDeclaration>) {
     }
 
     /**
+     * Returns the objects of a list, after the conversion of the short forms. For example, all these lists are equivalent
+     * when `expression` is the shorthand:
+     *
+     * ```yaml
+     * that: input > 1
+     * that: [ input > 1 ]
+     * that: [ { expression: input > 1 } ]
+     * ```
+     */
+    fun itemsOf(node: DescriptorNode): List<ObjectNode> =
+        (if (node is ListNode || shorthand == null) node.asList().items else listOf(node)).map(::normalize)
+
+    /**
      * Verifies the names and the structure of the fields. The values are verified when they are bound.
      *
      * @throws DescriptorException for the first error
@@ -131,13 +156,19 @@ class PropertiesDeclaration(val properties: List<PropertyDeclaration>) {
         properties.firstOrNull { it.required && it.name !in node.fields }?.let { node.required(it.name) }
     }
 
+    /**
+     * Verifies that the node has the shape expected for the kind of property, and the nested properties when they are declared.
+     * The values themselves are verified later, when they are converted by the binder.
+     */
     private fun validate(property: PropertyDeclaration, field: DescriptorNode) {
         when (property.kind) {
             PropertyKind.VALUE, PropertyKind.EXPRESSION -> field.asScalar()
             PropertyKind.MAP -> field.asObject()
             PropertyKind.OBJECT -> field.asObject().also { property.properties?.validate(it) }
-            PropertyKind.LIST -> field.asList().items.forEach { item -> property.properties?.validate(item.asObject()) }
+            PropertyKind.EXPRESSIONS -> if (field is ListNode) field.items.forEach { it.asScalar() } else field.asScalar()
+            PropertyKind.LIST -> property.properties?.let { it.itemsOf(field).forEach(it::validate) } ?: field.asList()
             PropertyKind.STEPS -> field.asList()
+            PropertyKind.STEP_SOURCE -> if (field !is ScalarNode) SOURCE.validate(field.asObject())
             PropertyKind.TEMPLATE, PropertyKind.ANY -> Unit
         }
     }
@@ -147,6 +178,13 @@ class PropertiesDeclaration(val properties: List<PropertyDeclaration>) {
     companion object {
 
         val NONE = PropertiesDeclaration(emptyList())
+
+        /**
+         * Key of the chain of steps in a [PropertyKind.STEP_SOURCE].
+         */
+        const val SOURCE_STEPS = "steps"
+
+        private val SOURCE = properties { steps(SOURCE_STEPS, "Steps providing the data, the output of the last one", required = true) }
     }
 }
 
@@ -171,6 +209,9 @@ class PropertiesBuilder internal constructor() {
     fun expression(name: String, description: String, required: Boolean = false, shorthand: Boolean = false) =
         add(PropertyDeclaration(name, PropertyKind.EXPRESSION, description, required = required, shorthand = shorthand))
 
+    fun expressions(name: String, description: String, required: Boolean = false, shorthand: Boolean = false) =
+        add(PropertyDeclaration(name, PropertyKind.EXPRESSIONS, description, required = required, shorthand = shorthand))
+
     fun template(
         name: String, description: String, required: Boolean = false, shorthand: Boolean = false, display: Boolean = false
     ) = add(
@@ -192,13 +233,27 @@ class PropertiesBuilder internal constructor() {
      * List of objects.
      */
     fun objects(name: String, description: String, required: Boolean = false, declaration: PropertiesBuilder.() -> Unit) =
-        add(PropertyDeclaration(name, PropertyKind.LIST, description, required = required, properties = properties(declaration)))
+        objects(name, description, properties(declaration), required)
+
+    /**
+     * List of objects, whose properties are declared apart, for example because the binder uses
+     * [PropertiesDeclaration.itemsOf] to read them.
+     */
+    fun objects(
+        name: String, description: String, items: PropertiesDeclaration, required: Boolean = false, shorthand: Boolean = false
+    ) = add(PropertyDeclaration(name, PropertyKind.LIST, description, required = required, shorthand = shorthand, properties = items))
 
     fun map(name: String, description: String, required: Boolean = false, display: Boolean = false) =
         add(PropertyDeclaration(name, PropertyKind.MAP, description, required = required, display = display))
 
     fun steps(name: String, description: String, required: Boolean = false, shorthand: Boolean = false) =
         add(PropertyDeclaration(name, PropertyKind.STEPS, description, required = required, shorthand = shorthand))
+
+    /**
+     * Step providing additional data, see [PropertyKind.STEP_SOURCE].
+     */
+    fun stepSource(name: String, description: String, required: Boolean = false) =
+        add(PropertyDeclaration(name, PropertyKind.STEP_SOURCE, description, required = required))
 
     fun any(name: String, description: String, required: Boolean = false, shorthand: Boolean = false) =
         add(PropertyDeclaration(name, PropertyKind.ANY, description, required = required, shorthand = shorthand))
@@ -211,6 +266,9 @@ class PropertiesBuilder internal constructor() {
         value("meters", Boolean::class, "Publishes the meters of the step")
     }
 
+    /**
+     * Appends the property. The order of the declaration is the one of the properties in the error messages.
+     */
     private fun add(property: PropertyDeclaration) {
         properties += property
     }

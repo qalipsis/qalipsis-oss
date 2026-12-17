@@ -83,6 +83,9 @@ internal class ClasspathDescriptorFiles(
         .flatMap(::findIn)
         .toList()
 
+    /**
+     * Reads the files of a root folder of the classpath, which is either a directory or a folder in a JAR file.
+     */
     private fun findIn(root: URI): List<DescriptorFile> = if (root.scheme == "file") {
         read(Paths.get(root))
     } else {
@@ -96,6 +99,9 @@ internal class ClasspathDescriptorFiles(
         opened.use { read(Paths.get(root)) }
     }
 
+    /**
+     * Reads all the scenario files under the folder, sorted by path to always load them in the same order.
+     */
     private fun read(root: Path): List<DescriptorFile> = Files.walk(root).use { paths ->
         paths.filter { path -> Files.isRegularFile(path) && DescriptorFile.isDescriptor(path) }
             .sorted()

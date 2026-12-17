@@ -44,37 +44,7 @@ import io.qalipsis.api.steps.StepMonitoringConfiguration
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.api.steps.UnicastSpecification
 import io.qalipsis.api.steps.onEach
-import io.qalipsis.api.steps.pipe
-import io.qalipsis.api.steps.returns
 import java.time.Duration
-
-/**
- * Root step returning a value.
- */
-@PluginComponent
-internal class TestReturnsBinder : StepBinder {
-    override val type = "returns"
-    override val placement = Placement.ROOT
-    override val properties = properties { template("value", "Value to return", required = true, shorthand = true) }
-
-    override fun bind(anchor: StepAnchor, node: ObjectNode, context: BindingContext): StepSpecification<*, *, *> {
-        val value = context.value<String>(node.required("value"))
-        return (anchor as StepAnchor.Root).scenario.returns(value)
-    }
-}
-
-@PluginComponent
-internal class TestPipeBinder : StepBinder {
-    override val type = "pipe"
-    override val placement = Placement.BOTH
-    override val properties = properties { }
-
-    @Suppress("UNCHECKED_CAST")
-    override fun bind(anchor: StepAnchor, node: ObjectNode, context: BindingContext) = when (anchor) {
-        is StepAnchor.Root -> anchor.scenario.pipe<Any?>()
-        is StepAnchor.Next -> (anchor.previous as StepSpecification<*, Any?, *>).pipe()
-    }
-}
 
 /**
  * Keeps the received values, to verify what was executed.

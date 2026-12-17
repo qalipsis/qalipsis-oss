@@ -82,6 +82,10 @@ internal class ConfigurationDeclaration(
         fun parse(node: ObjectNode?): Map<String, ConfigurationDeclaration> = node?.fields.orEmpty()
             .mapValues { (key, value) -> parse(key, node!!.locationOf(key), value) }
 
+        /**
+         * Reads the declaration of a single property, either the default value only or an object with the options.
+         * The default value is verified against the type, to fail when the scenario is loaded.
+         */
         private fun parse(key: String, location: SourceLocation, node: DescriptorNode): ConfigurationDeclaration {
             val options = DECLARATION.normalize(node).also(DECLARATION::validate)
             val isSecret = options[SECRET]?.asScalar()?.let {
@@ -100,6 +104,9 @@ internal class ConfigurationDeclaration(
             return ConfigurationDeclaration(key, type, default, isSecret, location)
         }
 
+        /**
+         * Returns the type having the name written in the file, such as `integer`.
+         */
         private fun type(node: ScalarNode): ConfigurationType =
             ConfigurationType.values().firstOrNull { it.key == node.text } ?: throw node.error(
                 "The type '${node.text}' is unknown, expected: ${ConfigurationType.values().joinToString { it.key }}"

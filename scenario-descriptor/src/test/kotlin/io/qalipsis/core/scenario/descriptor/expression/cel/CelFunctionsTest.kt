@@ -129,6 +129,9 @@ internal class CelFunctionsTest {
         assertThat(evaluate("nowMillis()", null) as Long).isBetween(now.toEpochMilli(), now.toEpochMilli() + 10_000)
     }
 
+    /**
+     * Evaluates the expression and converts the arrays of bytes into lists, to make them comparable.
+     */
     private fun evaluate(source: String, input: Any?) = engine.compile(source).evaluate(EvaluationScope(input)).let {
         // The arrays are not compared by content.
         (it as? ByteArray)?.toList() ?: it
@@ -142,8 +145,14 @@ internal class CelFunctionsTest {
             "uuid()", "random(1, 6)", "randomDouble()", "randomString(8)", "pick(['a'])", "now()", "nowMillis()"
         )
 
+        /**
+         * Describes the expected result of an expression, which does not need any input in most of the cases.
+         */
         fun result(source: String, expected: Any?, input: Any? = null): Arguments = Arguments.of(source, input, expected)
 
+        /**
+         * Provides the expression and the input making it fail.
+         */
         @JvmStatic
         fun failures() = listOf(
             Arguments.of("toInt(input)", "abc"),
@@ -163,6 +172,9 @@ internal class CelFunctionsTest {
             Arguments.of("matches(input, '[')", "a")
         )
 
+        /**
+         * Provides the expression, its input and the expected result.
+         */
         @JvmStatic
         fun results(): List<Arguments> = listOf(
             // Conversion.

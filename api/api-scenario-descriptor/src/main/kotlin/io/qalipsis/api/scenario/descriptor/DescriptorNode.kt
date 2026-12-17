@@ -158,6 +158,9 @@ class ObjectNode(
         return copy(matching) to copy(others)
     }
 
+    /**
+     * Creates an object with the given fields only. The locations of all the keys are kept, since they are only read by name.
+     */
     private fun copy(entries: List<Map.Entry<String, DescriptorNode>>) =
         ObjectNode(entries.associate { it.toPair() }, location, keyLocations)
 }
