@@ -25,6 +25,7 @@ import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.context.StepName
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.steps.AbstractStep
+import io.qalipsis.api.steps.ErrorProcessingStep
 
 /**
  * Step in charge of processing the context once it is exhausted.
@@ -36,7 +37,7 @@ import io.qalipsis.api.steps.AbstractStep
 class CatchExhaustedContextStep<O>(
     id: StepName,
     private val block: (suspend (context: StepContext<*, O>) -> Unit)
-) : AbstractStep<Any?, O>(id, null) {
+) : AbstractStep<Any?, O>(id, null), ErrorProcessingStep<Any?, O> {
 
 
     override suspend fun execute(context: StepContext<Any?, O>) {

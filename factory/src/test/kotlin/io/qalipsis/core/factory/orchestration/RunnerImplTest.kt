@@ -29,6 +29,7 @@ import io.qalipsis.api.events.LimitedEventsPublisher
 import io.mockk.verify
 import io.mockk.every
 import assertk.assertThat
+import assertk.assertions.isEqualTo
 import assertk.assertions.containsExactly
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -48,6 +49,7 @@ import io.qalipsis.core.factory.TestStep
 import io.qalipsis.core.factory.generate
 import io.qalipsis.core.factory.noOutput
 import io.qalipsis.core.factory.steps
+import io.qalipsis.core.factory.steps.CatchExhaustedContextStep
 import io.qalipsis.core.factory.steps.ReportingStepDecorator
 import io.qalipsis.core.factory.testDag
 import io.qalipsis.test.coroutines.TestDispatcherProvider
@@ -241,6 +243,64 @@ internal class RunnerImplTest {
             Assertions.assertEquals(2, received)
         }
     }
+
+    @Test
+    @Timeout(10)
+    fun `given a failed step when the exhausted context is caught and recovered then the next steps are executed`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val next = TestStep<Int, Unit>("step-3")
+
+            // when
+            runAndJoin(failThenCatchExhausted(next) { context ->
+                context.isExhausted = false
+                context.send(2)
+            })
+
+            // then
+            next.apply {
+                assertExecutionCount(1)
+                assertCompletionCount(1)
+                assertNotExhaustedContext()
+                assertThat(received).isEqualTo(2)
+            }
+        }
+
+    @Test
+    @Timeout(10)
+    fun `given a failed step when the exhausted context is recovered without output then the next steps are only completed`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val next = TestStep<Int, Unit>("step-3")
+
+            // when
+            runAndJoin(failThenCatchExhausted(next) { context -> context.isExhausted = false })
+
+            // then
+            next.apply {
+                assertNotExecuted()
+                assertCompletionCount(1)
+            }
+        }
+
+    @Test
+    @Timeout(10)
+    fun `given a failed step when the exhausted context is caught but not recovered then the next steps are only completed`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val next = TestStep<Int, Unit>("step-3")
+            val caughtErrors = AtomicInteger()
+
+            // when
+            runAndJoin(failThenCatchExhausted(next) { context -> caughtErrors.addAndGet(context.errors.size) })
+
+            // then
+            assertThat(caughtErrors.get()).isEqualTo(1)
+            next.apply {
+                assertNotExecuted()
+                assertCompletionCount(1)
+            }
+        }
 
     @Test
     @Timeout(10)
@@ -714,6 +774,15 @@ internal class RunnerImplTest {
         ReportingStepDecorator(step, false, relaxedMockk(), relaxedMockk(), relaxedMockk()).also {
             it.start(StepStartStopContext("my-campaign", "my-scenario", "my-dag", step.name, 1))
         }
+
+    /**
+     * Creates a DAG with a failing step, then one executing [block] on the exhausted context, then [next].
+     */
+    private fun failThenCatchExhausted(next: TestStep<Int, Unit>, block: suspend (StepContext<*, Int>) -> Unit) = testDag {
+        addStep(TestStep<Unit, Int>("step-1", generateException = true).also { root ->
+            root.addNext(CatchExhaustedContextStep("step-2", block).also { it.addNext(next) })
+        })
+    }
 
     private suspend fun CoroutineScope.runAndJoin(dag: DirectedAcyclicGraph) {
         val minion = MinionImpl("my-minion", "my-campaign", "my-scenario", false, false)
