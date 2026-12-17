@@ -29,6 +29,8 @@ import io.qalipsis.api.scenario.descriptor.CommonStepProperties
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.ScalarNode
+import io.qalipsis.api.scenario.descriptor.atLeast
+import io.qalipsis.api.scenario.descriptor.positiveDuration
 import io.qalipsis.api.scenario.descriptor.value
 import java.time.Duration
 
@@ -69,20 +71,3 @@ internal fun DescriptorNode.typeAndOptions(description: String): Pair<String, Ob
         type to if (options is ScalarNode && options.value == null) ObjectNode(emptyMap(), options.location) else options.asObject()
     } ?: throw error("A single $description is expected")
 }
-
-/**
- * Reads the optional number [name] of [node], failing when it is lower than [minimum].
- */
-internal inline fun <reified T> BindingContext.atLeast(node: ObjectNode, name: String, minimum: T): T?
-        where T : Number, T : Comparable<T> =
-    value<T>(node, name)?.also {
-        if (it < minimum) throw node.required(name).error("The value of '$name' should be at least $minimum")
-    }
-
-/**
- * Reads the optional duration [name] of [node], failing when it is zero or negative.
- */
-internal fun BindingContext.positiveDuration(node: ObjectNode, name: String): Duration? =
-    value<Duration>(node, name)?.also {
-        if (it <= Duration.ZERO) throw node.required(name).error("The duration '$name' should be positive")
-    }

@@ -41,6 +41,7 @@ import io.qalipsis.api.scenario.descriptor.PropertiesBuilder
 import io.qalipsis.api.scenario.descriptor.PropertiesDeclaration
 import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.expression.Expression
+import io.qalipsis.api.scenario.descriptor.positiveDuration
 import io.qalipsis.api.scenario.descriptor.properties
 import io.qalipsis.api.scenario.descriptor.value
 import java.time.Duration

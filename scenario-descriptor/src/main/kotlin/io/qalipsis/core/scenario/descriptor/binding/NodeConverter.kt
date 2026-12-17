@@ -71,8 +71,14 @@ internal class NodeConverter(
             ?: throw node.error("The value '${describe(node, value)}' is not a valid ${type.type.simpleName}")
     }
 
-    fun expression(node: DescriptorNode, variables: Set<String>): Expression<Any?> =
-        compile(node) { engine.compile(node.asScalar().text, variables, configuration) }
+    fun expression(node: DescriptorNode, variables: Set<String>): Expression<Any?> {
+        val source = node.asScalar().text
+        // Frequent confusion with the templates, for which the engine would only give an obscure syntax error.
+        if (source.trimStart().startsWith("{{")) {
+            throw node.error("An expression is expected, it should be written without {{ }}")
+        }
+        return compile(node) { engine.compile(source, variables, configuration) }
+    }
 
     fun template(node: DescriptorNode, variables: Set<String>): Expression<Any?> = when (node) {
         is ScalarNode -> if (node.isTemplate()) {

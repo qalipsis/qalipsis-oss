@@ -123,8 +123,14 @@ internal class CelExpressionEngineTest {
             listAccess("count(input, x, x > 10)", 1_000) { it }
         )
 
+        /**
+         * Expects a number of items read from a list of numbers, which the function `input` wraps into the input of the expression.
+         */
         private fun listAccess(source: String, reads: Int, input: (List<Long>) -> Any) = Arguments.of(source, input, reads)
 
+        /**
+         * Provides the expression, its input and the expected result.
+         */
         @JvmStatic
         fun expressions() = listOf(
             // Numbers.
