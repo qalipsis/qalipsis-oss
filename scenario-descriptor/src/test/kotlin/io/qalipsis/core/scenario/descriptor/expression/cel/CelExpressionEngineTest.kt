@@ -168,6 +168,16 @@ internal class CelExpressionEngineTest {
             Arguments.of("exists(input, x, x > 1)", listOf(1, null, 3), true),
             Arguments.of("count(input, x, x > 1)", listOf(1, 2, 3), 2L),
             Arguments.of("map(filter(input, x, x > 1), y, toString(y))", listOf(1, 2, 3), listOf("2", "3")),
+            // Standard macros of CEL, called on their receiver.
+            Arguments.of("input.items.all(i, i.price > 0)", mapOf("items" to listOf(mapOf("price" to 1), mapOf("price" to 2))), true),
+            Arguments.of("input.all(x, x > 1)", listOf(1, 2, 3), false),
+            Arguments.of("input.exists(x, x > 2)", listOf(1, 2, 3), true),
+            Arguments.of("input.exists_one(x, x > 1)", listOf(1, 2, 3), false),
+            Arguments.of("input.map(x, x * 2)", listOf(1, 2), listOf(2L, 4L)),
+            Arguments.of("input.map(x, x > 1, x * 2)", listOf(1, 2), listOf(4L)),
+            Arguments.of("input.filter(x, x > 1)", listOf(1, 2, 3), listOf(2L, 3L)),
+            Arguments.of("{'a': 1, 'b': 2}.all(k, k != 'c')", null, true),
+            Arguments.of("has(input.comment)", mapOf("comment" to "x"), true),
             Arguments.of("toJson({'a': input.tags, 'b': input.comment})", Samples.order, """{"a":["a","b"],"b":null}"""),
             Arguments.of("toInt('12') + 1", null, 13L),
             // Examples of the documentation.
