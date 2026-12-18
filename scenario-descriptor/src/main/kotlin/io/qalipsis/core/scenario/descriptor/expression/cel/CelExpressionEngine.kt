@@ -147,8 +147,8 @@ class CelExpressionEngine : ExpressionEngine {
     private fun createCompiler(variables: Set<String>): CelCompiler =
         CelCompilerFactory.standardCelCompilerBuilder()
             .setOptions(options)
-            // The list macros are only offered in their global form.
-            .setStandardMacros(CelStandardMacro.HAS)
+            // The standard macros are called on their receiver (`list.all(x, expr)`); CelFunctions adds their global form.
+            .setStandardMacros(CelStandardMacro.STANDARD_MACROS)
             .addMacros(CelFunctions.macros)
             .addFunctionDeclarations(CelFunctions.declarations)
             .apply { variables.forEach { addVar(it, SimpleType.DYN) } }
