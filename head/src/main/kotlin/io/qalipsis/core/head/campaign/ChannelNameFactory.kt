@@ -40,4 +40,10 @@ interface ChannelNameFactory {
     @LogInputAndOutput
     suspend fun getUnicastChannelName(tenant: String, nodeId: String): String
 
+    /**
+     * Channel where the factories of [tenant] reply to the requests of the head out of a campaign.
+     */
+    @LogInputAndOutput
+    suspend fun getReplyChannelName(tenant: String): String
+
 }

@@ -41,6 +41,7 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
+import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.core.campaigns.DirectedAcyclicGraphSummary
 import io.qalipsis.core.campaigns.RunningCampaign
 import io.qalipsis.core.campaigns.ScenarioSummary
@@ -1033,6 +1034,39 @@ internal class ClusterFactoryServiceTest {
             factoryEntity2.toModel(listOf("scenario-2"))
         }
     }
+
+    @Test
+    internal fun `should add the factories able to build the declared scenarios no available factory has`() =
+        testDispatcherProvider.run {
+            // given
+            val scenarios = listOf("coded", "declared")
+            coEvery { scenarioRepository.findActiveByName(any(), refEq(scenarios)) } returns listOf(
+                mockk { every { name } returns "coded"; every { factoryId } returns 1 },
+                mockk {
+                    every { name } returns "declared"; every { factoryId } returns 99
+                    every { source } returns ScenarioSource.FILE; every { stepTypes } returns listOf("http", "log")
+                }
+            )
+            val factory1 = mockk<Factory>()
+            val builder = mockk<Factory>()
+            val factoryEntity1 = mockk<FactoryEntity> { every { id } returns 1; every { toModel(any()) } returns factory1 }
+            coEvery { factoryRepository.getAvailableFactoriesForScenarios(any(), refEq(scenarios)) } returns listOf(factoryEntity1)
+            val builderEntity = mockk<FactoryEntity> {
+                every { id } returns 2; every { stepTypes } returns listOf("http", "kafka", "log"); every { toModel(any()) } returns builder
+            }
+            val unableEntity = mockk<FactoryEntity> { every { id } returns 3; every { stepTypes } returns listOf("http") }
+            coEvery { factoryRepository.getAvailableFactories("my-tenant") } returns listOf(factoryEntity1, builderEntity, unableEntity)
+
+            // when
+            val result = clusterFactoryService.getAvailableFactoriesForScenarios("my-tenant", scenarios)
+
+            // then
+            assertThat(result).containsOnly(factory1, builder)
+            verifyOnce {
+                factoryEntity1.toModel(listOf("coded"))
+                builderEntity.toModel(listOf("declared"))
+            }
+        }
 
     @Test
     internal fun `should lock the specified factories on the specified campaign`() = testDispatcherProvider.run {

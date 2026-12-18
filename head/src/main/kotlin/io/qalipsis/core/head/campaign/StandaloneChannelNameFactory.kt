@@ -48,6 +48,8 @@ class StandaloneChannelNameFactory : ChannelNameFactory {
         return STANDALONE_FACTORY_NAME
     }
 
+    override suspend fun getReplyChannelName(tenant: String) = FEEDBACK_CONTEXTS_CHANNEL
+
     companion object {
 
         const val BROADCAST_CONTEXTS_CHANNEL = "directives-broadcast"

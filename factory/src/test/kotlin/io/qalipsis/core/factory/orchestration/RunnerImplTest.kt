@@ -26,7 +26,6 @@ import io.qalipsis.core.factory.campaign.Campaign
 import io.qalipsis.core.campaigns.FactoryScenarioAssignment
 import io.qalipsis.api.meters.Counter
 import io.qalipsis.api.events.LimitedEventsPublisher
-import io.mockk.verify
 import io.mockk.every
 import assertk.assertThat
 import assertk.assertions.isEqualTo
@@ -54,8 +53,10 @@ import io.qalipsis.core.factory.steps.ReportingStepDecorator
 import io.qalipsis.core.factory.testDag
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyNever
 import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
+import io.qalipsis.test.mockk.verifyOnce
 import io.qalipsis.test.time.QalipsisTimeAssertions
 import io.qalipsis.test.time.measureTime
 import kotlinx.coroutines.CompletableDeferred
@@ -612,7 +613,7 @@ internal class RunnerImplTest {
                     "1 record(s) could not be processed, because their minion completed before"
                 )
             }
-            coVerify(exactly = 0) { reportLiveStateRegistry.recordFailedStepExecution(any(), any(), any(), any(), any()) }
+            coVerifyNever { reportLiveStateRegistry.recordFailedStepExecution(any(), any(), any(), any(), any()) }
             confirmVerified(reportLiveStateRegistry)
         }
 
@@ -667,7 +668,7 @@ internal class RunnerImplTest {
 
             // then
             step.assertExecutionCount(1)
-            coVerify(exactly = 1) {
+            coVerifyOnce {
                 reportLiveStateRegistry.put(
                     "my-campaign", "my-scenario", "", ReportMessageSeverity.INFO,
                     match<String> { it.contains("in the zone ca") && it.contains("1 steps were delayed") }
@@ -693,7 +694,7 @@ internal class RunnerImplTest {
 
             // then
             step.assertExecutionCount(1)
-            coVerify(exactly = 0) { eventsPublisher.awaitCapacity() }
+            coVerifyNever { eventsPublisher.awaitCapacity() }
             confirmVerified(reportLiveStateRegistry)
         }
 
@@ -715,10 +716,10 @@ internal class RunnerImplTest {
             lossListener.captured(1000) // Lost after the campaign.
 
             // then
-            verify(exactly = 1) { lossCounter.increment(3.0) }
-            verify(exactly = 1) { lossCounter.increment(4.0) }
+            verifyOnce { lossCounter.increment(3.0) }
+            verifyOnce { lossCounter.increment(4.0) }
             listOf("my-scenario", "other-scenario").forEach { scenario ->
-                coVerify(exactly = 1) {
+                coVerifyOnce {
                     reportLiveStateRegistry.put(
                         "my-campaign", scenario, "", ReportMessageSeverity.WARN,
                         "7 events of the campaign could not be exported by a factory in the zone ca and are lost"

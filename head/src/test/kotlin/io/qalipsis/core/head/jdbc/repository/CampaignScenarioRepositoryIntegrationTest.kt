@@ -107,7 +107,8 @@ internal class CampaignScenarioRepositoryIntegrationTest : AbstractPostgreSQLTes
             CampaignScenarioEntity(
                 campaign1.id,
                 "the-other-scenario",
-                minionsCount = 231
+                minionsCount = 231,
+                scenarioVersion = "1.2"
             )
         )
         val openScenarioOnCampaign2 =

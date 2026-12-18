@@ -59,6 +59,14 @@ internal class ScenarioBindingContext(
      */
     private val stepLocations = IdentityHashMap<StepSpecification<*, *, *>, SourceLocation>()
 
+    private val mutableStepTypes = sortedSetOf<String>()
+
+    /**
+     * Types of the steps bound so far.
+     */
+    val stepTypes: Set<String>
+        get() = mutableStepTypes
+
     /**
      * Steps having a name in the document, to detect the duplicates and to find the referenced ones.
      */
@@ -145,6 +153,7 @@ internal class ScenarioBindingContext(
         val binder = stepBinders[type]
             ?: throw item.errorOn(type, "The step '$type' is unknown, expected: ${stepBinders.keys.sorted().joinToString()}")
         verifyPlacement(binder, anchor, item)
+        mutableStepTypes += type
 
         // The options of a step can be written in a short form.
         val node = binder.properties.normalize(content)

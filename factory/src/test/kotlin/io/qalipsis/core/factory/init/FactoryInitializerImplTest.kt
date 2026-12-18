@@ -21,6 +21,18 @@
 
 package io.qalipsis.core.factory.init
 
+import assertk.assertions.containsExactly
+import io.qalipsis.test.mockk.verifyNever
+import io.qalipsis.test.mockk.verifyOnce
+import java.time.Instant
+import io.qalipsis.core.campaigns.ScenarioSummary
+import io.qalipsis.core.campaigns.ScenarioParameterSummary
+import io.qalipsis.api.scenario.ScenarioParameter
+import io.qalipsis.api.scenario.ScenarioSource
+import io.qalipsis.core.executionprofile.DefaultExecutionProfileConfiguration
+import io.qalipsis.core.campaigns.ScenarioConfiguration
+import io.mockk.impl.annotations.MockK
+import io.qalipsis.core.scenario.CampaignSpecificationBuilder
 import assertk.Assert
 import assertk.all
 import assertk.assertThat
@@ -45,6 +57,7 @@ import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.impl.annotations.SpyK
 import io.mockk.justRun
 import io.mockk.spyk
+import io.mockk.verify
 import io.mockk.verifyOrder
 import io.qalipsis.api.exceptions.InvalidSpecificationException
 import io.qalipsis.api.runtime.DirectedAcyclicGraph
@@ -92,6 +105,7 @@ import io.qalipsis.test.mockk.relaxedMockk
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertDoesNotThrow
@@ -157,9 +171,18 @@ internal class FactoryInitializerImplTest {
     @RelaxedMockK
     private lateinit var localAssignmentStore: LocalAssignmentStore
 
+    @MockK
+    private lateinit var campaignSpecificationBuilder: CampaignSpecificationBuilder
+
     // Generous enough for a slow or loaded machine, where the conversion of the scenarios is dominated by the
     // first instrumentation of the mocked classes.
     private val conversionTimeout: Duration = Duration.ofSeconds(8)
+
+    @BeforeEach
+    internal fun setUp() {
+        // The initializer is created lazily, possibly while recording a stub: its dependencies are stubbed before.
+        every { campaignSpecificationBuilder.stepTypes } returns setOf("http.request", "pipe")
+    }
 
     private val factoryInitializer: FactoryInitializerImpl by lazy(LazyThreadSafetyMode.NONE) {
         spyk(
@@ -177,7 +200,8 @@ internal class FactoryInitializerImplTest {
                 factoryConfiguration,
                 handshakeBlocker,
                 conversionTimeout,
-                localAssignmentStore = localAssignmentStore
+                localAssignmentStore = localAssignmentStore,
+                campaignSpecificationBuilders = listOf(campaignSpecificationBuilder)
             ), recordPrivateCalls = true
         )
     }
@@ -761,13 +785,236 @@ internal class FactoryInitializerImplTest {
         coVerify {
             factoryInitializer.convertScenario(eq("scenario-2"), refEq(scenarioSpecification2))
             factoryInitializer.convertScenario(eq("scenario-1"), refEq(scenarioSpecification1))
-            initializationContext.startHandshake(capture(publishedScenarios))
+            initializationContext.startHandshake(capture(publishedScenarios), any())
         }
         publishedScenarios.toSet().let {
             assertEquals(2, it.flatten().size)
             assertTrue(it.flatten().contains(scenario1))
             assertTrue(it.flatten().contains(scenario2))
         }
+    }
+
+    @Test
+    @Timeout(30)
+    fun `given scenarios already loaded when refreshing then the replaced ones are destroyed and the absent ones removed`() {
+        // given
+        val replaced: Scenario = relaxedMockk { every { name } returns "replaced" }
+        val absent: Scenario = relaxedMockk { every { name } returns "absent" }
+        every { scenarioRegistry.all() } returns listOf(replaced, absent)
+        val specification: ConfiguredScenarioSpecification = relaxedMockk { }
+        every { scenarioSpecificationsKeeper.scenariosSpecifications } returns mapOf("replaced" to specification)
+        val newVersion: Scenario = relaxedMockk { every { name } returns "replaced" }
+        every { factoryInitializer.convertScenario(eq("replaced"), refEq(specification)) } returns newVersion
+        coJustRun { initializationContext.startHandshake(any()) }
+
+        // when
+        factoryInitializer.refresh()
+
+        // then
+        verify {
+            scenarioRegistry.remove("absent")
+            replaced.destroy()
+            absent.destroy()
+        }
+        verifyNever {
+            scenarioRegistry.remove("replaced")
+            newVersion.destroy()
+        }
+        coVerify { initializationContext.startHandshake(listOf(newVersion), sortedSetOf("http.request", "pipe")) }
+    }
+
+    @Test
+    @Timeout(30)
+    fun `given a configuration of a campaign when configuring then the scenario is replaced until it is restored`() {
+        // given
+        val specification: ConfiguredScenarioSpecification = relaxedMockk { }
+        val original = loadScenario("my-scenario", specification)
+        val configuredSpecification: ConfiguredScenarioSpecification = relaxedMockk { }
+        every { campaignSpecificationBuilder.build(refEq(specification), mapOf("load.minions" to "200")) } returns configuredSpecification
+        val configured: Scenario = relaxedMockk {
+            every { name } returns "my-scenario"
+            every { dags } returns emptyList()
+        }
+        every { factoryInitializer.convertScenario(eq("my-scenario"), refEq(configuredSpecification)) } returns configured
+        every { scenarioRegistry.contains(any()) } returns true
+        every { scenarioRegistry["my-scenario"] } returnsMany listOf(original, configured)
+
+        // when
+        factoryInitializer.configureScenarios(
+            mapOf("my-scenario" to campaignScenario(mapOf("load.minions" to "200")), "other-scenario" to campaignScenario())
+        )
+
+        // then
+        verify { factoryInitializer.convertScenario(eq("my-scenario"), refEq(configuredSpecification)) }
+        verifyOnce { campaignSpecificationBuilder.build(any<ConfiguredScenarioSpecification>(), any()) }
+        verifyNever { configured.destroy() }
+
+        // when
+        factoryInitializer.restoreScenarios()
+
+        // then
+        verifyOrder {
+            configured.destroy()
+            scenarioRegistry.add(refEq(original))
+        }
+        verifyNever { original.destroy() }
+    }
+
+    @Test
+    @Timeout(30)
+    fun `given a scenario not built by a builder when configuring then the configuration is refused`() {
+        // given
+        val specification: ConfiguredScenarioSpecification = relaxedMockk { }
+        loadScenario("my-scenario", specification)
+        every { campaignSpecificationBuilder.build(any<ConfiguredScenarioSpecification>(), any()) } returns null
+        every { scenarioRegistry.contains(any()) } returns true
+
+        // when
+        val exception = assertThrows<IllegalArgumentException> {
+            factoryInitializer.configureScenarios(mapOf("my-scenario" to campaignScenario(mapOf("load.minions" to "200"))))
+        }
+
+        // then
+        assertThat(exception.message).isEqualTo("The scenario my-scenario does not support a configuration for the campaign")
+        verifyOnce { factoryInitializer.convertScenario(any(), any()) }
+    }
+
+    @Test
+    @Timeout(30)
+    fun `given a document of the campaign when configuring then the scenario is added until it is restored`() {
+        // given
+        loadScenario("my-scenario", relaxedMockk { })
+        val specification: ConfiguredScenarioSpecification = relaxedMockk { }
+        every { campaignSpecificationBuilder.build("campaign-scenario", "the document", mapOf("a" to "b")) } returns specification
+        val added: Scenario = relaxedMockk {
+            every { name } returns "campaign-scenario"
+            every { dags } returns emptyList()
+        }
+        every { factoryInitializer.convertScenario(eq("campaign-scenario"), refEq(specification)) } returns added
+        every { scenarioRegistry["campaign-scenario"] } returnsMany listOf(null, null, added)
+
+        // when
+        factoryInitializer.configureScenarios(
+            mapOf("campaign-scenario" to campaignScenario(mapOf("a" to "b"), descriptor = "the document"))
+        )
+
+        // then
+        verify { factoryInitializer.convertScenario(eq("campaign-scenario"), refEq(specification)) }
+
+        // when
+        factoryInitializer.restoreScenarios()
+
+        // then
+        verifyOrder {
+            added.destroy()
+            scenarioRegistry.remove("campaign-scenario")
+        }
+    }
+
+    @Test
+    @Timeout(30)
+    fun `given a document of the campaign for a scenario in Kotlin when configuring then it is refused`() {
+        // given
+        loadScenario("my-scenario", relaxedMockk { })
+        every { scenarioRegistry["my-scenario"] } returns relaxedMockk { every { source } returns ScenarioSource.CODE }
+
+        // when
+        val exception = assertThrows<IllegalArgumentException> {
+            factoryInitializer.configureScenarios(mapOf("my-scenario" to campaignScenario(descriptor = "the document")))
+        }
+
+        // then
+        assertThat(exception.message).isEqualTo(
+            "The scenario my-scenario of the factory is written in Kotlin and cannot be replaced by a declarative scenario"
+        )
+        verifyNever { campaignSpecificationBuilder.build(any<String>(), any(), any()) }
+    }
+
+    private fun campaignScenario(configuration: Map<String, String> = emptyMap(), descriptor: String = "") =
+        ScenarioConfiguration(1, DefaultExecutionProfileConfiguration(), configuration = configuration, descriptor = descriptor)
+
+    /**
+     * Loads the scenario [name] from [specification] with a refresh, and returns it.
+     */
+    @Test
+    fun `given a document when dry-running then the scenarios are described without being made available`() {
+        // given
+        val specification: ConfiguredScenarioSpecification = relaxedMockk { }
+        every { campaignSpecificationBuilder.buildAll("the document") } returns mapOf("uploaded" to specification)
+        val built: Scenario = relaxedMockk {
+            every { name } returns "uploaded"
+            every { version } returns "1"
+            every { builtAt } returns Instant.EPOCH
+            every { source } returns ScenarioSource.FILE
+            every { minionsCount } returns 3
+            every { parameters } returns listOf(ScenarioParameter("target.url", "string", required = true))
+            every { dags } returns emptyList()
+        }
+        every { factoryInitializer["buildScenario"]("uploaded", refEq(specification), false) } returns built
+
+        // when
+        val summaries = factoryInitializer.dryRun("the document")
+
+        // then
+        assertThat(summaries.single()).all {
+            prop(ScenarioSummary::name).isEqualTo("uploaded")
+            prop(ScenarioSummary::source).isEqualTo(ScenarioSource.FILE)
+            prop(ScenarioSummary::minionsCount).isEqualTo(3)
+            prop(ScenarioSummary::parameters).containsExactly(ScenarioParameterSummary("target.url", "string", required = true))
+        }
+        verify { built.destroy() }
+        confirmVerified(scenarioRegistry)
+    }
+
+    @Test
+    fun `given no builder for the documents when dry-running then the document is refused`() {
+        // given
+        every { campaignSpecificationBuilder.buildAll(any()) } returns null
+
+        // when
+        val exception = assertThrows<IllegalArgumentException> { factoryInitializer.dryRun("the document") }
+
+        // then
+        assertThat(exception.message).isEqualTo("The factory does not support the declarative scenarios")
+    }
+
+    private fun loadScenario(name: String, specification: ConfiguredScenarioSpecification): Scenario {
+        every { scenarioSpecificationsKeeper.scenariosSpecifications } returns mapOf(name to specification)
+        val scenario: Scenario = relaxedMockk {
+            every { this@relaxedMockk.name } returns name
+            every { dags } returns emptyList()
+        }
+        every { factoryInitializer.convertScenario(eq(name), refEq(specification)) } returns scenario
+        coJustRun { initializationContext.startHandshake(any()) }
+        factoryInitializer.refresh()
+        return scenario
+    }
+
+    @Test
+    @Timeout(30)
+    fun `given a failing conversion when refreshing then the scenarios previously loaded are restored`() {
+        // given
+        val previous: Scenario = relaxedMockk {
+            every { name } returns "my-scenario"
+            every { dags } returns emptyList()
+        }
+        val partiallyConverted: Scenario = relaxedMockk { every { name } returns "my-scenario" }
+        every { scenarioRegistry.all() } returnsMany listOf(listOf(previous), listOf(partiallyConverted))
+        every { scenarioSpecificationsKeeper.scenariosSpecifications } returns mapOf("my-scenario" to relaxedMockk<ConfiguredScenarioSpecification>())
+        val exception = RuntimeException("conversion failed")
+        every { factoryInitializer.convertScenario(any(), any()) } throws exception
+
+        // when
+        assertThrows<ExitStatusException> { factoryInitializer.refresh() }
+
+        // then
+        verifyOrder {
+            scenarioRegistry.remove("my-scenario")
+            partiallyConverted.destroy()
+            scenarioRegistry.add(refEq(previous))
+        }
+        verifyNever { previous.destroy() }
+        coVerifyNever { initializationContext.startHandshake(any()) }
     }
 
     @Test

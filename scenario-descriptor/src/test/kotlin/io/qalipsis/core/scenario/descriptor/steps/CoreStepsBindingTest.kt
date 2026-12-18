@@ -36,7 +36,6 @@ import ch.qos.logback.core.read.ListAppender
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.context.StepError
 import io.qalipsis.api.meters.steps.TimerMeterStepSpecificationImpl
@@ -52,6 +51,7 @@ import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.api.steps.ValidationStepSpecification
 import io.qalipsis.api.steps.VerificationStepSpecification
 import io.qalipsis.core.scenario.descriptor.TestAssembler
+import io.qalipsis.test.mockk.verifyOnce
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -137,11 +137,11 @@ internal class CoreStepsBindingTest {
         coEvery { context.send(any()) } answers { sent += firstArg<Any?>() }
 
         bind<CatchExhaustedContextStepSpecification<Any?>>("catchExhaustedContext: { send: \"'fallback'\" }").block(context)
-        verify(exactly = 1) { context.isExhausted = false }
+        verifyOnce { context.isExhausted = false }
         assertThat(sent).containsExactly("fallback")
 
         bind<CatchExhaustedContextStepSpecification<Any?>>("catchExhaustedContext: { recover: false }").block(context)
-        verify(exactly = 1) { context.isExhausted = false }
+        verifyOnce { context.isExhausted = false }
         assertThat(sent).containsExactly("fallback")
     }
 

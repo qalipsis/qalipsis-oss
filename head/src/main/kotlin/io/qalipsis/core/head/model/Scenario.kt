@@ -51,5 +51,8 @@ data class Scenario(
     @field:Positive
     @field:Max(1000000)
     @field:Schema(description = "Number of minions executed in the scenario", required = true, example = "100")
-    val minionsCount: Int
+    val minionsCount: Int,
+
+    @field:Schema(description = "Version of the scenario executed in the campaign", required = false, example = "1.2")
+    val scenarioVersion: String? = null
 )

@@ -20,6 +20,8 @@ package io.qalipsis.api.processors.scenario
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.isEmpty
+import assertk.assertions.containsExactly
 import assertk.assertions.containsOnly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
@@ -34,6 +36,7 @@ import io.micronaut.inject.qualifiers.Qualifiers
 import io.mockk.every
 import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.ScenarioLoader
+import io.qalipsis.api.scenario.ScenarioParameter
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
@@ -151,6 +154,13 @@ internal class ScenarioAnnotationProcessorTest {
         // when
         val beforeLoad = Instant.now()
         val scenariosLoader = createScenariosLoader()
+        assertThat(scenariosLoader.associate { it.name to it.parameters }).all {
+            key("a-method-outside-a-class").containsExactly(
+                ScenarioParameter("this-is-a-test", "duration", required = true, description = "Pause"),
+                ScenarioParameter("this-is-another-test", "integer", required = false, defaultValue = "10")
+            )
+            key("a-method-inside-a-class").isEmpty()
+        }
         scenariosLoader.forEach { scenariosProvider ->
             assertThat(scenariosProvider).all {
                 prop(ScenarioLoader::name).isNotNull().matches(Regex("^[-0-9a-z]+$"))

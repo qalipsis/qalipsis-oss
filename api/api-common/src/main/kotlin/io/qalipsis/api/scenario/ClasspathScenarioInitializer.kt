@@ -220,29 +220,49 @@ class ClasspathScenarioInitializer : ScenarioFactory {
                 exactMatchers.contains(scenarioName) || patternMatchers.any { pattern -> pattern.matches(scenarioName) }
             }
 
-            // Executes the load on the scenario loaders one-by-one.
-            val result = filteredLoaders.mapValues { (scenarioName, loader) ->
-                LOADING_SEMAPHORE.acquire()
-                val scenarioSpecification = try {
-                    // Set the name globally to make it available to the newScenario function.
-                    CURRENT_SCENARIO_NAME = scenarioName
-                    loader.load(injector)
-                    CURRENT_SCENARIO_SPECIFICATION!!
-                } finally {
-                    LOADING_SEMAPHORE.release()
-                }
+            return load(injector, filteredLoaders.values)
+        }
 
-                scenarioSpecification.description = loader.description?.takeUnless(String::isNullOrBlank)
-                scenarioSpecification.version = loader.version
-                scenarioSpecification.builtAt = loader.builtAt
+        /**
+         * Creates the specifications of the scenarios of [loaders], one after the other, without registering them.
+         *
+         * @param injector injection utility for beans and properties
+         */
+        fun load(
+            injector: Injector,
+            loaders: Collection<ScenarioLoader>
+        ): Map<ScenarioName, ConfiguredScenarioSpecification> =
+            loaders.associate { loader -> loader.name to load(injector, loader) }
 
-                scenarioSpecification
+        private fun load(injector: Injector, loader: ScenarioLoader): ConfiguredScenarioSpecification {
+            LOADING_SEMAPHORE.acquire()
+            val scenarioSpecification = try {
+                // Set the name globally to make it available to the newScenario function.
+                CURRENT_SCENARIO_NAME = loader.name
+                loader.load(injector)
+                CURRENT_SCENARIO_SPECIFICATION!!
+            } finally {
+                CURRENT_SCENARIO_NAME = null
+                CURRENT_SCENARIO_SPECIFICATION = null
+                LOADING_SEMAPHORE.release()
             }
 
-            CURRENT_SCENARIO_NAME = null
-            CURRENT_SCENARIO_SPECIFICATION = null
+            scenarioSpecification.description = loader.description?.takeUnless(String::isNullOrBlank)
+            scenarioSpecification.version = loader.version
+            scenarioSpecification.builtAt = loader.builtAt
+            // The scenarios declared in files set their parameters when they are assembled.
+            parametersOf(loader).takeIf { it.isNotEmpty() }?.let { scenarioSpecification.parameters = it }
+            return scenarioSpecification
+        }
 
-            return result
+        /**
+         * Reads the parameters of the loader. The loaders generated before the parameters existed do not implement
+         * the function, since the default of the Kotlin interface is not visible to Java.
+         */
+        private fun parametersOf(loader: ScenarioLoader) = try {
+            loader.parameters
+        } catch (e: AbstractMethodError) {
+            emptyList()
         }
     }
 }

@@ -23,8 +23,10 @@ package io.qalipsis.core.scenario.descriptor.binding
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.containsOnly
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
@@ -46,6 +48,8 @@ import io.qalipsis.api.executionprofile.TimeFrameExecutionProfile
 import io.qalipsis.api.retry.BackoffRetryPolicy
 import io.qalipsis.api.retry.NoRetryPolicy
 import io.qalipsis.api.scenario.ConfiguredScenarioSpecification
+import io.qalipsis.api.scenario.ScenarioSource
+import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.steps.PipeStepSpecification
 import io.qalipsis.api.steps.SimpleStepSpecification
@@ -103,10 +107,19 @@ internal class ScenarioAssemblerTest {
     }
 
     @Test
+    internal fun `should record the types of the steps used under load, in stages and in background`() {
+        val scenario = assemble(load = "- stage: [ returns: 1 ]", background = "[ pipe: ]")
+
+        assertThat((scenario as ScenarioSpecification).stepTypes).containsOnly("stage", "returns", "pipe")
+    }
+
+    @Test
     internal fun `should keep the defaults of the DSL`() {
         val scenario = assemble("")
 
         assertThat(scenario.minionsCount).isEqualTo(1)
+        assertThat((scenario as ScenarioSpecification).source).isEqualTo(ScenarioSource.FILE)
+        assertThat(scenario.parameters).isEmpty()
         assertThat(scenario.executionProfile).isNotNull().isInstanceOf(ImmediateExecutionProfile::class)
         assertThat(scenario.rootSteps.single()).all {
             prop(StepSpecification<*, *, *>::iterations).isEqualTo(1)

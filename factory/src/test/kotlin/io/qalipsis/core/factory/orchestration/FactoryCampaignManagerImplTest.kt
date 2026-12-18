@@ -75,8 +75,10 @@ import io.qalipsis.core.executionprofile.RegularExecutionProfileConfiguration
 import io.qalipsis.core.executionprofile.Stage
 import io.qalipsis.core.executionprofile.StageExecutionProfileConfiguration
 import io.qalipsis.core.executionprofile.TimeFrameExecutionProfileConfiguration
+import io.qalipsis.core.campaigns.ScenarioConfiguration
 import io.qalipsis.core.factory.campaign.Campaign
 import io.qalipsis.core.factory.communication.FactoryChannel
+import io.qalipsis.core.factory.init.ScenariosInitializer
 import io.qalipsis.core.factory.orchestration.catadioptre.assignableScenariosExecutionProfiles
 import io.qalipsis.core.factory.orchestration.catadioptre.convertExecutionProfile
 import io.qalipsis.core.factory.orchestration.catadioptre.runningCampaign
@@ -91,6 +93,7 @@ import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyOnce
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
@@ -144,6 +147,9 @@ internal class FactoryCampaignManagerImplTest {
     @RelaxedMockK
     private lateinit var meterRegistry: CampaignMeterRegistry
 
+    @RelaxedMockK
+    private lateinit var scenariosInitializer: ScenariosInitializer
+
     @BeforeEach
     internal fun setUp() {
         every { contextConsumerOptional.get() } returns contextConsumer
@@ -175,11 +181,13 @@ internal class FactoryCampaignManagerImplTest {
             val scenarioExecutionProfileConfiguration1 = mockk<ExecutionProfileConfiguration>("profile-configuration-1")
             val scenarioExecutionProfileConfiguration2 = mockk<ExecutionProfileConfiguration>("profile-configuration-2")
             val scenarioExecutionProfileConfiguration3 = mockk<ExecutionProfileConfiguration>("profile-configuration-3")
-            every { campaign.scenarios } returns mapOf(
+            val campaignScenarios = mapOf<String, ScenarioConfiguration>(
                 "scenario-1" to relaxedMockk { every { executionProfileConfiguration } returns scenarioExecutionProfileConfiguration1 },
                 "scenario-2" to relaxedMockk { every { executionProfileConfiguration } returns scenarioExecutionProfileConfiguration2 },
-                "scenario-3" to relaxedMockk { every { executionProfileConfiguration } returns scenarioExecutionProfileConfiguration3 }
+                "scenario-3" to relaxedMockk { every { executionProfileConfiguration } returns scenarioExecutionProfileConfiguration3 },
+                "not-assigned" to relaxedMockk()
             )
+            every { campaign.scenarios } returns campaignScenarios
             val convertedExecutionProfile1 = mockk<ExecutionProfile>("converted-profile-1")
             val convertedExecutionProfile2 = mockk<ExecutionProfile>("converted-profile-2")
             every {
@@ -203,6 +211,7 @@ internal class FactoryCampaignManagerImplTest {
                 scenarioRegistry.contains("scenario-1")
                 scenarioRegistry.contains("scenario-2")
                 scenarioRegistry.contains("scenario-3")
+                scenariosInitializer.configureScenarios(campaignScenarios.filterKeys { it != "not-assigned" })
                 scenarioRegistry.get("scenario-1")
                 factoryCampaignManager["convertExecutionProfile"](
                     refEq(scenarioExecutionProfileConfiguration1),
@@ -247,7 +256,9 @@ internal class FactoryCampaignManagerImplTest {
         Optional.of(contextConsumer),
         campaignReportLiveStateRegistry,
         meterRegistry,
-        this
+        this,
+        scenariosInitializer = { scenariosInitializer },
+        ioDispatcher = Dispatchers.Unconfined
     )
 
     @Test
@@ -1078,7 +1089,9 @@ internal class FactoryCampaignManagerImplTest {
                 campaignReportLiveStateRegistry,
                 meterRegistry,
                 this,
-                minionGracefulShutdown = Duration.ofMillis(5)
+                minionGracefulShutdown = Duration.ofMillis(5),
+                scenariosInitializer = { scenariosInitializer },
+                ioDispatcher = Dispatchers.Unconfined
             )
             val countLatch = SuspendedCountLatch(3)
             coEvery { minionsKeeper.shutdownMinion(any()) } coAnswers { countLatch.decrement() }
@@ -1171,7 +1184,9 @@ internal class FactoryCampaignManagerImplTest {
             campaignReportLiveStateRegistry,
             meterRegistry,
             this,
-            scenarioGracefulShutdown = Duration.ofMillis(1)
+            scenarioGracefulShutdown = Duration.ofMillis(1),
+            scenariosInitializer = { scenariosInitializer },
+            ioDispatcher = Dispatchers.Unconfined
         )
         factoryCampaignManager.runningCampaign(relaxedMockk {
             every { softTimeout } returns Instant.MAX
@@ -1217,7 +1232,9 @@ internal class FactoryCampaignManagerImplTest {
             // The failure of the scenario is expected: it must not leak as an uncaught exception into other tests.
             CoroutineScope(
                 coroutineContext + SupervisorJob(coroutineContext[Job]) + CoroutineExceptionHandler { _, _ -> }
-            )
+            ),
+            scenariosInitializer = { scenariosInitializer },
+            ioDispatcher = Dispatchers.Unconfined
         )
 
         // when
@@ -1294,6 +1311,7 @@ internal class FactoryCampaignManagerImplTest {
                     )
                 }
             })
+            scenariosInitializer.restoreScenarios()
             sharedStateRegistry.clear()
         }
         assertThat(factoryCampaignManager).all {

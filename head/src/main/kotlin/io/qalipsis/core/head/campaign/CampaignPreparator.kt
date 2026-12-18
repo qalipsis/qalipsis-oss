@@ -10,6 +10,7 @@ import io.qalipsis.core.head.jdbc.entity.CampaignEntity
 import io.qalipsis.core.head.jdbc.entity.CampaignScenarioEntity
 import io.qalipsis.core.head.jdbc.repository.CampaignRepository
 import io.qalipsis.core.head.jdbc.repository.CampaignScenarioRepository
+import io.qalipsis.core.head.jdbc.repository.ScenarioRepository
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.head.model.converter.CampaignConfigurationConverter
 import io.qalipsis.core.head.security.TenantProvider
@@ -33,6 +34,7 @@ class CampaignPreparator(
     private val campaignRepository: CampaignRepository,
     private val campaignScenarioRepository: CampaignScenarioRepository,
     private val campaignConfigurationConverter: CampaignConfigurationConverter,
+    private val scenarioRepository: ScenarioRepository,
     private val hooks: List<CampaignHook>
 ) {
 
@@ -72,8 +74,17 @@ class CampaignPreparator(
             )
         )
 
+        // When the factories have different versions of a scenario, the latest built is recorded.
+        val versions = scenarioRepository.findActiveByName(tenant, runningCampaign.scenarios.keys)
+            .groupBy { it.name }
+            .mapValues { (_, scenarios) -> scenarios.maxBy { it.builtAt }.scenarioVersion }
         campaignScenarioRepository.saveAll(runningCampaign.scenarios.map { (scenarioName, scenario) ->
-            CampaignScenarioEntity(campaignId = campaign.id, name = scenarioName, minionsCount = scenario.minionsCount)
+            CampaignScenarioEntity(
+                campaignId = campaign.id,
+                name = scenarioName,
+                minionsCount = scenario.minionsCount,
+                scenarioVersion = versions[scenarioName]
+            )
         }).count()
         return runningCampaign
     }

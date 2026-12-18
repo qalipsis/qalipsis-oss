@@ -99,6 +99,32 @@ internal class DeclaredScenarioConfigurationTest {
     }
 
     @Test
+    internal fun `should read the values of the campaign before the other sources`() {
+        val configuration = configuration(
+            """
+            target.url: http://default
+            load.minions: { type: integer, default: 100 }
+            """, "load.minions" to 20, "target.url" to "http://properties",
+            overrides = mapOf("load.minions" to "300", "other.key" to "campaign")
+        )
+        configuration.verify()
+
+        assertThat(configuration.property("load.minions")).isEqualTo(300L)
+        assertThat(configuration.property("target.url")).isEqualTo("http://properties")
+        assertThat(configuration.property("other.key")).isEqualTo("campaign")
+    }
+
+    @Test
+    internal fun `should refuse a value of the campaign for a secret`() {
+        val configuration = configuration(
+            "token: { secret: true }", "qalipsis.secrets.token" to "abcdef", overrides = mapOf("token" to "clear")
+        )
+
+        assertThat(assertThrows<DescriptorException> { configuration.verify() }.message)
+            .isEqualTo("test.yaml:1:1: The secret 'token' cannot be set in the configuration of a campaign")
+    }
+
+    @Test
     internal fun `should refuse a declared secret as a property`() {
         val configuration = configuration("token: { secret: true }", "token" to "abcdef")
 
@@ -128,11 +154,16 @@ internal class DeclaredScenarioConfigurationTest {
     /**
      * Creates the configuration from its declaration in YAML and the properties set in the environment.
      */
-    private fun configuration(source: String, vararg properties: Pair<String, Any>): DeclaredScenarioConfiguration {
+    private fun configuration(
+        source: String,
+        vararg properties: Pair<String, Any>,
+        overrides: Map<String, String> = emptyMap()
+    ): DeclaredScenarioConfiguration {
         context = ApplicationContext.run(mapOf(*properties))
         val declarations = DescriptorParser.parse("test.yaml", source.trimIndent()).single().asObject()
         return DeclaredScenarioConfiguration(
-            context.environment, context.getBeansOfType(SecretResolver::class.java), ConfigurationDeclaration.parse(declarations)
+            context.environment, context.getBeansOfType(SecretResolver::class.java), ConfigurationDeclaration.parse(declarations),
+            overrides
         )
     }
 }

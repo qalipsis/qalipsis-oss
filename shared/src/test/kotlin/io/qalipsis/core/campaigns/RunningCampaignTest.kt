@@ -174,6 +174,10 @@ internal class RunningCampaignTest {
                 ),
                 "scenario-5" to ScenarioConfiguration(123, TimeFrameExecutionProfileConfiguration(764, 564)),
                 "scenario-6" to ScenarioConfiguration(123, DefaultExecutionProfileConfiguration()),
+                "scenario-7" to ScenarioConfiguration(
+                    123, DefaultExecutionProfileConfiguration(),
+                    configuration = mapOf("target.url" to "http://campaign"), descriptor = "qalipsis: 1"
+                ),
             )
         ).apply {
             broadcastChannel = "broadcast-channel"
