@@ -23,12 +23,12 @@ package io.qalipsis.core.factory.steps.singleton
 
 import io.qalipsis.api.Executors
 import io.qalipsis.api.annotations.StepConverter
-import io.qalipsis.api.lang.IdGenerator
 import io.qalipsis.api.messaging.Topic
 import io.qalipsis.api.steps.SingletonStepSpecification
 import io.qalipsis.api.steps.SingletonType
 import io.qalipsis.api.steps.Step
 import io.qalipsis.api.steps.StepCreationContext
+import io.qalipsis.api.steps.StepNames
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.api.steps.StepSpecificationConverter
 import io.qalipsis.api.steps.StepSpecificationDecoratorConverter
@@ -49,7 +49,6 @@ import kotlinx.coroutines.CoroutineScope
  */
 @StepConverter
 class SingletonStepSpecificationConverter(
-    private val idGenerator: IdGenerator,
     @Named(Executors.CAMPAIGN_EXECUTOR_NAME) private val coroutineScope: CoroutineScope
 ) : StepSpecificationDecoratorConverter<StepSpecification<*, *, *>>(),
     StepSpecificationConverter<SingletonProxyStepSpecification<*>> {
@@ -79,18 +78,15 @@ class SingletonStepSpecificationConverter(
 
             // A step is added as output to forward the data to the topic.
             // Since the step is technical, its name is prefixed by 2 underscores.
-            val consumer = TopicMirrorStep<Any?, Any?>("__${idGenerator.short()}", topic)
+            val consumer = TopicMirrorStep<Any?, Any?>(StepNames.technical("singleton-topic-mirror", spec.name), topic)
             decoratedStep.addNext(consumer)
             // No other next step can be added to a singleton step.
             creationContext.createdStep(NoMoreNextStepDecorator(decoratedStep))
 
             // All the next step specifications have to be decorated by [SingletonProxyStepSpecification].
+            // The next steps were all named when the scenario was loaded.
             spec.nextSteps.replaceAll {
                 // All the next steps are wrapped so that they can receive the data from the topic.
-                if (it.name.isBlank()) {
-                    // Create a name here to identify replaced steps.
-                    it.name = "_${it.type}_${idGenerator.short()}"
-                }
                 @Suppress("UNCHECKED_CAST")
                 SingletonProxyStepSpecification(
                     it.name,
@@ -110,11 +106,11 @@ class SingletonStepSpecificationConverter(
 
         val step = if (creationContext.directedAcyclicGraph.isUnderLoad) {
             // When a minion is executing the SingletonProxyStep, a record will be polled from the topic if any.
-            SingletonProxyStep("${spec.name}-singleton-proxy-${idGenerator.short()}", spec.topic)
+            SingletonProxyStep("${spec.name}-singleton-proxy", spec.topic)
         } else {
             // This DAG is not receiving any minion, so the next step has to be forced to be executed.
             TopicDataPushStep(
-                "${spec.name}-topic-data-push-${idGenerator.short()}",
+                "${spec.name}-topic-data-push",
                 spec.singletonStepName,
                 spec.topic,
                 coroutineScope = coroutineScope

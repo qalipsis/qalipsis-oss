@@ -18,7 +18,6 @@
 
 package io.qalipsis.api.steps
 
-import cool.graph.cuid.Cuid
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.StepSpecificationRegistry
@@ -62,7 +61,7 @@ class StageStepEndSpecification<START_INPUT, OUTPUT>(val start: StageStepSpecifi
 /**
  * Creates a group of steps, providing the ability to configure repetition, retry for the whole group.
  *
- * @param stageName name of the stage, defaults to a random name if left empty.
+ * @param stageName name of the stage, defaults to a generated name if left empty.
  * @param steps the rule to convert the input into the output.
  *
  * @author Eric Jessé
@@ -83,7 +82,8 @@ fun <OUTPUT> ScenarioSpecification.stage(
     // Replaces the new root by a stage start step.
 
     // We actually creates a start and end boundaries, surrounding the specifications to group.
-    val groupStartName = if (stageName.isBlank()) Cuid.createCuid() else stageName
+    // A blank name is replaced by a deterministic one when the scenario is loaded.
+    val groupStartName = stageName
     val start = StageStepStartSpecification<Unit>()
     start.scenario = this
     start.name = groupStartName
@@ -103,7 +103,7 @@ fun <OUTPUT> ScenarioSpecification.stage(
 /**
  * Creates a group of steps, providing the ability to configure repetition, retry for the whole group.
  *
- * @param stageName name of the stage, defaults to a random name if left empty.
+ * @param stageName name of the stage, defaults to a generated name if left empty.
  * @param steps the rule to convert the input into the output.
  *
  * @author Eric Jessé
@@ -114,7 +114,8 @@ fun <INPUT, OUTPUT> StepSpecification<*, INPUT, *>.stage(
 ): StageStepSpecification<INPUT, OUTPUT> {
 
     // We actually create a start and end boundaries, surrounding the specifications to group.
-    val groupStartName = if (stageName.isBlank() || stageName == "__") "__${Cuid.createCuid()}" else stageName
+    // A hidden deterministic name is generated when the scenario is loaded, if none is specified.
+    val groupStartName = stageName.ifBlank { StepNames.HIDDEN_PREFIX }
     val start = StageStepStartSpecification<INPUT>()
     start.scenario = this.scenario
     this.add(start)

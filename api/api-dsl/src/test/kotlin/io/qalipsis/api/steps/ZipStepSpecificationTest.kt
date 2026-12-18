@@ -20,11 +20,16 @@ package io.qalipsis.api.steps
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.hasSize
+import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
+import assertk.assertions.startsWith
 import io.qalipsis.api.scenario.ScenarioSpecification
+import io.qalipsis.api.scenario.StepSpecificationRegistry
+import io.qalipsis.api.scenario.TestScenarioFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -64,5 +69,20 @@ internal class ZipStepSpecificationTest {
         assertThat(
             previousStep.scenario.exists((nextStep as ZipStepSpecification<*, *>).secondaryStepName)
         ).isTrue()
+        assertThat(nextStep.secondaryStepName).startsWith("_zip-secondary-")
+    }
+
+    @Test
+    internal fun `given the same scenario described twice when generating the secondary step names then they are equal`() {
+        val names = (1..2).map {
+            val previousStep = DummyStepSpecification()
+            previousStep.scenario = TestScenarioFactory.scenario("my-scenario") as StepSpecificationRegistry
+            previousStep.zip(on = { it.returns(123) })
+            previousStep.zip(on = { it.returns(456) })
+            previousStep.nextSteps.map { (it as ZipStepSpecification<*, *>).secondaryStepName }
+        }
+
+        assertThat(names[0]).isEqualTo(names[1])
+        assertThat(names[0].toSet()).hasSize(2)
     }
 }

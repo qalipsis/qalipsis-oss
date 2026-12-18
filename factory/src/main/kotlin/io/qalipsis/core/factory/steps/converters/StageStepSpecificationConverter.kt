@@ -21,9 +21,9 @@
 
 package io.qalipsis.core.factory.steps.converters
 
-import cool.graph.cuid.Cuid
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.StepName
 import io.qalipsis.api.retry.RetryPolicy
 import io.qalipsis.api.steps.AbstractStep
 import io.qalipsis.api.steps.StageStepEndSpecification
@@ -31,6 +31,7 @@ import io.qalipsis.api.steps.StageStepSpecification
 import io.qalipsis.api.steps.StageStepStartSpecification
 import io.qalipsis.api.steps.Step
 import io.qalipsis.api.steps.StepCreationContext
+import io.qalipsis.api.steps.StepNames
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.api.steps.StepSpecificationConverter
 import io.qalipsis.core.factory.orchestration.MinionsKeeper
@@ -81,7 +82,7 @@ class StageStepSpecificationConverter(
         val groupEndBoundaryStep = startStepsById.remove(spec.start.name)!!
         // Creates the step to proxy the addition of next step to the group.
         @Suppress("UNCHECKED_CAST")
-        return GroupEndProxy(groupEndBoundaryStep as StageStep<*, O>)
+        return GroupEndProxy(StepNames.technical("stage-end", spec.start.name), groupEndBoundaryStep as StageStep<*, O>)
     }
 
     /**
@@ -92,7 +93,7 @@ class StageStepSpecificationConverter(
      *
      * @author Eric Jessé
      */
-    class GroupEndProxy<O>(private val start: StageStep<*, O>) : AbstractStep<O, O>(Cuid.createCuid(), null) {
+    class GroupEndProxy<O>(name: StepName, private val start: StageStep<*, O>) : AbstractStep<O, O>(name, null) {
 
         override fun addNext(nextStep: Step<*, *>) {
             start.addNext(nextStep)

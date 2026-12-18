@@ -72,6 +72,8 @@ abstract class AbstractScenarioSpecificationWrapper(scenario: ScenarioSpecificat
         return wrappedScenario.buildDagId()
     }
 
+    override fun generateStepName(role: String): StepName = wrappedScenario.generateStepName(role)
+
     override fun insertRoot(newRoot: StepSpecification<*, *, *>, rootToShift: StepSpecification<*, *, *>) {
         return wrappedScenario.insertRoot(newRoot, rootToShift)
     }
