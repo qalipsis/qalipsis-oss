@@ -18,6 +18,8 @@
 
 package io.qalipsis.api.steps.datasource
 
+import io.micronaut.core.annotation.Introspected
+
 /**
  * Record issued from the extraction of a file or database table, representing a single value / item.
  *
@@ -26,6 +28,7 @@ package io.qalipsis.api.steps.datasource
  *
  * @author Eric Jessé
  */
+@Introspected
 data class DatasourceRecord<T : Any?>(
     val ordinal: Long,
     val value: T
