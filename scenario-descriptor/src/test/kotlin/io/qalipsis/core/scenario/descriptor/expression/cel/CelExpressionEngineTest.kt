@@ -36,6 +36,7 @@ import io.qalipsis.core.scenario.descriptor.expression.NotIntrospected
 import io.qalipsis.core.scenario.descriptor.expression.ReadCountingList
 import io.qalipsis.core.scenario.descriptor.expression.Samples
 import io.qalipsis.core.scenario.descriptor.expression.TemplateCompiler
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
@@ -156,6 +157,12 @@ internal class CelExpressionEngineTest {
             Arguments.of("input.first + input.second", 1 to 2, 3L),
             Arguments.of("input.a.b[1]", mapOf("a" to mapOf("b" to listOf(1, 2))), 2L),
             Arguments.of("input[1]", mapOf(1 to "x"), "x"),
+            // Keys unknown to CEL are read by their name.
+            Arguments.of("input.device_name", mapOf(ColumnName("device_name") to "D1"), "D1"),
+            Arguments.of("input['device_name']", mapOf(ColumnName("device_name") to "D"), "D"),
+            Arguments.of("input.SECONDS", mapOf(TimeUnit.SECONDS to "S"), "S"),
+            Arguments.of("'device_name' in input && !('other' in input)", mapOf(ColumnName("device_name") to 1), true),
+            Arguments.of("map(input, k, k)", mapOf(ColumnName("device_name") to 1, TimeUnit.SECONDS to 2, 3 to 3), listOf("device_name", "SECONDS", 3L)),
             Arguments.of("{'id': input.id, 'tags': input.tags}", Samples.order, mapOf("id" to 42L, "tags" to listOf("a", "b"))),
             Arguments.of(
                 "input.a[0].b == 'x' && input.c == null", jacksonObjectMapper().readTree("""{"a":[{"b":"x"}],"c":null}"""), true
@@ -189,5 +196,12 @@ internal class CelExpressionEngineTest {
             Arguments.of("toString(42)", null, "42"),
             Arguments.of("toJson({'id': 1})", null, """{"id":1}""")
         )
+    }
+
+    /**
+     * Key of a map that is neither a text, nor a number, nor an enum, as the identifiers of columns of a database driver.
+     */
+    private class ColumnName(private val name: String) {
+        override fun toString() = name
     }
 }
