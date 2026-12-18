@@ -34,7 +34,11 @@ import io.qalipsis.api.scenario.descriptor.Placement
 import io.qalipsis.api.scenario.descriptor.ScenarioDefaultsBinder
 import io.qalipsis.api.scenario.descriptor.StepAnchor
 import io.qalipsis.api.scenario.descriptor.StepBinder
+import io.qalipsis.api.scenario.descriptor.RecordTemplates
+import io.qalipsis.api.scenario.descriptor.RecordsDeclaration
+import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.properties
+import io.qalipsis.api.scenario.descriptor.records
 import io.qalipsis.api.scenario.descriptor.value
 import io.qalipsis.api.steps.AbstractStepSpecification
 import io.qalipsis.api.steps.BroadcastSpecification
@@ -128,5 +132,34 @@ internal class TestDefaultsBinder : ScenarioDefaultsBinder {
 
     companion object {
         var default: String? = null
+    }
+}
+
+/**
+ * Keeps the records it declares, to verify their evaluation.
+ */
+@PluginComponent
+internal class TestRecordsBinder : StepBinder {
+    override val type = "test.records"
+    override val placement = Placement.NEXT
+    override val properties = properties {
+        records(RECORDS, "Records to keep")
+        value("optional", Boolean::class, "Whether the records are optional")
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    override fun bind(anchor: StepAnchor, node: ObjectNode, context: BindingContext): StepSpecification<*, *, *> {
+        val required = context.value<Boolean>(node, "optional") != true
+        templates = context.records(node, RECORDS, setOf(EvaluationScope.INPUT), required)
+        return ((anchor as StepAnchor.Next).previous as StepSpecification<*, Any?, *>).onEach { }
+    }
+
+    companion object {
+        val RECORDS = RecordsDeclaration {
+            template("key", "Key of the record", required = true, shorthand = true)
+            template("value", "Value of the record")
+        }
+
+        var templates: RecordTemplates? = null
     }
 }

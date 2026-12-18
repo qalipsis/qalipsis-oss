@@ -122,7 +122,7 @@ internal class ExecuteBinder : StepBinder {
             val values = expressions(node.required(SEND), context, variables)
             return { scope, _ -> values.map { it.evaluate(scope) } }
         }
-        val item = itemName(node, context)
+        val item = context.itemVariable(node, AS, DEFAULT_ITEM, variables)
         val items = context.values(forEach, variables)
         val values = node[SEND]?.let { expressions(it, context, variables + item) } ?: listOf(expressionOf { it[item] })
         return { scope, stepContext ->
@@ -142,23 +142,11 @@ internal class ExecuteBinder : StepBinder {
         return nodes.map { context.expression(it, variables) }
     }
 
-    /**
-     * Returns the name of the variable for the items, which should be usable in the expressions without hiding another one.
-     */
-    private fun itemName(node: ObjectNode, context: BindingContext): String {
-        val name = context.value<String>(node, AS) ?: return DEFAULT_ITEM
-        if (!IDENTIFIER.matches(name) || name in INPUT_AND_CONTEXT) {
-            throw node.required(AS).error("The name of variable '$name' is not valid")
-        }
-        return name
-    }
-
     private companion object {
         const val SEND = "send"
         const val FOR_EACH = "forEach"
         const val AS = "as"
         const val DEFAULT_ITEM = "item"
-        val IDENTIFIER = Regex("[a-zA-Z_][a-zA-Z0-9_]*")
     }
 }
 

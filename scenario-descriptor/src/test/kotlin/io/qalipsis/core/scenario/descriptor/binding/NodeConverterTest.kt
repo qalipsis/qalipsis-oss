@@ -164,6 +164,7 @@ internal class NodeConverterTest {
             Arguments.of("500ms", Duration.ofMillis(500)),
             Arguments.of("PT2S", Duration.ofSeconds(2)),
             Arguments.of("graceful", CompletionMode.GRACEFUL),
+            Arguments.of("GraceFul", CompletionMode.GRACEFUL),
             Arguments.of("'{{ 2 * 3 }}'", 6),
             Arguments.of("'a{{ 2 * 3 }}'", "a6")
         )
