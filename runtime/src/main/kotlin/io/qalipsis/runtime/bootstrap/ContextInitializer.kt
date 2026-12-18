@@ -54,7 +54,8 @@ class ContextInitializer(
     private val withGui: Boolean,
     private val scenarioFiles: List<String> = emptyList(),
     private val scenarioFilesOnly: Boolean = false,
-    private val validate: Boolean = false
+    private val validate: Boolean = false,
+    private val scenarioSchema: File? = null
 ) {
 
     /**
@@ -124,6 +125,9 @@ class ContextInitializer(
             "The scenario files cannot be loaded by a head, only by a standalone process or a factory"
         }
         require(!validate || role == STANDALONE) { "The scenarios can only be validated in standalone mode" }
+        require(scenarioSchema == null || role == STANDALONE) {
+            "The schema of the scenarios can only be generated in standalone mode"
+        }
     }
 
     /**
@@ -196,6 +200,11 @@ class ContextInitializer(
         if (validate) {
             log.info { "Starting QALIPSIS to validate the scenarios" }
             environments += listOf(Environment.CLI, ExecutionEnvironments.TRANSIENT, ExecutionEnvironments.VALIDATE)
+            return
+        }
+        if (scenarioSchema != null) {
+            log.info { "Starting QALIPSIS to generate the schema of the scenarios" }
+            environments += listOf(Environment.CLI, ExecutionEnvironments.TRANSIENT)
             return
         }
         log.info { "Starting QALIPSIS in standalone mode" }

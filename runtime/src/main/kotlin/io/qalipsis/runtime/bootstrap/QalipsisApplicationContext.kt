@@ -36,7 +36,9 @@ import io.qalipsis.core.lifetime.FactoryStartupComponent
 import io.qalipsis.core.lifetime.HeadStartupComponent
 import io.qalipsis.core.lifetime.ProcessBlocker
 import io.qalipsis.core.lifetime.ProcessExitCodeSupplier
+import io.qalipsis.core.scenario.ScenarioSchemaProvider
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import java.io.PrintStream
 import java.util.Optional
 
@@ -46,7 +48,8 @@ import java.util.Optional
  * @author Eric Jessé
  */
 class QalipsisApplicationContext(
-    private val role: DeploymentRole
+    private val role: DeploymentRole,
+    private val scenarioSchema: File? = null
 ) {
 
     private lateinit var applicationContext: ApplicationContext
@@ -65,6 +68,9 @@ class QalipsisApplicationContext(
         this.applicationContext = applicationContext
         printBanner()
         activeEnvironments = applicationContext.environment.activeNames
+        if (scenarioSchema != null) {
+            return writeScenarioSchema(scenarioSchema)
+        }
         if (ExecutionEnvironments.VALIDATE in activeEnvironments) {
             return validateScenarios()
         }
@@ -104,6 +110,22 @@ class QalipsisApplicationContext(
         }
 
         return exitCode
+    }
+
+    /**
+     * Writes the JSON Schema of the declarative scenarios, describing the steps of the plugins of the classpath.
+     *
+     * @return [VALID_EXIT_CODE] when the schema was written, [INVALID_EXIT_CODE] otherwise
+     */
+    private fun writeScenarioSchema(file: File): Int = try {
+        file.absoluteFile.parentFile.mkdirs()
+        file.writeText(applicationContext.getBean(ScenarioSchemaProvider::class.java).schema())
+        println("The schema of the scenarios was written into ${file.absolutePath}")
+        VALID_EXIT_CODE
+    } catch (e: Exception) {
+        log.error { "The schema of the scenarios could not be written: ${e.message}" }
+        log.debug(e) { e.message }
+        INVALID_EXIT_CODE
     }
 
     /**
