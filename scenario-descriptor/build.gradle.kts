@@ -23,6 +23,7 @@ plugins {
     kotlin("jvm")
     kotlin("kapt")
     kotlin("plugin.allopen")
+    `java-test-fixtures`
     id("me.champeau.jmh") version "0.7.2"
 }
 
@@ -57,6 +58,10 @@ jmh {
     System.getenv("QALIPSIS_TEST_JAVA_HOME")?.takeIf { it.isNotBlank() }?.let { jvm.set("$it/bin/java") }
 }
 
+// The assembler of the test fixtures uses the internal classes, as the tests do.
+kotlin.target.compilations.getByName("testFixtures")
+    .associateWith(kotlin.target.compilations.getByName("main"))
+
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
 
@@ -75,6 +80,10 @@ dependencies {
 
     kapt(platform(project(":qalipsis-dev-platform")))
     kapt("io.micronaut:micronaut-inject-java")
+
+    testFixturesImplementation(platform(project(":qalipsis-dev-platform")))
+    testFixturesImplementation(project(":qalipsis-shared"))
+    testFixturesImplementation("io.micronaut:micronaut-inject")
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-test"))
