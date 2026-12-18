@@ -268,7 +268,9 @@ onMounted(() => {
 
 // handleSubmit only calls back once the current values are validated: the meta of the form is updated
 // asynchronously and may still describe the previous values, so it is not checked again.
-const submitConfiguration = handleSubmit(async (values: ScenarioConfigurationForm) => {
+// The values given to the callback are rebuilt from the validated fields, which drops the falsy ones such as 0:
+// the values of the form are submitted instead.
+const submitConfiguration = handleSubmit(async () => {
   const hasValidFormInput =
     invalidExecutionProfileIndexes.value.length === 0 &&
     hasValidDurationSummary.value &&
@@ -276,7 +278,7 @@ const submitConfiguration = handleSubmit(async (values: ScenarioConfigurationFor
       hasValidZoneShareSummary.value &&
       hasValidZonesCount.value
   if (hasValidFormInput) {
-    emit('submit', values)
+    emit('submit', JSON.parse(JSON.stringify(values)) as ScenarioConfigurationForm)
     emit('update:open', false)
   }
 })
