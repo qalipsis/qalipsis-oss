@@ -28,6 +28,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isGreaterThan
 import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isLessThanOrEqualTo
+import assertk.assertions.isNull
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.api.sync.SuspendedCountLatch
 import io.qalipsis.test.mockk.relaxedMockk
@@ -35,6 +36,7 @@ import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -163,6 +165,30 @@ internal class CollectionStepTest {
             // Verifies that the latest item of the batch always belongs to the context it was sent with.
             assertThat(batch.last()).isEqualTo(index)
         }
+    }
+
+    @Test
+    @Timeout(value = 5, threadMode = SEPARATE_THREAD)
+    internal fun `given a timeout when the batch is full then the waiting contexts are all released`() = runTest {
+        val step =
+            CollectionStep<String>("", timeout = Duration.ofMinutes(1), batchSize = 2, coroutineScope = backgroundScope)
+        step.start(relaxedMockk())
+        val outputs = List(2) { Channel<StepContext.StepOutputRecord<List<String>>>(Channel.UNLIMITED) }
+        val contexts = outputs.mapIndexed { index, output ->
+            StepTestHelper.createStepContext<String, List<String>>(minionId = "$index", input = "$index", outputChannel = output)
+        }
+
+        // when
+        val first = launch { step.execute(contexts[0]) }
+        // Lets the first context wait for the batch to complete.
+        runCurrent()
+        step.execute(contexts[1])
+
+        // then
+        first.join()
+        assertThat(outputs[0].tryReceive().getOrNull()).isNull()
+        assertThat(outputs[1].tryReceive().getOrNull()?.value).isEqualTo(listOf("0", "1"))
+        step.stop(relaxedMockk())
     }
 
     /**
