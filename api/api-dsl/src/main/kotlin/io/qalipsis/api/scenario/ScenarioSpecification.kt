@@ -50,6 +50,21 @@ interface ScenarioSpecification {
      * Timestamp when the scenario was built.
      */
     var builtAt: Instant
+
+    /**
+     * Origin of the definition of the scenario.
+     */
+    var source: ScenarioSource
+
+    /**
+     * Configuration parameters declared by the scenario.
+     */
+    var parameters: List<ScenarioParameter>
+
+    /**
+     * Types of the steps used by a scenario declared in a YAML or JSON document, empty for a scenario written as code.
+     */
+    var stepTypes: Set<String>
 }
 
 

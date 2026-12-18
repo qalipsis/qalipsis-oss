@@ -27,6 +27,8 @@ import io.micronaut.data.annotation.MappedEntity
 import io.micronaut.data.annotation.Relation
 import io.micronaut.data.annotation.Relation.Cascade
 import io.micronaut.data.annotation.Version
+import io.micronaut.data.annotation.TypeDef
+import io.micronaut.data.model.DataType
 import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.core.head.model.Factory
 import java.time.Instant
@@ -53,7 +55,9 @@ data class FactoryEntity(
     val unicastChannel: String,
     @field:Relation(value = Relation.Kind.ONE_TO_MANY, mappedBy = "factoryId", cascade = [Cascade.ALL])
     val tags: List<FactoryTagEntity>,
-    val zone: String? = null
+    val zone: String? = null,
+    @field:TypeDef(type = DataType.JSON)
+    val stepTypes: Collection<String> = emptyList()
 ) : Entity {
 
     constructor(
@@ -63,7 +67,8 @@ data class FactoryEntity(
         registrationNodeId: String,
         unicastChannel: String,
         tags: List<FactoryTagEntity> = emptyList(),
-        zone: String? = null
+        zone: String? = null,
+        stepTypes: Collection<String> = emptyList()
     ) : this(
         -1,
         Instant.EPOCH,
@@ -73,7 +78,8 @@ data class FactoryEntity(
         registrationNodeId,
         unicastChannel,
         tags,
-        zone
+        zone,
+        stepTypes
     )
 
     fun toModel(activeScenarios: Collection<String> = emptySet()): Factory {

@@ -10,7 +10,6 @@ import com.hazelcast.core.Hazelcast
 import com.hazelcast.core.HazelcastInstance
 import io.micronaut.core.io.socket.SocketUtils
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.impl.annotations.MockK
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.spyk
@@ -23,6 +22,8 @@ import io.qalipsis.core.head.security.TenantProvider
 import io.qalipsis.core.head.security.UserProvider
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyNever
+import io.qalipsis.test.mockk.coVerifyOnce
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.AfterEach
@@ -88,7 +89,7 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
 
         // then
         assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue()
-        coVerify(exactly = 1) { scheduler.executeCampaign("campaign-key") }
+        coVerifyOnce { scheduler.executeCampaign("campaign-key") }
         assertThat(hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP)["campaign-key"]).isNull()
     }
 
@@ -110,7 +111,7 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
 
         // then - wait longer than the original 2-second delay and verify no execution occurred.
         Thread.sleep(4000)
-        coVerify(exactly = 0) { scheduler.executeCampaign(any()) }
+        coVerifyNever { scheduler.executeCampaign(any()) }
         // The handler for the new far-future schedule should still be present.
         assertThat(handlersMap["campaign-key"]).isNotNull()
     }
@@ -136,7 +137,7 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
 
         // then
         assertThat(latch.await(10, TimeUnit.SECONDS)).isTrue()
-        coVerify(exactly = 1) { scheduler.executeCampaign("campaign-key") }
+        coVerifyOnce { scheduler.executeCampaign("campaign-key") }
     }
 
     @Test

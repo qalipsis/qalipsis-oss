@@ -38,6 +38,7 @@ import io.qalipsis.core.executionprofile.RegularExecutionProfileConfiguration
 import io.qalipsis.core.executionprofile.Stage
 import io.qalipsis.core.executionprofile.StageExecutionProfileConfiguration
 import io.qalipsis.core.executionprofile.TimeFrameExecutionProfileConfiguration
+import io.qalipsis.core.head.campaign.ScenarioDocumentProvider
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.head.model.ScenarioRequest
 import io.qalipsis.core.head.model.configuration.AcceleratingExternalExecutionProfileConfiguration
@@ -57,7 +58,8 @@ import jakarta.inject.Singleton
 @Singleton
 @Requires(missingBeans = [CampaignConfigurationConverter::class])
 class CampaignConfigurationConverterImpl(
-    private val idGenerator: IdGenerator
+    private val idGenerator: IdGenerator,
+    private val scenarioDocumentProvider: ScenarioDocumentProvider
 ) : CampaignConfigurationConverter {
 
     override suspend fun convertConfiguration(
@@ -69,19 +71,27 @@ class CampaignConfigurationConverterImpl(
             key = generateCampaignKey(tenant),
             speedFactor = campaign.speedFactor,
             startOffsetMs = campaign.startOffsetMs,
-            scenarios = convertScenarioRequestsToConfigurations(campaign.scenarios)
+            scenarios = convertScenarioRequestsToConfigurations(
+                campaign.scenarios,
+                scenarioDocumentProvider.documents(tenant, campaign.scenarios.keys)
+            )
         )
     }
 
     protected fun generateCampaignKey(tenant: String): String = idGenerator.long()
 
-    private fun convertScenarioRequestsToConfigurations(scenarios: Map<ScenarioName, ScenarioRequest>): Map<ScenarioName, ScenarioConfiguration> {
+    private fun convertScenarioRequestsToConfigurations(
+        scenarios: Map<ScenarioName, ScenarioRequest>,
+        documents: Map<ScenarioName, String>
+    ): Map<ScenarioName, ScenarioConfiguration> {
         return scenarios.mapValues {
             val (config, minionsCount) = defineExecutionProfileConfiguration(it.value)
             ScenarioConfiguration(
                 minionsCount = minionsCount,
                 executionProfileConfiguration = config,
-                zones = it.value.zones.orEmpty()
+                zones = it.value.zones.orEmpty(),
+                configuration = it.value.configuration.orEmpty(),
+                descriptor = documents[it.key].orEmpty()
             )
         }
     }

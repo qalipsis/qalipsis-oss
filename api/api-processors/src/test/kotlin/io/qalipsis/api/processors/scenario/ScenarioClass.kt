@@ -22,6 +22,8 @@ package io.qalipsis.api.processors.scenario
 
 import io.qalipsis.api.annotations.Property
 import io.qalipsis.api.annotations.Scenario
+import io.qalipsis.api.annotations.ScenarioParameter
+import io.qalipsis.api.annotations.ScenarioParameterType
 import jakarta.inject.Named
 import java.time.Duration
 import java.util.Optional
@@ -31,7 +33,13 @@ internal val injectedIntoConstructor = mutableMapOf<String, Any?>()
 internal val injectedIntoScenarioOfClass = mutableMapOf<String, Any?>()
 internal val injectedIntoScenarioOfObject = mutableMapOf<String, Any?>()
 
-@Scenario(name = "a-method-outside-a-class", description = "Scenario in a file", version = "0.1")
+@Scenario(
+    name = "a-method-outside-a-class", description = "Scenario in a file", version = "0.1",
+    parameters = [
+        ScenarioParameter("this-is-a-test", type = ScenarioParameterType.DURATION, description = "Pause"),
+        ScenarioParameter("this-is-another-test", type = ScenarioParameterType.INTEGER, defaultValue = "10")
+    ]
+)
 internal fun aMethodOutsideAClass(
     classToInject: ClassToInject,
     mayBeOtherClassToInject: Optional<OtherClassToInject>,

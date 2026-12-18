@@ -32,8 +32,6 @@ import io.qalipsis.core.factory.configuration.CommunicationChannelConfiguration
 import io.qalipsis.core.factory.configuration.FactoryConfiguration
 import io.qalipsis.core.handshake.HandshakeRequest
 import io.qalipsis.core.handshake.HandshakeResponse
-import io.qalipsis.core.handshake.RegistrationDirectedAcyclicGraph
-import io.qalipsis.core.handshake.RegistrationScenario
 import io.qalipsis.core.lifetime.FactoryStartupComponent
 import org.slf4j.event.Level
 import java.io.File
@@ -51,27 +49,13 @@ open class InitializationContext(
 
     override fun getStartupOrder(): Int = Ordered.HIGHEST_PRECEDENCE
 
-    suspend fun startHandshake(scenarios: Collection<Scenario>) {
-        val scenariosToRegister = scenarios.map { scenario ->
-            val scenariosDags = scenario.dags.map {
-                RegistrationDirectedAcyclicGraph(
-                    name = it.name,
-                    isSingleton = it.isSingleton,
-                    isRoot = it.isRoot,
-                    isUnderLoad = it.isUnderLoad,
-                    numberOfSteps = it.stepsCount,
-                    tags = it.tags
-                )
-            }
-            RegistrationScenario(
-                name = scenario.name,
-                description = scenario.description,
-                version = scenario.version,
-                builtAt = scenario.builtAt,
-                minionsCount = scenario.minionsCount,
-                directedAcyclicGraphs = scenariosDags
-            )
-        }
+    /**
+     * Declares the factory to the head.
+     *
+     * @param stepTypes types of the steps the factory can build in a declarative scenario
+     */
+    suspend fun startHandshake(scenarios: Collection<Scenario>, stepTypes: Set<String> = emptySet()) {
+        val scenariosToRegister = scenarios.map(Scenario::toSummary)
         factoryChannel.subscribeHandshakeResponse(factoryConfiguration.handshake.responseChannel)
         val request = HandshakeRequest(
             factoryConfiguration.nodeId,
@@ -79,7 +63,8 @@ open class InitializationContext(
             factoryConfiguration.handshake.responseChannel,
             scenariosToRegister,
             factoryConfiguration.tenant,
-            factoryConfiguration.zone
+            factoryConfiguration.zone,
+            stepTypes
         )
         factoryChannel.publishHandshakeRequest(request)
     }

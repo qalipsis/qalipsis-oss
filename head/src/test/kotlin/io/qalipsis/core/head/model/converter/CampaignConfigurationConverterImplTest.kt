@@ -31,6 +31,7 @@ import assertk.assertions.prop
 import io.mockk.every
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
+import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.executionprofile.CompletionMode.GRACEFUL
 import io.qalipsis.api.lang.IdGenerator
 import io.qalipsis.core.campaigns.RunningCampaign
@@ -45,6 +46,8 @@ import io.qalipsis.core.executionprofile.RegularExecutionProfileConfiguration
 import io.qalipsis.core.executionprofile.Stage
 import io.qalipsis.core.executionprofile.StageExecutionProfileConfiguration
 import io.qalipsis.core.executionprofile.TimeFrameExecutionProfileConfiguration
+import io.qalipsis.core.head.campaign.NoScenarioDocumentProvider
+import io.qalipsis.core.head.campaign.ScenarioDocumentProvider
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.head.model.ScenarioRequest
 import io.qalipsis.core.head.model.configuration.AcceleratingExternalExecutionProfileConfiguration
@@ -76,7 +79,32 @@ internal class CampaignConfigurationConverterImplTest {
 
     @BeforeAll
     internal fun setUp() {
-        converter = CampaignConfigurationConverterImpl(idGenerator = idGenerator)
+        converter = CampaignConfigurationConverterImpl(idGenerator, NoScenarioDocumentProvider())
+    }
+
+    @Test
+    internal fun `should add the documents of the scenarios declared on the head`() = testDispatcherProvider.runTest {
+        // given
+        every { idGenerator.long() } returns "my-campaign"
+        val documentProvider = object : ScenarioDocumentProvider {
+            override suspend fun documents(tenant: String, scenarios: Collection<ScenarioName>) =
+                mapOf("Declared" to "the document").filterKeys { tenant == "my-tenant" && it in scenarios }
+        }
+        val request = CampaignConfiguration(
+            name = "Anything",
+            scenarios = mapOf("Coded" to ScenarioRequest(1), "Declared" to ScenarioRequest(2))
+        )
+
+        // when
+        val result = CampaignConfigurationConverterImpl(idGenerator, documentProvider).convertConfiguration("my-tenant", request)
+
+        // then
+        assertThat(result.scenarios).isEqualTo(
+            mapOf(
+                "Coded" to ScenarioConfiguration(1, DefaultExecutionProfileConfiguration()),
+                "Declared" to ScenarioConfiguration(2, DefaultExecutionProfileConfiguration(), descriptor = "the document")
+            )
+        )
     }
 
     @Test
@@ -87,7 +115,10 @@ internal class CampaignConfigurationConverterImplTest {
             name = "Anything",
             speedFactor = 1.43,
             startOffsetMs = 123,
-            scenarios = mapOf("Scenario1" to ScenarioRequest(1), "Scenario2" to ScenarioRequest(11))
+            scenarios = mapOf(
+                "Scenario1" to ScenarioRequest(1),
+                "Scenario2" to ScenarioRequest(11, configuration = mapOf("target.url" to "http://campaign"))
+            )
         )
 
         // when
@@ -102,7 +133,11 @@ internal class CampaignConfigurationConverterImplTest {
                 startOffsetMs = 123,
                 scenarios = mapOf(
                     "Scenario1" to ScenarioConfiguration(1, DefaultExecutionProfileConfiguration()),
-                    "Scenario2" to ScenarioConfiguration(11, DefaultExecutionProfileConfiguration())
+                    "Scenario2" to ScenarioConfiguration(
+                        11,
+                        DefaultExecutionProfileConfiguration(),
+                        configuration = mapOf("target.url" to "http://campaign")
+                    )
                 )
             )
         )

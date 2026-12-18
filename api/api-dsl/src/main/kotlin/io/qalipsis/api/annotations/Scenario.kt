@@ -55,6 +55,10 @@ annotation class Scenario(
     /**
      * Version of the scenario, should be a dot-separated version, defaults to `0.<compilation-instant>`.
      */
-    val version: String = ""
+    val version: String = "",
 
+    /**
+     * Configuration parameters of the scenario, to display and set them when a campaign is configured.
+     */
+    val parameters: Array<ScenarioParameter> = []
 )

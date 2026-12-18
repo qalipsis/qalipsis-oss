@@ -53,6 +53,7 @@ data class CampaignScenarioEntity(
     val minionsCount: Int,
     val start: Instant?,
     val end: Instant?,
+    val scenarioVersion: String? = null,
 ) : Entity {
 
     constructor(
@@ -60,7 +61,8 @@ data class CampaignScenarioEntity(
         name: String,
         start: Instant? = null,
         end: Instant? = null,
-        minionsCount: Int
+        minionsCount: Int,
+        scenarioVersion: String? = null
     ) : this(
         id = -1,
         version = Instant.EPOCH,
@@ -68,6 +70,7 @@ data class CampaignScenarioEntity(
         name = name,
         minionsCount = minionsCount,
         start = start,
-        end = end
+        end = end,
+        scenarioVersion = scenarioVersion
     )
 }

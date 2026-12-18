@@ -74,7 +74,8 @@ class CampaignConverterImpl(
                 Scenario(
                     scenarioEntity.version,
                     scenarioEntity.name,
-                    scenarioEntity.minionsCount
+                    scenarioEntity.minionsCount,
+                    scenarioEntity.scenarioVersion
                 )
             }
         )

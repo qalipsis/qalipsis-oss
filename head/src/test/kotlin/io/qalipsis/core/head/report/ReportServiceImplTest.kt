@@ -1030,7 +1030,7 @@ internal class ReportServiceImplTest {
 
             // then
             assertThat(result).isSameInstanceAs(convertedReport)
-            coVerify(exactly = 0) {
+            coVerifyNever {
                 reportRepository.update(any())
                 reportDataComponentRepository.deleteByReportId(any())
             }

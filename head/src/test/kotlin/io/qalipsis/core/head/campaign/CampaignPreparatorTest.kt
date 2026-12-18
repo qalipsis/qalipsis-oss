@@ -21,6 +21,7 @@
 
 package io.qalipsis.core.head.campaign
 
+import io.qalipsis.core.head.jdbc.repository.ScenarioRepository
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.hasSize
@@ -81,6 +82,9 @@ internal class CampaignPreparatorTest {
     private lateinit var campaignConfigurationConverter: CampaignConfigurationConverter
 
     @RelaxedMockK
+    private lateinit var scenarioRepository: ScenarioRepository
+
+    @RelaxedMockK
     private lateinit var hook1: CampaignHook
 
     @RelaxedMockK
@@ -97,6 +101,7 @@ internal class CampaignPreparatorTest {
                 campaignRepository = campaignRepository,
                 campaignScenarioRepository = campaignScenarioRepository,
                 campaignConfigurationConverter = campaignConfigurationConverter,
+                scenarioRepository = scenarioRepository,
                 hooks = listOf(hook1, hook2)
             ),
             recordPrivateCalls = true
@@ -134,6 +139,11 @@ internal class CampaignPreparatorTest {
         coEvery { campaignRepository.save(any()) } returns savedEntity
         coEvery { userProvider.findIdByUsername("my-user") } returns 199
 
+        coEvery { scenarioRepository.findActiveByName("my-tenant", any()) } returns listOf(
+            relaxedMockk { every { name } returns "scenario-1"; every { builtAt } returns Instant.EPOCH; every { scenarioVersion } returns "1" },
+            relaxedMockk { every { name } returns "scenario-1"; every { builtAt } returns Instant.EPOCH.plusSeconds(1); every { scenarioVersion } returns "2" }
+        )
+
         // when
         val result = campaignPreparator.convertAndSaveCampaign(
             "my-tenant",
@@ -167,7 +177,7 @@ internal class CampaignPreparatorTest {
             })
             campaignScenarioRepository.saveAll(
                 listOf(
-                    CampaignScenarioEntity(8126, "scenario-1", minionsCount = 6272),
+                    CampaignScenarioEntity(8126, "scenario-1", minionsCount = 6272, scenarioVersion = "2"),
                     CampaignScenarioEntity(8126, "scenario-2", minionsCount = 12321)
                 )
             )

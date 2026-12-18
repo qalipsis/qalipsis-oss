@@ -97,12 +97,27 @@ data class RunningCampaign(
 
 }
 
+/**
+ * Configuration of a scenario in a running campaign.
+ *
+ * @property configuration values of the configuration properties of the scenario for this campaign only, taking
+ * precedence over the other sources of configuration
+ * @property descriptor YAML or JSON document declaring the scenario, when the factories have to build it for this
+ * campaign only instead of using the one they have, empty otherwise (not nullable for the serialization in ProtoBuf)
+ */
 @Serializable
 data class ScenarioConfiguration(
     val minionsCount: Int,
     val executionProfileConfiguration: ExecutionProfileConfiguration,
-    val zones: Map<String, Int> = emptyMap()
-)
+    val zones: Map<String, Int> = emptyMap(),
+    val configuration: Map<String, String> = emptyMap(),
+    val descriptor: String = ""
+) {
+
+    override fun toString() =
+        "ScenarioConfiguration(minionsCount=$minionsCount, executionProfileConfiguration=$executionProfileConfiguration, " +
+                "zones=$zones, configuration=$configuration, descriptor=${descriptor.length} characters)"
+}
 
 @Serializable
 data class FactoryConfiguration(

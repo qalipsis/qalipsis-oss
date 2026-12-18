@@ -121,12 +121,15 @@ class RedisFactoryChannel(
     }
 
     @LogInput(Level.DEBUG)
-    override suspend fun publishFeedback(feedback: Feedback) {
+    override suspend fun publishFeedback(feedback: Feedback) = publishFeedback(currentFeedbackChannel, feedback)
+
+    @LogInput(Level.DEBUG)
+    override suspend fun publishFeedback(channel: DispatcherChannel, feedback: Feedback) {
         if (feedback is CampaignManagementFeedback) {
             feedback.nodeId = subscriberRegistry.factoryConfiguration.nodeId
             feedback.tenant = subscriberRegistry.factoryConfiguration.tenant
         }
-        publisherCommands.publish(currentFeedbackChannel, subscriberRegistry.serializer.serialize(feedback)).toFuture()
+        publisherCommands.publish(channel, subscriberRegistry.serializer.serialize(feedback)).toFuture()
             .asSuspended().get()
     }
 

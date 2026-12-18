@@ -22,7 +22,6 @@
 package io.qalipsis.core.head.communication
 
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.impl.annotations.RelaxedMockK
@@ -39,6 +38,7 @@ import io.qalipsis.core.serialization.SerializationException
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyNever
+import io.qalipsis.test.mockk.coVerifyOnce
 import kotlinx.coroutines.CoroutineScope
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -124,8 +124,8 @@ internal class ChannelSubscriberTest {
             countLatch.await()
 
             // then
-            coVerify(exactly = 1) { meterFeedbackListener1.notify(eq(feedback)) }
-            coVerify(exactly = 1) { meterFeedbackListener2.notify(eq(feedback)) }
+            coVerifyOnce { meterFeedbackListener1.notify(eq(feedback)) }
+            coVerifyOnce { meterFeedbackListener2.notify(eq(feedback)) }
         }
 
     @Test
@@ -220,8 +220,8 @@ internal class ChannelSubscriberTest {
             countLatch.await()
 
             // then
-            coVerify(exactly = 1) { heartbeatListener1.notify(eq(heartbeat)) }
-            coVerify(exactly = 1) { heartbeatListener2.notify(eq(heartbeat)) }
+            coVerifyOnce { heartbeatListener1.notify(eq(heartbeat)) }
+            coVerifyOnce { heartbeatListener2.notify(eq(heartbeat)) }
         }
 
     @Test
@@ -250,8 +250,8 @@ internal class ChannelSubscriberTest {
             countLatch.await()
 
             // then
-            coVerify(exactly = 1) { handshakeRequestListener1.notify(eq(request)) }
-            coVerify(exactly = 1) { handshakeRequestListener2.notify(eq(request)) }
+            coVerifyOnce { handshakeRequestListener1.notify(eq(request)) }
+            coVerifyOnce { handshakeRequestListener2.notify(eq(request)) }
         }
 
     /**
