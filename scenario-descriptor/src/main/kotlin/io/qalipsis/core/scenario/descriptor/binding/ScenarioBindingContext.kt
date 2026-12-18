@@ -312,7 +312,7 @@ internal class ScenarioBindingContext(
      */
     private data class StepReference(val node: DescriptorNode, val specification: StepSpecification<*, *, *>)
 
-    private companion object {
+    companion object {
         const val SPLIT = "split"
     }
 }

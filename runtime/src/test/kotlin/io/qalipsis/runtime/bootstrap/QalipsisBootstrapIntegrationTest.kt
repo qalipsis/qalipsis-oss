@@ -230,6 +230,20 @@ internal class QalipsisBootstrapIntegrationTest {
         assertNotEquals(0, QalipsisBootstrap().start(arrayOf("factory", "--validate")))
     }
 
+    @Test
+    @Timeout(30)
+    internal fun `given the option of the scenario schema when starting then the schema is written and the process exits`(
+        @TempDir tempDir: File
+    ) {
+        val schema = File(tempDir, "schemas/scenario-1.json")
+
+        val exitCode = QalipsisBootstrap().start(arrayOf("--scenario-schema", schema.absolutePath))
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(schema.readText()).contains("\"options.returns\"")
+        assertNotEquals(0, QalipsisBootstrap().start(arrayOf("factory", "--scenario-schema", schema.absolutePath)))
+    }
+
     private fun declareProvider(classpathRoot: File, provider: Class<out ScenarioLoaderProvider>) {
         File(classpathRoot, "META-INF/services/qalipsis/scenarioLoaderProviders").apply { parentFile.mkdirs() }
             .writeText(provider.name)

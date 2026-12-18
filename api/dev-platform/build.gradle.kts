@@ -50,6 +50,7 @@ val mockk = "1.13.17"
 val catadioptre = "0.6.3"
 val awaitility = "4.2.2"
 val assertk = "0.28.1"
+val jsonSchemaValidator = "1.5.7"
 
 javaPlatform {
     allowDependencies()
@@ -108,6 +109,7 @@ dependencies {
         api("com.willowtreeapps.assertk:assertk:$assertk")
         api("com.willowtreeapps.assertk:assertk-jvm:$assertk")
         api("io.aeris-consulting:catadioptre-kotlin:$catadioptre")
+        api("com.networknt:json-schema-validator:$jsonSchemaValidator")
         api("io.aeris-consulting:catadioptre-annotations:$catadioptre")
         api("org.awaitility:awaitility-kotlin:$awaitility")
     }
