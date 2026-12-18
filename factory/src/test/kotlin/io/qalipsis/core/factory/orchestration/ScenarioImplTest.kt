@@ -21,6 +21,8 @@
 
 package io.qalipsis.core.factory.orchestration
 
+import assertk.assertThat
+import assertk.assertions.isSameInstanceAs
 import io.mockk.coEvery
 import io.mockk.confirmVerified
 import io.mockk.every
@@ -44,6 +46,7 @@ import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicInteger
@@ -138,16 +141,22 @@ internal class ScenarioImplTest {
     }
 
     @Test
-    internal fun `should interrupt the start when a step fails`() = testCoroutineDispatcher.runTest {
+    internal fun `should interrupt the start and fail when a step fails`() = testCoroutineDispatcher.runTest {
         // given
         val mockedSteps = mutableListOf<StartableStoppableStep>()
         val scenario = buildDagsByScenario(mockedSteps)
-        coEvery { mockedSteps[2].start(any()) } throws RuntimeException("this is the error")
+        val error = RuntimeException("this is the error")
+        coEvery { mockedSteps[2].start(any()) } throws error
 
         // when
-        scenario.start(mockk {
-            every { campaignKey } returns "camp-1"
-        })
+        val exception = assertThrows<RuntimeException> {
+            scenario.start(mockk {
+                every { campaignKey } returns "camp-1"
+            })
+        }
+
+        // then
+        assertThat(exception).isSameInstanceAs(error)
 
         // then
         coVerifyOnce {
