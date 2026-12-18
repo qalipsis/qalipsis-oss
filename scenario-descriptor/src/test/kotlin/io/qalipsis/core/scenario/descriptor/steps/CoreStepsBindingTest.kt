@@ -297,8 +297,8 @@ internal class CoreStepsBindingTest {
         private val STEPS = listOf(
             "blackHole", "catchExhaustedContext", "collect", "counter", "delay", "execute", "filter", "filterNotNull", "flatMap",
             "flatten", "gauge", "innerJoin", "logErrors", "map", "mapWithContext", "onEach", "pace", "pipe", "randomDelay", "rate",
-            "recover", "returns", "shelve", "singletonPipe", "stage", "summary", "test.capture", "test.failure", "test.source",
-            "throughput", "timer", "unshelve", "validate", "verify", "verifyAndMap", "verifyDecreasing", "verifyIncreasing", "zip",
+            "recover", "returns", "shelve", "singletonPipe", "stage", "summary", "test.capture", "test.failure", "test.records",
+            "test.source", "throughput", "timer", "unshelve", "validate", "verify", "verifyAndMap", "verifyDecreasing", "verifyIncreasing", "zip",
             "zipLast"
         )
     }

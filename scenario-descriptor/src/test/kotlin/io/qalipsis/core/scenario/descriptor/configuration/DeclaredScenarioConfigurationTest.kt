@@ -57,7 +57,7 @@ internal class DeclaredScenarioConfigurationTest {
         val configuration = configuration(
             """
             target.url: http://default
-            load.minions: { type: integer, default: 100 }
+            load.minions: { type: Integer, default: 100 }
             load.ratio: { type: decimal, default: 1 }
             debug: { type: boolean }
             pause: { type: duration, default: 500ms, description: Pause between the orders }

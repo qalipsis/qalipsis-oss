@@ -39,7 +39,7 @@ import java.time.Duration
  */
 internal fun BindingContext.retryPolicy(node: DescriptorNode): RetryPolicy {
     val (type, options) = node.typeAndOptions("retry policy")
-    return when (type) {
+    return when (type.lowercase()) {
         "none" -> NoRetryPolicy().also { options.fields.keys.firstOrNull()?.let { throw options.errorOn(it, "No option is expected") } }
         "backoff" -> backoff(options)
         else -> throw node.error("The retry policy '$type' is unknown, expected: none, backoff")

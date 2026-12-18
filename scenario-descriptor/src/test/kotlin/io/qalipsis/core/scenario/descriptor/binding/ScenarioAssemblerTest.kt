@@ -76,7 +76,7 @@ internal class ScenarioAssemblerTest {
 
     @Test
     internal fun `should create an immediate execution profile`() {
-        assertThat(assemble("profile: immediate").executionProfile).isNotNull().isInstanceOf(ImmediateExecutionProfile::class)
+        assertThat(assemble("profile: Immediate").executionProfile).isNotNull().isInstanceOf(ImmediateExecutionProfile::class)
     }
 
     @Test
@@ -124,7 +124,7 @@ internal class ScenarioAssemblerTest {
                 name: my-step
                 timeout: 500ms
                 iterate: { times: 3, period: 10ms, stopOnError: true }
-                retry: none
+                retry: None
                 tags: { zone: at, version: 1.10 }
                 report: { reportErrors: false }
             """
@@ -330,8 +330,8 @@ internal class ScenarioAssemblerTest {
                 "test.yaml:5:3: The step 'unknown' is unknown, expected: blackHole, catchExhaustedContext, collect, counter, delay, " +
                         "execute, filter, filterNotNull, flatMap, flatten, gauge, innerJoin, logErrors, map, mapWithContext, onEach, " +
                         "pace, pipe, randomDelay, rate, recover, returns, shelve, singletonPipe, stage, summary, test.capture, " +
-                        "test.failure, test.source, throughput, timer, unshelve, validate, verify, verifyAndMap, verifyDecreasing, " +
-                        "verifyIncreasing, zip, zipLast"
+                        "test.failure, test.records, test.source, throughput, timer, unshelve, validate, verify, verifyAndMap, " +
+                        "verifyDecreasing, verifyIncreasing, zip, zipLast"
             ),
             stepError("- { pipe: , returns: A }", "test.yaml:5:3: Exactly one step is expected, but found: pipe, returns"),
             stepError("- test.capture: A", "test.yaml:5:3: The step 'test.capture' cannot be the first one of a chain"),
