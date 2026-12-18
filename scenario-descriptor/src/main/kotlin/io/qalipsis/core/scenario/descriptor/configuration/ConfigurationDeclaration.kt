@@ -64,12 +64,12 @@ internal class ConfigurationDeclaration(
 
     companion object {
 
-        private const val TYPE = "type"
+        const val TYPE = "type"
         private const val DEFAULT = "default"
         private const val DESCRIPTION = "description"
         private const val SECRET = "secret"
 
-        private val DECLARATION = properties {
+        val DECLARATION = properties {
             value(TYPE, String::class, "Type of the value, defaults to string")
             value(DEFAULT, String::class, "Value used when the property is not set", shorthand = true)
             value(DESCRIPTION, String::class, "Purpose of the property")

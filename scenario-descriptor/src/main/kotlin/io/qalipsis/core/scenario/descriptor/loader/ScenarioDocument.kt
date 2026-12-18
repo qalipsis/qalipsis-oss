@@ -80,11 +80,11 @@ internal class ScenarioDocument(root: ObjectNode) {
 
     companion object {
 
-        private const val FORMAT_VERSION = "qalipsis"
+        const val FORMAT_VERSION = "qalipsis"
 
-        private const val CONFIGURATION = "configuration"
+        const val CONFIGURATION = "configuration"
 
-        private const val SUPPORTED_FORMAT = 1
+        const val SUPPORTED_FORMAT = 1
 
         // Same rule as for the scenarios in Kotlin.
         private val NAME_FORMAT = Regex("^[-a-z0-9]+$")

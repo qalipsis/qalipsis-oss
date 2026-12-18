@@ -87,6 +87,7 @@ dependencies {
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-test"))
+    testImplementation("com.networknt:json-schema-validator")
     testImplementation(testFixtures(project(":qalipsis-runtime")))
     testRuntimeOnly(project(":qalipsis-runtime"))
     testRuntimeOnly(project(":qalipsis-head"))
