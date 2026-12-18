@@ -85,6 +85,40 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
+    internal fun `given several snapshots when reading the total and the max then they cover the whole campaign`() =
+        testDispatcherProvider.run {
+            // given
+            val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b"))
+            // With a time slot of a day, all the records of the test are in the same time slot.
+            val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.DAYS, listOf())
+            throughput.record(10.0)
+            throughput.record(2.0)
+
+            // when
+            throughput.snapshot(Instant.now())
+
+            // then
+            assertThat(throughput.total()).isEqualTo(12.0)
+            assertThat(throughput.max()).isEqualTo(12.0)
+
+            // when
+            throughput.record(3.0)
+            throughput.snapshot(Instant.now())
+            throughput.record(5.0)
+
+            // then
+            assertThat(throughput.total()).isEqualTo(20.0)
+            assertThat(throughput.max()).isEqualTo(12.0)
+
+            // when
+            throughput.record(15.0)
+
+            // then
+            assertThat(throughput.total()).isEqualTo(35.0)
+            assertThat(throughput.max()).isEqualTo(20.0)
+        }
+
+    @Test
     internal fun `should return the current value at any time`() = testDispatcherProvider.run {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
