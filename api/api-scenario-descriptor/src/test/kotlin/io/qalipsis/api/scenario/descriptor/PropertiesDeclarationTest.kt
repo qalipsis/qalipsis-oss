@@ -68,6 +68,7 @@ internal class PropertiesDeclarationTest {
                 "stages" to list(node("count" to scalar(1))),
                 "steps" to list(),
                 "body" to list(node()),
+                "request" to scalar("/orders"),
                 "monitoring" to node("events" to scalar(true))
             )
         )
@@ -149,6 +150,7 @@ internal class PropertiesDeclarationTest {
             objects("stages", "") { value("count", Int::class, "", required = true) }
             steps("steps", "")
             template("body", "")
+            obj("request", "") { template("uri", "", required = true, shorthand = true) }
             monitoring()
         }
 
@@ -191,9 +193,10 @@ internal class PropertiesDeclarationTest {
         @JvmStatic
         fun invalidNodes() = listOf(
             Arguments.of(node(), "test:1:1: The property 'url' is missing"),
+            Arguments.of(node("url" to scalar("a"), "request" to scalar(null)), "test:1:1: The property 'uri' is missing"),
             Arguments.of(
                 node("url" to scalar("a"), "b" to scalar(1)),
-                "test:2:98: The property 'b' is unknown, expected: url, headers, hosts, stages, steps, body, monitoring"
+                "test:2:98: The property 'b' is unknown, expected: url, headers, hosts, stages, steps, body, request, monitoring"
             ),
             Arguments.of(node("url" to list()), "test:1:1: A single value is expected, but was a list"),
             Arguments.of(node("url" to scalar("a"), "headers" to scalar("b")), "test:1:1: An object is expected, but was 'b'"),
