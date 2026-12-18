@@ -117,6 +117,9 @@ class StandaloneChannel(
         }
     }
 
+    // There is a unique channel in memory.
+    override suspend fun publishFeedback(channel: DispatcherChannel, feedback: Feedback) = publishFeedback(feedback)
+
     override suspend fun publishFeedback(
         channelName: DispatcherChannel,
         campaignKey: String,

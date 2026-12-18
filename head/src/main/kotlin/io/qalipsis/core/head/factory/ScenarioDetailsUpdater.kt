@@ -23,6 +23,7 @@ package io.qalipsis.core.head.factory
 
 import io.qalipsis.core.campaigns.ScenarioSummary
 import io.qalipsis.core.head.jdbc.entity.FactoryEntity
+import io.qalipsis.core.head.jdbc.entity.ScenarioEntity
 
 /**
  * Service in charge of updating the details of a scenario in the persistent layer.
@@ -38,5 +39,12 @@ interface ScenarioDetailsUpdater {
         existingFactory: FactoryEntity,
         deleteAbsentScenarios: Boolean = true
     )
+
+    /**
+     * Saves [scenario] as a new version on [factory], disabling the versions of the same scenario enabled until now.
+     *
+     * @return the saved version
+     */
+    suspend fun saveNewVersion(tenantReference: String, scenario: ScenarioSummary, factory: FactoryEntity): ScenarioEntity
 
 }

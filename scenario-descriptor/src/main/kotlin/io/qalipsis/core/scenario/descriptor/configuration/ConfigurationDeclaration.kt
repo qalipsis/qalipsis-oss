@@ -21,6 +21,7 @@
 
 package io.qalipsis.core.scenario.descriptor.configuration
 
+import io.qalipsis.api.scenario.ScenarioParameter
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.ScalarNode
@@ -53,14 +54,29 @@ internal enum class ConfigurationType(val key: String, val parse: (String) -> An
  * ```
  *
  * @property default default value, already converted into the type
+ * @property defaultText default value as written in the document
  */
 internal class ConfigurationDeclaration(
     val key: String,
     val type: ConfigurationType,
     val default: Any?,
     val isSecret: Boolean,
-    val location: SourceLocation
+    val location: SourceLocation,
+    val defaultText: String? = null,
+    val description: String? = null
 ) {
+
+    /**
+     * Describes the declaration as a parameter of the scenario. A secret or a property without default is required.
+     */
+    fun toParameter() = ScenarioParameter(
+        key = key,
+        type = type.key,
+        required = isSecret || default == null,
+        defaultValue = defaultText,
+        description = description,
+        secret = isSecret
+    )
 
     companion object {
 
@@ -98,10 +114,12 @@ internal class ConfigurationDeclaration(
                 }
             }
             val type = options[TYPE]?.asScalar()?.let(::type) ?: ConfigurationType.STRING
-            val default = options[DEFAULT]?.asScalar()?.takeIf { it.value != null }?.let { value ->
+            val defaultNode = options[DEFAULT]?.asScalar()?.takeIf { it.value != null }
+            val default = defaultNode?.let { value ->
                 convert(type, value.text) ?: throw value.error("The value '${value.text}' is not a valid ${type.key}")
             }
-            return ConfigurationDeclaration(key, type, default, isSecret, location)
+            val description = options[DESCRIPTION]?.asScalar()?.text
+            return ConfigurationDeclaration(key, type, default, isSecret, location, defaultNode?.text, description)
         }
 
         /**

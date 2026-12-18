@@ -75,6 +75,26 @@ interface FactoryRepository : CoroutineCrudRepository<FactoryEntity, Long> {
     suspend fun findIdByNodeIdIn(tenant: String, factoryIds: Collection<String>): List<Long>
 
     /**
+     * Searching for the factories of the tenant being idle in the past 2 minutes and not used in a running campaign.
+     */
+    @Query(
+        """SELECT factory.*, 
+            factory_tag.id as tags_id, factory_tag.factory_id as tags_factory_id, factory_tag.key as tags_key, factory_tag.value as tags_value
+            FROM factory LEFT JOIN factory_tag ON factory_id = factory.id WHERE
+            EXISTS -- The factory should be healthy as latest known state within  the last 2 minutes.
+                (SELECT * FROM factory_state healthy WHERE factory_id = factory.id AND state = 'IDLE' and health_timestamp > (now() - interval '$HEALTH_QUERY_INTERVAL')
+                    AND NOT EXISTS (SELECT 1 FROM factory_state WHERE factory_id = factory.id AND state <> 'IDLE' and health_timestamp > healthy.health_timestamp))
+            AND NOT EXISTS -- The factory should not be used in a running campaign.
+                (SELECT * FROM campaign WHERE "end" IS NULL 
+                    AND EXISTS (SELECT 1 FROM campaign_factory WHERE factory_id = factory.id AND campaign_id = campaign.id AND discarded = false)
+                )
+            AND EXISTS (SELECT 1 FROM tenant WHERE reference = :tenant AND id = factory.tenant_id)
+                """
+    )
+    @Join(value = "tags", type = Join.Type.LEFT_FETCH)
+    suspend fun getAvailableFactories(tenant: String): List<FactoryEntity>
+
+    /**
      * Searching for the factories currently supporting the expected scenarios, and being healthy in the past 2 minutes.
      */
     @Query(

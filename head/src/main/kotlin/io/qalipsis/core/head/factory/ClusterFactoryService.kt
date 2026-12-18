@@ -26,6 +26,7 @@ import io.micronaut.context.annotation.Requires
 import io.micronaut.data.repository.kotlin.CoroutineCrudRepository
 import io.qalipsis.api.context.NodeId
 import io.qalipsis.api.logging.LoggerHelper.logger
+import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.annotations.LogInputAndOutput
 import io.qalipsis.core.campaigns.RunningCampaign
@@ -50,9 +51,9 @@ import io.qalipsis.core.head.model.Factory
 import io.qalipsis.core.head.security.TenantProvider
 import io.qalipsis.core.heartbeat.Heartbeat
 import jakarta.inject.Singleton
+import java.time.Instant
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.count
-import java.time.Instant
 
 /**
  * FactoryService implementation for persistence implementation of factory-specific data
@@ -138,17 +139,13 @@ class ClusterFactoryService(
             // When the entity already exists, its tags are updated.
             mergeTags(factoryTagRepository, handshakeRequest.tags, entity.tags, entity.id)
 
-            if (entity.unicastChannel != handshakeResponse.unicastChannel) {
-                if (handshakeRequest.zone.isNullOrEmpty()) {
-                    factoryRepository.save(entity.copy(unicastChannel = handshakeResponse.unicastChannel))
-                } else {
-                    factoryRepository.save(
-                        entity.copy(
-                            unicastChannel = handshakeResponse.unicastChannel,
-                            zone = handshakeRequest.zone
-                        )
-                    )
-                }
+            val updated = entity.copy(
+                unicastChannel = handshakeResponse.unicastChannel,
+                zone = handshakeRequest.zone?.takeUnless(String::isEmpty) ?: entity.zone,
+                stepTypes = handshakeRequest.stepTypes.sorted()
+            )
+            if (updated != entity) {
+                factoryRepository.save(updated)
             }
         }
 
@@ -195,7 +192,8 @@ class ClusterFactoryService(
                 registrationNodeId = handshakeRequest.nodeId,
                 unicastChannel = handshakeResponse.unicastChannel,
                 tenantId = tenantId,
-                zone = handshakeRequest.zone
+                zone = handshakeRequest.zone,
+                stepTypes = handshakeRequest.stepTypes.sorted()
             )
         )
         if (handshakeRequest.tags.isNotEmpty()) {
@@ -230,11 +228,26 @@ class ClusterFactoryService(
         tenant: String,
         scenarioNames: Collection<String>
     ): Collection<Factory> {
-        val scenariosByFactories = scenarioRepository.findActiveByName(tenant, scenarioNames).groupBy { it.factoryId }
-        return factoryRepository.getAvailableFactoriesForScenarios(tenant, scenarioNames)
-            .map { entity ->
-                entity.toModel(scenariosByFactories[entity.id]!!.map { it.name })
-            }
+        val scenarios = scenarioRepository.findActiveByName(tenant, scenarioNames)
+        val scenarioNamesByFactories = scenarios.groupBy({ it.factoryId }, { it.name })
+        val entities = factoryRepository.getAvailableFactoriesForScenarios(tenant, scenarioNames)
+        val factories = entities.map { entity -> entity.toModel(scenarioNamesByFactories[entity.id]!!) }
+        val supportedScenarios = entities.flatMapTo(mutableSetOf()) { scenarioNamesByFactories[it.id]!! }
+        // The scenarios declared in a document that no available factory has can be built by the factories able to
+        // build all their steps, the document being sent with the campaign.
+        val declaredScenarios = scenarios.filter {
+            it.name !in supportedScenarios && it.source == ScenarioSource.FILE && it.stepTypes.isNotEmpty()
+        }
+        if (declaredScenarios.isEmpty()) {
+            return factories
+        }
+        val requiredStepTypes = declaredScenarios.flatMapTo(mutableSetOf()) { it.stepTypes }
+        val declaredScenarioNames = declaredScenarios.map { it.name }.distinct()
+        val factoryIds = entities.mapTo(mutableSetOf()) { it.id }
+        val builders = factoryRepository.getAvailableFactories(tenant)
+            .filter { it.id !in factoryIds && it.stepTypes.containsAll(requiredStepTypes) }
+            .map { it.toModel(declaredScenarioNames) }
+        return factories + builders
     }
 
     @LogInput

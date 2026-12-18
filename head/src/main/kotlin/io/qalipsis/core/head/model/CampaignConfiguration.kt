@@ -163,5 +163,11 @@ data class ScenarioRequest(
     val executionProfile: ExternalExecutionProfileConfiguration? = null,
 
     @field:Schema(description = "Distribution of the execution by zone", example = """{"fr": 40, "us": 20, "cn": 30}""")
-    val zones: Map<@NotBlank String, @Min(1) @Max(100) Int>? = null
+    val zones: Map<@NotBlank String, @Min(1) @Max(100) Int>? = null,
+
+    @field:Schema(
+        description = "Values of the configuration properties of a declarative scenario for this campaign only, taking precedence over the defaults declared by the scenario",
+        example = """{"target.url": "https://shop.example.com", "load.minions": "200"}"""
+    )
+    val configuration: Map<@NotBlank String, String>? = null
 )

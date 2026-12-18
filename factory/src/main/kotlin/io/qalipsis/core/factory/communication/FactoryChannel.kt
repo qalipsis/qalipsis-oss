@@ -67,9 +67,14 @@ interface FactoryChannel : FactoryStartupComponent {
     suspend fun publishDirective(channel: DispatcherChannel, directive: Directive)
 
     /**
-     * Sends a [Feedback] to the heads.
+     * Sends a [Feedback] to the heads, on the feedback channel of the current campaign.
      */
     suspend fun publishFeedback(feedback: Feedback)
+
+    /**
+     * Sends a [Feedback] to the heads on [channel], such as a reply channel given by a directive out of a campaign.
+     */
+    suspend fun publishFeedback(channel: DispatcherChannel, feedback: Feedback)
 
     /**
      * Sends a [CampaignMetersFeedback] to the heads via the dedicated meters channel.

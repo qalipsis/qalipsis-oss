@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  ~ QALIPSIS
+  ~ Copyright (C) 2026 AERIS IT Solutions GmbH
+  ~
+  ~ This program is dual-licensed: you may use, modify and distribute it under the terms of either
+  ~
+  ~   1. the GNU Affero General Public License as published by the Free Software Foundation,
+  ~      either version 3 of the License, or (at your option) any later version; or
+  ~   2. a commercial license agreement concluded with AERIS IT Solutions GmbH.
+  ~
+  ~ Under the GNU Affero General Public License, this program is distributed in the hope that it
+  ~ will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  ~ For the commercial license, see LICENSE-COMMERCIAL.md at the root of the repository.
+  ~
+  -->
+
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.4.xsd">
+    <!-- Origin of the definition of a scenario: CODE (Kotlin DSL) or FILE (YAML/JSON). The existing scenarios are all
+    written as code. -->
+    <changeSet id="25" author="ejesse">
+        <addColumn schemaName="qalipsis" tableName="scenario">
+            <column name="source" type="VARCHAR(20)" defaultValue="CODE">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <!-- Configuration parameters declared by the scenario (key, type, required, default value...). -->
+    <changeSet id="26" author="ejesse">
+        <addColumn schemaName="qalipsis" tableName="scenario">
+            <column name="parameters" type="JSONB" defaultValue="[]">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <!-- Several versions of a scenario declared in a file are kept, only the current one being enabled. -->
+    <changeSet id="27" author="ejesse">
+        <dropIndex schemaName="qalipsis" tableName="scenario" indexName="unique_scenario_name_by_factory_idx"/>
+        <createIndex schemaName="qalipsis" indexName="unique_scenario_name_by_factory_idx" tableName="scenario" unique="true">
+            <column name="factory_id"/>
+            <column name="name"/>
+            <column name="scenario_version"/>
+        </createIndex>
+        <rollback>
+            <dropIndex schemaName="qalipsis" tableName="scenario" indexName="unique_scenario_name_by_factory_idx"/>
+            <createIndex schemaName="qalipsis" indexName="unique_scenario_name_by_factory_idx" tableName="scenario" unique="true">
+                <column name="factory_id"/>
+                <column name="name"/>
+            </createIndex>
+        </rollback>
+    </changeSet>
+    <!-- Types of the steps used by a scenario declared in a file, and the ones a factory can build in such a scenario,
+    to select the factories able to run an uploaded scenario. -->
+    <changeSet id="28" author="ejesse">
+        <addColumn schemaName="qalipsis" tableName="scenario">
+            <column name="step_types" type="JSONB" defaultValue="[]">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+        <addColumn schemaName="qalipsis" tableName="factory">
+            <column name="step_types" type="JSONB" defaultValue="[]">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+    <!-- Version of the scenario executed in a campaign, since several versions of a scenario can be kept. -->
+    <changeSet id="29" author="ejesse">
+        <addColumn schemaName="qalipsis" tableName="campaign_scenario">
+            <column name="scenario_version" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

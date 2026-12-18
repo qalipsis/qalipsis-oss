@@ -36,6 +36,7 @@ import io.qalipsis.api.retry.NoRetryPolicy
 import io.qalipsis.api.runtime.DirectedAcyclicGraph
 import io.qalipsis.api.runtime.Scenario
 import io.qalipsis.api.scenario.ConfiguredScenarioSpecification
+import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.ScenarioSpecificationsKeeper
 import io.qalipsis.api.scenario.StepSpecificationRegistry
@@ -49,6 +50,8 @@ import io.qalipsis.api.steps.StepSpecificationConverter
 import io.qalipsis.api.steps.StepSpecificationDecoratorConverter
 import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.annotations.LogInputAndOutput
+import io.qalipsis.core.campaigns.ScenarioConfiguration
+import io.qalipsis.core.campaigns.ScenarioSummary
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.configuration.FactoryConfiguration
@@ -63,6 +66,7 @@ import io.qalipsis.core.factory.steps.PipeStep
 import io.qalipsis.core.factory.steps.RunnerAware
 import io.qalipsis.core.lifetime.ExitStatusException
 import io.qalipsis.core.lifetime.FactoryStartupComponent
+import io.qalipsis.core.scenario.CampaignSpecificationBuilder
 import jakarta.annotation.Nullable
 import jakarta.annotation.PreDestroy
 import jakarta.inject.Named
@@ -103,8 +107,19 @@ class FactoryInitializerImpl(
     private val conversionTimeout: Duration,
     @Property(name = "scenario.allow-empty", defaultValue = "false")
     private val allowEmptyScenario: Boolean = false,
-    private val localAssignmentStore: LocalAssignmentStore
+    private val localAssignmentStore: LocalAssignmentStore,
+    private val campaignSpecificationBuilders: Collection<CampaignSpecificationBuilder> = emptyList()
 ) : ScenariosInitializer, FactoryStartupComponent {
+
+    /**
+     * Types of the steps the factory can build in the declarative scenarios received with the campaigns.
+     */
+    private val stepTypes by lazy { campaignSpecificationBuilders.flatMapTo(sortedSetOf()) { it.stepTypes } }
+
+    /**
+     * Scenarios of the factory replaced by the ones built for a campaign, by name, `null` when the campaign added it.
+     */
+    private val replacedScenarios = mutableMapOf<ScenarioName, Scenario?>()
 
     init {
         require(stepSpecificationConverters.isNotEmpty()) { "No step specification converter was found" }
@@ -138,12 +153,13 @@ class FactoryInitializerImpl(
         }
     }
 
+    @Synchronized
     override fun refresh() {
         CompletableFuture.supplyAsync {
             try {
                 val allScenarios = loadAndConvertAll()
                 runBlocking(coroutineDispatcher) {
-                    initializationContext.startHandshake(allScenarios)
+                    initializationContext.startHandshake(allScenarios, stepTypes)
                 }
                 Result.success(Unit)
             } catch (e: ExitStatusException) {
@@ -157,9 +173,140 @@ class FactoryInitializerImpl(
     override fun validate(): Collection<Scenario> = loadAndConvertAll()
 
     /**
-     * Reloads the specifications of the enabled scenarios and converts them into executable scenarios.
+     * Reloads the specifications of the enabled scenarios and converts them into executable scenarios, replacing
+     * the scenarios previously converted. On failure, the previous scenarios are restored.
      */
     private fun loadAndConvertAll(): List<Scenario> {
+        restoreReplacedScenarios()
+        val previousScenarios = scenarioRegistry.all().toList()
+        val scenarios = try {
+            convertAll()
+        } catch (e: Exception) {
+            restore(previousScenarios)
+            throw e
+        }
+        retire(previousScenarios, scenarios)
+        return scenarios
+    }
+
+    /**
+     * Puts the [previousScenarios] back in place of the scenarios converted by a failed refresh.
+     *
+     * The DAGs are not rebuilt: the previous scenarios are only destroyed by [retire] once a refresh succeeds, so
+     * they still hold the DAGs and steps built when they were converted. Only the index [dagsByScenario] is filled
+     * again from them.
+     */
+    private fun restore(previousScenarios: Collection<Scenario>) {
+        val previousByName = previousScenarios.associateBy { it.name }
+        scenarioRegistry.all().filter { previousByName[it.name] !== it }.forEach { scenario ->
+            scenarioRegistry.remove(scenario.name)
+            dagsByScenario.remove(scenario.name)
+            scenario.destroy()
+        }
+        previousScenarios.forEach { scenario ->
+            scenarioRegistry.add(scenario)
+            dagsByScenario[scenario.name] = scenario.dags.associateByTo(ConcurrentHashMap()) { it.name }
+        }
+    }
+
+    /**
+     * Destroys the [previousScenarios], replaced by [scenarios] or no longer existing.
+     */
+    private fun retire(previousScenarios: Collection<Scenario>, scenarios: Collection<Scenario>) {
+        val remainingNames = scenarios.mapTo(mutableSetOf()) { it.name }
+        previousScenarios.forEach { scenario ->
+            if (scenario.name !in remainingNames) {
+                log.info { "The scenario ${scenario.name} no longer exists" }
+                scenarioRegistry.remove(scenario.name)
+                dagsByScenario.remove(scenario.name)
+            }
+            scenario.destroy()
+        }
+    }
+
+    @Synchronized
+    override fun configureScenarios(scenarios: Map<ScenarioName, ScenarioConfiguration>) {
+        restoreReplacedScenarios()
+        try {
+            scenarios.forEach { (name, scenario) -> buildForCampaign(name, scenario)?.let { install(name, it) } }
+        } catch (e: Exception) {
+            restoreReplacedScenarios()
+            throw e
+        }
+    }
+
+    /**
+     * Builds the specification of [scenarioName] for the campaign, or returns `null` when the scenario of the factory
+     * can be used as is.
+     */
+    private fun buildForCampaign(scenarioName: ScenarioName, scenario: ScenarioConfiguration): ConfiguredScenarioSpecification? {
+        val descriptor = scenario.descriptor.takeIf(String::isNotBlank)
+        return when {
+            descriptor != null -> {
+                require(scenarioRegistry[scenarioName]?.source != ScenarioSource.CODE) {
+                    "The scenario $scenarioName of the factory is written in Kotlin and cannot be replaced by a declarative scenario"
+                }
+                val built = campaignSpecificationBuilders.firstNotNullOfOrNull {
+                    it.build(scenarioName, descriptor, scenario.configuration)
+                }
+                requireNotNull(built) { "The factory does not support the declarative scenarios" }
+            }
+
+            scenario.configuration.isNotEmpty() && scenarioName in scenarioRegistry -> {
+                val specification = scenarioSpecs[scenarioName] as ConfiguredScenarioSpecification
+                val built = campaignSpecificationBuilders.firstNotNullOfOrNull { it.build(specification, scenario.configuration) }
+                requireNotNull(built) { "The scenario $scenarioName does not support a configuration for the campaign" }
+            }
+
+            else -> null
+        }
+    }
+
+    /**
+     * Converts the scenario [scenarioName] from [specification], in place of the one of the factory if any.
+     */
+    private fun install(scenarioName: ScenarioName, specification: ConfiguredScenarioSpecification) {
+        log.info { "Converting the scenario $scenarioName for the campaign" }
+        replacedScenarios[scenarioName] = scenarioRegistry[scenarioName]
+        val scenario = convertScenario(scenarioName, specification)
+        dagsByScenario[scenarioName] = scenario.dags.associateByTo(ConcurrentHashMap()) { it.name }
+    }
+
+    @Synchronized
+    override fun restoreScenarios() = restoreReplacedScenarios()
+
+    override fun dryRun(descriptor: String): Collection<ScenarioSummary> {
+        val specifications = requireNotNull(campaignSpecificationBuilders.firstNotNullOfOrNull { it.buildAll(descriptor) }) {
+            "The factory does not support the declarative scenarios"
+        }
+        return specifications.map { (scenarioName, specification) ->
+            val scenario = buildScenario(scenarioName, specification, register = false)
+            try {
+                scenario.toSummary()
+            } finally {
+                scenario.destroy()
+            }
+        }
+    }
+
+    /**
+     * Not synchronized, to be called from a refresh, which runs in another thread while holding the lock.
+     */
+    private fun restoreReplacedScenarios() {
+        replacedScenarios.forEach { (name, original) ->
+            scenarioRegistry[name]?.takeIf { it !== original }?.destroy()
+            if (original != null) {
+                scenarioRegistry.add(original)
+                dagsByScenario[name] = original.dags.associateByTo(ConcurrentHashMap()) { it.name }
+            } else {
+                scenarioRegistry.remove(name)
+                dagsByScenario.remove(name)
+            }
+        }
+        replacedScenarios.clear()
+    }
+
+    private fun convertAll(): List<Scenario> {
         log.info { "Refreshing the scenarios specifications" }
         scenarioSpecificationsKeeper.reload()
 
@@ -176,9 +323,7 @@ class FactoryInitializerImpl(
 
             log.info { "Converting the scenario specification $scenarioName" }
             convertScenario(scenarioName, scenarioSpecification).also { scenario ->
-                scenario.dags.forEach { dag ->
-                    dagsByScenario.computeIfAbsent(scenarioName) { ConcurrentHashMap() }[dag.name] = dag
-                }
+                dagsByScenario[scenarioName] = scenario.dags.associateByTo(ConcurrentHashMap()) { it.name }
                 log.info { "Conversion of the scenario specification $scenarioName is complete" }
             }
         }
@@ -198,6 +343,15 @@ class FactoryInitializerImpl(
     protected fun convertScenario(
         scenarioName: ScenarioName,
         scenarioSpecification: ConfiguredScenarioSpecification
+    ): Scenario = buildScenario(scenarioName, scenarioSpecification, register = true)
+
+    /**
+     * Converts [scenarioSpecification] into a [Scenario], made available in the factory when [register] is `true`.
+     */
+    private fun buildScenario(
+        scenarioName: ScenarioName,
+        scenarioSpecification: ConfiguredScenarioSpecification,
+        register: Boolean
     ): Scenario {
         if (scenarioSpecification.dagsUnderLoad.isEmpty()) {
             throw InvalidSpecificationException(
@@ -214,6 +368,9 @@ class FactoryInitializerImpl(
             description = scenarioSpecification.description,
             version = scenarioSpecification.version,
             builtAt = scenarioSpecification.builtAt,
+            source = scenarioSpecification.source,
+            parameters = scenarioSpecification.parameters,
+            stepTypes = scenarioSpecification.stepTypes,
             executionProfile = executionProfile,
             defaultRetryPolicy = defaultRetryPolicy,
             minionsCount = scenarioSpecification.minionsCount,
@@ -221,7 +378,9 @@ class FactoryInitializerImpl(
             localAssignmentStore = localAssignmentStore
         )
         StepSpecificationNames.resolve(scenarioName, scenarioSpecification.rootSteps)
-        scenarioRegistry.add(scenario)
+        if (register) {
+            scenarioRegistry.add(scenario)
+        }
 
         runBlocking(coroutineDispatcher) {
             @Suppress("UNCHECKED_CAST")

@@ -27,7 +27,6 @@ import assertk.assertions.isSameAs
 import io.mockk.coEvery
 import io.mockk.confirmVerified
 import io.mockk.clearAllMocks
-import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
@@ -45,6 +44,7 @@ import io.qalipsis.api.meters.Timer
 import io.qalipsis.core.factory.campaign.Campaign
 import io.qalipsis.core.factory.meters.inmemory.InMemoryCumulativeMeterRegistry
 import io.qalipsis.core.factory.redis.meters.RedisMeterRegistry
+import io.qalipsis.test.mockk.coVerifyOnce
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -80,7 +80,7 @@ internal class CompositeMeterRegistryTest {
 
         assertThat(registry.counter(meterId)).isSameAs(counter)
         assertThat(registry.snapshots(Instant.now())).containsOnly(snapshot)
-        coVerify(exactly = 1) { inMemoryRegistry.init(campaign) }
+        coVerifyOnce { inMemoryRegistry.init(campaign) }
     }
 
     @Test

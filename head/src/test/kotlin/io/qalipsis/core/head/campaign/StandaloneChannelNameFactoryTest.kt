@@ -94,4 +94,9 @@ internal class StandaloneChannelNameFactoryTest {
         // then
         assertThat(result).isEqualTo("_embedded_")
     }
+
+    @Test
+    internal fun `should get the reply channel name`() = testDispatcherProvider.run {
+        assertThat(standaloneChannelNameFactory.getReplyChannelName("my-tenant")).isEqualTo("feedbacks")
+    }
 }

@@ -28,6 +28,7 @@ import java.time.Instant
  * @property description display name or user-friendly description of the scenario
  * @property version version of the scenario, should be a dot-separated version
  * @property builtAt timestamp when the scenario was compiled
+ * @property parameters configuration parameters declared by the scenario
  *
  * @author Eric Jessé
  */
@@ -41,6 +42,9 @@ interface ScenarioLoader {
     val version: String
 
     val builtAt: Instant
+
+    val parameters: List<ScenarioParameter>
+        get() = emptyList()
 
     /**
      * Returns a creator of scenario, receiving the injector.

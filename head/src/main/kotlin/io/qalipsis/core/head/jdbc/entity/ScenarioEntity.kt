@@ -21,12 +21,17 @@
 
 package io.qalipsis.core.head.jdbc.entity
 
+import io.micronaut.core.annotation.Introspected
 import io.micronaut.data.annotation.GeneratedValue
 import io.micronaut.data.annotation.Id
 import io.micronaut.data.annotation.MappedEntity
 import io.micronaut.data.annotation.Relation
+import io.micronaut.data.annotation.TypeDef
 import io.micronaut.data.annotation.Version
+import io.micronaut.data.model.DataType
 import io.micronaut.data.model.naming.NamingStrategies
+import io.qalipsis.api.scenario.ScenarioSource
+import io.qalipsis.core.campaigns.ScenarioParameterSummary
 import io.qalipsis.core.campaigns.ScenarioSummary
 import java.time.Instant
 import javax.validation.constraints.Max
@@ -60,7 +65,12 @@ data class ScenarioEntity(
     val defaultMinionsCount: Int,
     @field:Relation(value = Relation.Kind.ONE_TO_MANY, mappedBy = "scenarioId")
     val dags: List<DirectedAcyclicGraphEntity>,
-    var enabled: Boolean
+    var enabled: Boolean,
+    val source: ScenarioSource = ScenarioSource.CODE,
+    @field:TypeDef(type = DataType.JSON)
+    val parameters: Collection<ScenarioParameterEntity> = emptyList(),
+    @field:TypeDef(type = DataType.JSON)
+    val stepTypes: Collection<String> = emptyList()
 ) : VersionedEntity {
 
     constructor(
@@ -71,7 +81,10 @@ data class ScenarioEntity(
         builtAt: Instant,
         defaultMinionsCount: Int,
         dags: List<DirectedAcyclicGraphEntity> = emptyList(),
-        enabled: Boolean = true
+        enabled: Boolean = true,
+        source: ScenarioSource = ScenarioSource.CODE,
+        parameters: Collection<ScenarioParameterEntity> = emptyList(),
+        stepTypes: Collection<String> = emptyList()
     ) : this(
         id = -1,
         version = Instant.now(),
@@ -82,7 +95,10 @@ data class ScenarioEntity(
         builtAt = builtAt,
         defaultMinionsCount = defaultMinionsCount,
         dags = dags,
-        enabled = enabled
+        enabled = enabled,
+        source = source,
+        parameters = parameters,
+        stepTypes = stepTypes
     )
 
     fun toModel(): ScenarioSummary {
@@ -92,7 +108,45 @@ data class ScenarioEntity(
             version = scenarioVersion,
             builtAt = builtAt,
             minionsCount = defaultMinionsCount,
-            directedAcyclicGraphs = dags.map(DirectedAcyclicGraphEntity::toModel)
+            directedAcyclicGraphs = dags.map(DirectedAcyclicGraphEntity::toModel),
+            source = source,
+            parameters = parameters.map(ScenarioParameterEntity::toModel),
+            stepTypes = stepTypes.toSet()
+        )
+    }
+}
+
+/**
+ * Configuration parameter declared by a scenario, stored as JSON in the scenario.
+ */
+@Introspected
+data class ScenarioParameterEntity(
+    val key: String,
+    val type: String,
+    val required: Boolean,
+    val defaultValue: String? = null,
+    val description: String? = null,
+    val secret: Boolean = false
+) {
+
+    fun toModel() = ScenarioParameterSummary(
+        key = key,
+        type = type,
+        required = required,
+        defaultValue = defaultValue.orEmpty(),
+        description = description.orEmpty(),
+        secret = secret
+    )
+
+    companion object {
+
+        fun from(parameter: ScenarioParameterSummary) = ScenarioParameterEntity(
+            key = parameter.key,
+            type = parameter.type,
+            required = parameter.required,
+            defaultValue = parameter.defaultValue.ifEmpty { null },
+            description = parameter.description.ifEmpty { null },
+            secret = parameter.secret
         )
     }
 }

@@ -23,7 +23,7 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isSameInstanceAs
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
-import io.mockk.verify
+import io.qalipsis.test.mockk.verifyNever
 import org.apache.commons.text.StringEscapeUtils
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -50,7 +50,7 @@ internal class JsonEscapingTest {
 
             assertThat(value.escapeJson()).isSameInstanceAs(value)
 
-            verify(exactly = 0) { StringEscapeUtils.escapeJson(any()) }
+            verifyNever { StringEscapeUtils.escapeJson(any()) }
         } finally {
             unmockkStatic(StringEscapeUtils::class)
         }

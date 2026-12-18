@@ -18,6 +18,8 @@
 
 package io.qalipsis.api.runtime
 
+import io.qalipsis.api.scenario.ScenarioParameter
+import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.api.context.DirectedAcyclicGraphName
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.context.StepName
@@ -33,6 +35,9 @@ import java.time.Instant
  * @property description description of the scenario
  * @property version version of the scenario
  * @property builtAt instant when the scenario was built
+ * @property source origin of the definition of the scenario
+ * @property parameters configuration parameters declared by the scenario
+ * @property stepTypes types of the steps used by a scenario declared in a YAML or JSON document
  * @property executionProfile defines how the minions should be started when executing the scenario
  * @property defaultRetryPolicy defines on the steps of the scenario when none is explicitly set
  * @property minionsCount default minions count to run the scenario when runtime factor is 1
@@ -43,6 +48,12 @@ interface Scenario {
     val description: String?
     val version: String
     val builtAt: Instant
+    val source: ScenarioSource
+        get() = ScenarioSource.CODE
+    val parameters: List<ScenarioParameter>
+        get() = emptyList()
+    val stepTypes: Set<String>
+        get() = emptySet()
     val executionProfile: ExecutionProfile
     val defaultRetryPolicy: RetryPolicy
     val minionsCount: Int
