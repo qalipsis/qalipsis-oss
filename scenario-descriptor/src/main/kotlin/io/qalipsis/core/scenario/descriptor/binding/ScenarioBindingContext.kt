@@ -86,7 +86,7 @@ internal class ScenarioBindingContext(
     override fun <T : Any> alias(category: AliasCategory<T>, node: DescriptorNode): T {
         val aliases = aliasProviders.filter { it.category == category }.flatMap { it.aliases.entries }
         val name = node.asScalar().text
-        return aliases.firstOrNull { it.key == name }?.value as T?
+        return aliases.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value as T?
             ?: throw node.error("The ${category.name} '$name' is unknown, expected: ${aliases.joinToString { it.key }}")
     }
 

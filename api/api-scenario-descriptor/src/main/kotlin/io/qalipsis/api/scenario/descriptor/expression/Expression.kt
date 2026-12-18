@@ -101,6 +101,11 @@ class EvaluationScope(
      */
     operator fun contains(name: String): Boolean = name == INPUT || name in variables
 
+    /**
+     * Returns a scope having the same variables, plus [name] set to [value].
+     */
+    fun with(name: String, value: Any?) = EvaluationScope(input, variables + (name to value))
+
     companion object {
 
         /**

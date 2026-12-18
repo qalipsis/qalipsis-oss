@@ -27,6 +27,7 @@ import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.expression.Expression
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEvaluationException
 import io.qalipsis.api.scenario.descriptor.expression.StepContextView
+import io.qalipsis.api.scenario.descriptor.value
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import java.math.BigDecimal
@@ -87,6 +88,26 @@ internal fun BindingContext.values(node: DescriptorNode, variables: Set<String> 
     typedExpression(node, variables, "a list", ::asFlow)
 
 /**
+ * Compiles an expression returning a list: a list or any other collection, or a map whose entries become pairs.
+ */
+internal fun BindingContext.items(node: DescriptorNode, variables: Set<String> = INPUT_ONLY): Expression<List<Any?>> =
+    typedExpression(node, variables, "a list", ::asList)
+
+/**
+ * Returns the name of the variable of an item, read from the property [name] or [default], which should be usable in
+ * the expressions without hiding one of the [variables].
+ */
+internal fun BindingContext.itemVariable(node: ObjectNode, name: String, default: String, variables: Set<String>): String {
+    val variable = value<String>(node, name) ?: return default
+    if (!IDENTIFIER.matches(variable) || variable in variables || variable in INPUT_AND_CONTEXT) {
+        throw node.required(name).error("The name of variable '$variable' is not valid")
+    }
+    return variable
+}
+
+private val IDENTIFIER = Regex("[a-zA-Z_][a-zA-Z0-9_]*")
+
+/**
  * Compiles an expression returning a value that can be ordered, or `null`.
  *
  * The numbers are converted into [BigDecimal]s, because the same field can be read as an integer for a record and as
@@ -141,6 +162,17 @@ internal fun asFlow(value: Any?): Flow<Any?>? = when (value) {
     is Array<*> -> value.asFlow()
     is Sequence<*> -> value.asFlow()
     is Map<*, *> -> value.entries.map { it.key to it.value }.asFlow()
+    else -> null
+}
+
+/**
+ * Returns the items of a collection, the entries of a map becoming pairs, or `null` when the value is not a collection.
+ */
+internal fun asList(value: Any?): List<Any?>? = when (value) {
+    is Iterable<*> -> value.toList()
+    is Array<*> -> value.toList()
+    is Sequence<*> -> value.toList()
+    is Map<*, *> -> value.entries.map { it.key to it.value }
     else -> null
 }
 

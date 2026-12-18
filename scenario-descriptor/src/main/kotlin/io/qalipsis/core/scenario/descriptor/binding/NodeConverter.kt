@@ -175,10 +175,17 @@ internal class NodeConverter(
      */
     private fun <T : Any> convert(value: Any, type: Argument<T>): T? = when {
         type.type.isInstance(value) && type.typeParameters.isEmpty() -> type.type.cast(value)
+        type.type.isEnum && value is String -> enumConstant(type.type, value)
         // The conversion service considers any unknown text as false.
         type.wrapper() == Boolean::class.javaObjectType && value.toString() !in BOOLEANS -> null
         else -> conversionService.convert(value, type).orElse(null)?.takeUnless { isTruncated(value, it) }
     }
+
+    /**
+     * Finds the constant of an enum by its name, ignoring the case.
+     */
+    private fun <T : Any> enumConstant(type: Class<T>, name: String): T? =
+        type.enumConstants.firstOrNull { (it as Enum<*>).name.equals(name.trim(), ignoreCase = true) }
 
     /**
      * Returns the boxed class of the type, for example [Boolean] instead of `boolean`, so that both are compared alike.
