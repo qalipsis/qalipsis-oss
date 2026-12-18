@@ -32,9 +32,11 @@ import io.qalipsis.core.scenario.descriptor.loader.DescriptorParser
 import io.qalipsis.core.scenario.descriptor.loader.ScenarioDocument
 
 /**
- * Creates the specifications of the scenarios, as when they are loaded.
+ * Creates the specifications of the declarative scenarios as when they are loaded, to test the binders of the steps.
+ *
+ * The properties are the configuration of the context of the binders, such as the values of the secrets.
  */
-internal class TestAssembler(vararg properties: Pair<String, Any>) : AutoCloseable {
+class TestAssembler(vararg properties: Pair<String, Any>) : AutoCloseable {
 
     private val context = ApplicationContext.run(properties.toMap())
 
