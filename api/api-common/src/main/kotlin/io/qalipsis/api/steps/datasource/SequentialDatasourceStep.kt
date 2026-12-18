@@ -24,6 +24,8 @@ import io.qalipsis.api.context.StepStartStopContext
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.steps.AbstractStep
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * General purpose step to read data from a source sequentially, transform and forward.
@@ -46,6 +48,8 @@ class SequentialDatasourceStep<R, T, O>(
 ) : AbstractStep<Unit, O>(name, null) {
 
     private val rowIndex = AtomicLong()
+
+    private val readingMutex = Mutex()
 
     override suspend fun start(context: StepStartStopContext) {
         log.trace { "Starting datasource reader for step $name" }
@@ -71,12 +75,16 @@ class SequentialDatasourceStep<R, T, O>(
 
     override suspend fun execute(context: StepContext<Unit, O>) {
         log.trace { "Sequential datasource reader for step $name" }
-        if (reader.hasNext()) {
-            val value = processor.process(rowIndex, reader.next())
-            log.trace { "Received one record" }
-            converter.supply(rowIndex, value, context)
-        } else {
-            context.isTail = true
+        // The minions share the reader, which is generally not thread-safe, and checking whether a record remains
+        // must be atomic with reading it.
+        readingMutex.withLock {
+            if (reader.hasNext()) {
+                val value = processor.process(rowIndex, reader.next())
+                log.trace { "Received one record" }
+                converter.supply(rowIndex, value, context)
+            } else {
+                context.isTail = true
+            }
         }
     }
 
