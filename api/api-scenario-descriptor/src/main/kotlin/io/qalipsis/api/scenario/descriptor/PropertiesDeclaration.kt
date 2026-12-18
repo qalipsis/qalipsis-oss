@@ -221,7 +221,13 @@ class PropertiesBuilder internal constructor() {
     )
 
     fun obj(name: String, description: String, required: Boolean = false, declaration: PropertiesBuilder.() -> Unit) =
-        add(PropertyDeclaration(name, PropertyKind.OBJECT, description, required = required, properties = properties(declaration)))
+        obj(name, description, properties(declaration), required)
+
+    /**
+     * Object whose properties are declared apart, for example because they are shared with other properties.
+     */
+    fun obj(name: String, description: String, properties: PropertiesDeclaration, required: Boolean = false) =
+        add(PropertyDeclaration(name, PropertyKind.OBJECT, description, required = required, properties = properties))
 
     /**
      * List of single values.

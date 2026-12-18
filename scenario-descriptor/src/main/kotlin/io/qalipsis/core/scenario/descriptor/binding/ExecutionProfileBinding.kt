@@ -147,7 +147,7 @@ internal enum class ExecutionProfileBinding(
          */
         fun bind(specification: ExecutionProfileSpecification, node: DescriptorNode, context: BindingContext) {
             val (type, options) = node.typeAndOptions("execution profile")
-            val profile = values().firstOrNull { it.key == type }
+            val profile = values().firstOrNull { it.key.equals(type, ignoreCase = true) }
                 ?: throw node.error("The execution profile '$type' is unknown, expected: ${values().joinToString { it.key }}")
             profile.properties.validate(options)
             profile.binding(specification, options, context)

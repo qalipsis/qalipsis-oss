@@ -108,7 +108,7 @@ internal class ConfigurationDeclaration(
          * Returns the type having the name written in the file, such as `integer`.
          */
         private fun type(node: ScalarNode): ConfigurationType =
-            ConfigurationType.values().firstOrNull { it.key == node.text } ?: throw node.error(
+            ConfigurationType.values().firstOrNull { it.key.equals(node.text, ignoreCase = true) } ?: throw node.error(
                 "The type '${node.text}' is unknown, expected: ${ConfigurationType.values().joinToString { it.key }}"
             )
 
