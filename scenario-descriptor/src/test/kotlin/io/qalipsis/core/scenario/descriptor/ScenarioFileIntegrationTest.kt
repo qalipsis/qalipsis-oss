@@ -145,6 +145,60 @@ internal class ScenarioFileIntegrationTest {
 
     @Test
     @Timeout(60)
+    internal fun `given a collect after a unicast singleton when executing then the batch is full and the campaign completes`() {
+        scenarioFile.writeText(
+            """
+            qalipsis: 1
+            scenario:
+              name: from-file
+              minionsCount: 4
+              profile:
+                regular: { periodMs: 50, minionsCountProLaunch: 4 }
+            load:
+              - test.source:
+              - collect: { batchSize: 4, timeout: 10s }
+              - map: size(input)
+              - test.capture: batch
+            """.trimIndent()
+        )
+
+        val exitCode = QalipsisTestRunner.withScenarios("from-file").execute("-f", scenarioFile.absolutePath)
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(TestCaptureBinder.captured).containsOnly("batch:4")
+    }
+
+    @Test
+    @Timeout(60)
+    internal fun `given a collect after an inner join when executing then the batch is full and the campaign completes`() {
+        scenarioFile.writeText(
+            """
+            qalipsis: 1
+            scenario:
+              name: from-file
+              minionsCount: 4
+              profile:
+                regular: { periodMs: 50, minionsCountProLaunch: 4 }
+            load:
+              - test.source:
+              - innerJoin:
+                  using: record.value.value
+                  on: { steps: [ test.source: ] }
+                  having: record.value.value
+              - collect: { batchSize: 4, timeout: 10s }
+              - map: size(input)
+              - test.capture: batch
+            """.trimIndent()
+        )
+
+        val exitCode = QalipsisTestRunner.withScenarios("from-file").execute("-f", scenarioFile.absolutePath)
+
+        assertThat(exitCode).isEqualTo(0)
+        assertThat(TestCaptureBinder.captured).containsOnly("batch:4")
+    }
+
+    @Test
+    @Timeout(60)
     internal fun `given a missing scenario file when validating or starting then it exits with an error`() {
         val missing = File(directory, "missing.yaml").absolutePath
 
