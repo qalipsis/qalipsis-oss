@@ -20,6 +20,7 @@ package io.qalipsis.api.events
 
 import assertk.assertThat
 import assertk.assertions.contains
+import assertk.assertions.isEqualTo
 import io.mockk.every
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Test
@@ -126,6 +127,52 @@ internal class EventJsonConverterTest {
         JSONAssert.assertEquals(
             """{"@timestamp":${expectedTimestamp(event)},"name":"my-event","level":"info","non-finite-decimal":"NaN"}""",
             result, false
+        )
+    }
+
+    @Test
+    fun `should write document with value as positive infinite float`() {
+        val event = Event("my-event", EventLevel.INFO, emptyList(), Float.POSITIVE_INFINITY)
+        val result = converter.convert(event)
+
+        JSONAssert.assertEquals(
+            """{"@timestamp":${expectedTimestamp(event)},"name":"my-event","level":"info","non-finite-decimal":"Infinity"}""",
+            result, true
+        )
+    }
+
+    @Test
+    fun `should write document with value as negative infinite float`() {
+        val event = Event("my-event", EventLevel.INFO, emptyList(), Float.NEGATIVE_INFINITY)
+        val result = converter.convert(event)
+
+        JSONAssert.assertEquals(
+            """{"@timestamp":${expectedTimestamp(event)},"name":"my-event","level":"info","non-finite-decimal":"-Infinity"}""",
+            result, true
+        )
+    }
+
+    @Test
+    fun `should write document with value as NaN float`() {
+        val event = Event("my-event", EventLevel.INFO, emptyList(), Float.NaN)
+        val result = converter.convert(event)
+
+        JSONAssert.assertEquals(
+            """{"@timestamp":${expectedTimestamp(event)},"name":"my-event","level":"info","non-finite-decimal":"NaN"}""",
+            result, true
+        )
+    }
+
+    @Test
+    fun `should escape the name, the tags and the message`() {
+        val event = Event(
+            "my-\"event\"", EventLevel.INFO, listOf(EventTag("key/1", "value\n1"), EventTag("key-2", "value-2")),
+            "line 1\nline \"2\" \\ é"
+        )
+        val result = converter.convert(event)
+
+        assertThat(result).isEqualTo(
+            """{"@timestamp":${expectedTimestamp(event)},"name":"my-\"event\"","level":"info","tags":{"key\/1":"value\n1","key-2":"value-2"},"message":"line 1\nline \"2\" \\ \u00E9"}"""
         )
     }
 
