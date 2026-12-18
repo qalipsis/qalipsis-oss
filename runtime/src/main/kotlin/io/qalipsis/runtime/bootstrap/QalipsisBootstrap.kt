@@ -28,6 +28,7 @@ import picocli.CommandLine
 import picocli.CommandLine.Command
 import picocli.CommandLine.Option
 import picocli.CommandLine.Parameters
+import java.io.File
 import java.util.concurrent.Callable
 
 /**
@@ -106,6 +107,15 @@ class QalipsisBootstrap : Callable<Unit> {
     )
     private var validate: Boolean = false
 
+    @Option(
+        names = ["--scenario-schema"],
+        description = [
+            "Writes the JSON Schema of the declarative scenarios, for the steps of the plugins in the classpath, into the file,",
+            "then exits with 0, or 1 on error."
+        ]
+    )
+    private var scenarioSchema: File? = null
+
     @Option(names = ["-c", "--configuration"], description = ["Configure the execution (parameter=value)."])
     private var configuration: Array<String> = arrayOf()
 
@@ -148,10 +158,11 @@ class QalipsisBootstrap : Callable<Unit> {
             withGui = withGui,
             scenarioFiles = scenarioFiles.toList(),
             scenarioFilesOnly = scenarioFilesOnly,
-            validate = validate
+            validate = validate,
+            scenarioSchema = scenarioSchema
         )
         val applicationContextBuilder = contextInitializer.build()
-        val appContext = QalipsisApplicationContext(contextInitializer.role)
+        val appContext = QalipsisApplicationContext(contextInitializer.role, scenarioSchema)
 
         var interruptionHook: ProcessInterruptionHook? = null
         try {
