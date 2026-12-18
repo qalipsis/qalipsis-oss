@@ -33,11 +33,13 @@ import io.qalipsis.core.redaction.SecretRedactor
  * the scenarios in Kotlin.
  *
  * @param declarations properties declared by the scenario, by key. The other ones can be used as well, as texts.
+ * @param overrides values of properties for a single campaign, taking precedence over [properties]
  */
 internal class DeclaredScenarioConfiguration(
     private val properties: PropertyResolver,
     secretResolvers: Collection<SecretResolver>,
     private val declarations: Map<String, ConfigurationDeclaration>,
+    private val overrides: Map<String, String> = emptyMap(),
     private val environment: (String) -> String? = System::getenv
 ) : ScenarioConfiguration {
 
@@ -45,9 +47,19 @@ internal class DeclaredScenarioConfiguration(
 
     /**
      * Fails when a declared secret does not exist, or when a declared property is neither set nor has a default value,
-     * even if the scenario does not use it.
+     * even if the scenario does not use it. A secret cannot be overridden: its value would be transmitted in clear.
      */
-    fun verify() = declarations.values.forEach { declaration ->
+    fun verify() {
+        overrides.keys.firstOrNull { declarations[it]?.isSecret == true }?.let { key ->
+            throw DescriptorException(
+                declarations.getValue(key).location,
+                "The secret '$key' cannot be set in the configuration of a campaign"
+            )
+        }
+        declarations.values.forEach(::verify)
+    }
+
+    private fun verify(declaration: ConfigurationDeclaration) {
         val (description, value) = try {
             if (declaration.isSecret) "secret" to secret(declaration.key) else "configuration property" to property(declaration.key)
         } catch (e: IllegalArgumentException) {
@@ -61,7 +73,7 @@ internal class DeclaredScenarioConfiguration(
     override fun property(key: String): Any? {
         val declaration = declarations[key]
         require(declaration?.isSecret != true) { "The property '$key' is declared as a secret, use: secret(\"$key\")" }
-        val value = properties.getProperty(key, String::class.java).orElse(null)
+        val value = overrides[key] ?: properties.getProperty(key, String::class.java).orElse(null)
         return when {
             value == null -> declaration?.default
             declaration == null -> value

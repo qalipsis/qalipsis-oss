@@ -41,6 +41,11 @@ interface ScenarioRegistry {
 
     fun add(scenario: Scenario)
 
+    /**
+     * Removes the scenario named [scenarioName] and its DAGs, returning the removed scenario if any.
+     */
+    fun remove(scenarioName: ScenarioName): Scenario?
+
     fun all(): Collection<Scenario>
 
 }

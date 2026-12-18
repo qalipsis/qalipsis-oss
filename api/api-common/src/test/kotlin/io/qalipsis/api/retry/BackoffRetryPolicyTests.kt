@@ -28,6 +28,7 @@ import io.mockk.mockk
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.steps.TestStepContext
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -108,7 +109,7 @@ internal class BackoffRetryPolicyTests {
 
         // then
         assertThat(after - before).isBetween(0, 10)
-        coVerify(exactly = 1) { service.mockMethod() }
+        coVerifyOnce { service.mockMethod() }
     }
 
     @Test

@@ -30,11 +30,14 @@ import java.time.Instant
 
 /**
  * Loader of a single declarative scenario.
+ *
+ * @param overrides values of configuration properties of a single campaign
  */
 internal class DescriptorScenarioLoader(
     private val document: ScenarioDocument,
-    contentHash: String,
-    override val builtAt: Instant
+    private val contentHash: String,
+    override val builtAt: Instant,
+    private val overrides: Map<String, String> = emptyMap()
 ) : ScenarioLoader {
 
     override val name: ScenarioName = document.name
@@ -44,8 +47,14 @@ internal class DescriptorScenarioLoader(
     override val version: String = document.version ?: contentHash
 
     override fun load(injector: Injector) {
-        injector.getBean(ScenarioAssembler::class.java).assemble(document)
+        val specification = injector.getBean(ScenarioAssembler::class.java).assemble(document, overrides)
+        injector.getBean(DescriptorSpecificationBuilder::class.java).register(specification, this)
     }
+
+    /**
+     * Creates a loader of the same scenario, with the configuration of a campaign.
+     */
+    fun withOverrides(overrides: Map<String, String>) = DescriptorScenarioLoader(document, contentHash, builtAt, overrides)
 
     // Origin of the scenario, when its name is used several times.
     override fun toString() = document.location.toString()

@@ -282,6 +282,35 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         }
 
     @Test
+    fun `should find the idle factories of the tenant without scenario`() = testDispatcherProvider.run {
+        // given
+        val savedTenant = tenantRepository.save(tenantPrototype.copy())
+        val otherTenant = tenantRepository.save(tenantPrototype.copy(reference = "qalipsis-two"))
+        val idle = factoryRepository.save(
+            factoryPrototype.copy(nodeId = "idle", registrationNodeId = "r-1", tenantId = savedTenant.id, stepTypes = listOf("http", "log"))
+        )
+        val busy = factoryRepository.save(factoryPrototype.copy(nodeId = "busy", registrationNodeId = "r-2", tenantId = savedTenant.id))
+        val outdated = factoryRepository.save(factoryPrototype.copy(nodeId = "outdated", registrationNodeId = "r-3", tenantId = savedTenant.id))
+        val other = factoryRepository.save(factoryPrototype.copy(nodeId = "other", registrationNodeId = "r-4", tenantId = otherTenant.id))
+        factoryStateRepository.saveAll(
+            listOf(
+                FactoryStateEntity(factoryId = idle.id, healthTimestamp = Instant.now(), latency = 1, state = FactoryStateValue.IDLE),
+                FactoryStateEntity(factoryId = busy.id, healthTimestamp = Instant.now() - Duration.ofSeconds(10), latency = 1, state = FactoryStateValue.IDLE),
+                FactoryStateEntity(factoryId = busy.id, healthTimestamp = Instant.now(), latency = 1, state = FactoryStateValue.UNHEALTHY),
+                FactoryStateEntity(factoryId = outdated.id, healthTimestamp = Instant.now() - Duration.ofMinutes(3), latency = 1, state = FactoryStateValue.IDLE),
+                FactoryStateEntity(factoryId = other.id, healthTimestamp = Instant.now(), latency = 1, state = FactoryStateValue.IDLE)
+            )
+        ).count()
+
+        // when
+        val factories = factoryRepository.getAvailableFactories("my-tenant")
+
+        // then
+        assertThat(factories.map(FactoryEntity::id)).containsOnly(idle.id)
+        assertThat(factories.single().stepTypes).isEqualTo(listOf("http", "log"))
+    }
+
+    @Test
     fun `should fetch factories health from a tenant`() =
         testDispatcherProvider.run {
             // given

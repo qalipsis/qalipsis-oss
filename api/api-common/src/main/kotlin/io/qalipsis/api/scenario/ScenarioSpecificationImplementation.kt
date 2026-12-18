@@ -75,6 +75,12 @@ internal class ScenarioSpecificationImplementation(
 
     override lateinit var builtAt: Instant
 
+    override var source = ScenarioSource.CODE
+
+    override var parameters = emptyList<ScenarioParameter>()
+
+    override var stepTypes = emptySet<String>()
+
     override fun add(step: StepSpecification<*, *, *>) {
         size++
         step.scenario = this

@@ -48,6 +48,12 @@ interface ScenarioRepository : CoroutineCrudRepository<ScenarioEntity, Long> {
     @Query("UPDATE scenario SET enabled = FALSE WHERE id IN (:id)")
     override suspend fun deleteAll(entities: Iterable<ScenarioEntity>): Int
 
+    /**
+     * Deletes the disabled versions of scenarios among [ids], with their DAGs. The enabled ones are kept.
+     */
+    @Query("DELETE FROM scenario WHERE id IN (:ids) AND enabled = FALSE")
+    suspend fun deleteDisabledByIdIn(ids: Collection<Long>): Int
+
     @Query(
         """SELECT *, 
             dag.id as dag_id, dag.version as dag_version, dag.scenario_id as dag_scenario_id, dag.name as dag_name,

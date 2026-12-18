@@ -66,9 +66,12 @@ class ScenarioRegistryImpl(
 
     override fun add(scenario: Scenario) {
         scenarios[scenario.name] = scenario
-        scenario.dags.forEach {
-            dags.put(scenario.name, it.name, it)
-        }
+        dags.put(scenario.name, scenario.dags.associateBy { it.name })
+    }
+
+    override fun remove(scenarioName: ScenarioName): Scenario? {
+        dags.remove(scenarioName)
+        return scenarios.remove(scenarioName)
     }
 
     override fun all() = scenarios.values

@@ -232,6 +232,20 @@ internal class RedisFactoryChannelIntegrationTest : AbstractRedisIntegrationTest
     }
 
     @Test
+    internal fun `should send the feedback to the provided channel out of a campaign`() = testDispatcherProvider.run {
+        // when
+        redisFactoryChannel.publishFeedback(FEEDBACK_CHANNEL, EndOfCampaignFeedback("campaign-1", FeedbackStatus.COMPLETED))
+
+        // then
+        val received = captured.receive()
+        assertThat(received).all {
+            prop(ChannelMessage<String, ByteArray>::getChannel).isEqualTo(FEEDBACK_CHANNEL)
+            transform("message") { subscriber.subscriberRegistry.serializer.deserializeFeedback(it.message) }.isNotNull()
+                .isInstanceOf(EndOfCampaignFeedback::class).prop(EndOfCampaignFeedback::campaignKey).isEqualTo("campaign-1")
+        }
+    }
+
+    @Test
     internal fun `should send the handshake request`() = testDispatcherProvider.run {
         // when
         val selectorKey = "test-selector-key"

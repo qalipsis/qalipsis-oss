@@ -46,6 +46,8 @@ class DefaultChannelNameFactory(
         return FEEDBACK_CONTEXTS_CHANNEL
     }
 
+    override suspend fun getReplyChannelName(tenant: String) = REPLY_CHANNEL
+
     override suspend fun getUnicastChannelName(tenant: String, nodeId: String): String {
         return if (nodeId.isBlank() || nodeId.startsWith("_")) {
             idGenerator.short()
@@ -57,6 +59,8 @@ class DefaultChannelNameFactory(
     companion object {
 
         const val BROADCAST_CONTEXTS_CHANNEL = "directives-broadcast"
+
+        const val REPLY_CHANNEL = "replies"
 
         const val FEEDBACK_CONTEXTS_CHANNEL = "feedbacks"
     }

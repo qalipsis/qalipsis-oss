@@ -21,6 +21,8 @@
 
 package io.qalipsis.core.factory.orchestration
 
+import io.qalipsis.api.scenario.ScenarioParameter
+import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.api.context.CampaignKey
 import io.qalipsis.api.context.DirectedAcyclicGraphName
 import io.qalipsis.api.context.ScenarioName
@@ -55,6 +57,9 @@ internal class ScenarioImpl(
     override val description: String? = null,
     override val version: String,
     override val builtAt: Instant,
+    override val source: ScenarioSource = ScenarioSource.CODE,
+    override val parameters: List<ScenarioParameter> = emptyList(),
+    override val stepTypes: Set<String> = emptySet(),
     override val executionProfile: ExecutionProfile,
     override val defaultRetryPolicy: RetryPolicy = NoRetryPolicy(),
     override val minionsCount: Int = 1,
@@ -215,7 +220,8 @@ internal class ScenarioImpl(
 
     override fun destroy() {
         runBlocking {
-            internalDags.values.map { it.rootStep.get() }.forEach {
+            // A scenario whose conversion failed can have DAGs without root step.
+            internalDags.values.filterNot { it.rootStep.isEmpty() }.map { it.rootStep.get() }.forEach {
                 destroyStepRecursively(it)
             }
         }

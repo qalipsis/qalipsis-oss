@@ -21,6 +21,7 @@
 
 package io.qalipsis.core.campaigns
 
+import io.qalipsis.api.scenario.ScenarioSource
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.context.DirectedAcyclicGraphName
 import io.qalipsis.api.context.ScenarioName
@@ -60,8 +61,39 @@ data class ScenarioSummary(
     @field:Schema(description = "List of directed acyclic graphs structuring the workflow of the scenario")
     val directedAcyclicGraphs: List<DirectedAcyclicGraphSummary>,
     @field:Schema(description = "Details of the execution profile to start the minions in the scenario")
-    val executionProfileConfiguration: ExecutionProfileConfiguration = DefaultExecutionProfileConfiguration()
+    val executionProfileConfiguration: ExecutionProfileConfiguration = DefaultExecutionProfileConfiguration(),
+    @field:Schema(description = "Origin of the definition of the scenario: CODE for the Kotlin DSL, FILE for a YAML or JSON file")
+    val source: ScenarioSource = ScenarioSource.CODE,
+    @field:Schema(description = "Configuration parameters declared by the scenario, which can be set when starting a campaign")
+    val parameters: List<ScenarioParameterSummary> = emptyList(),
+    @field:Schema(description = "Types of the steps used by a scenario declared in a YAML or JSON file")
+    val stepTypes: Set<String> = emptySet()
 ) : InMemoryEntity<ScenarioName>
+
+/**
+ * Configuration parameter declared by a scenario.
+ */
+@Introspected
+@Serializable
+@Schema(
+    name = "ScenarioParameterSummary",
+    title = "Configuration parameter of a scenario",
+    description = "Configuration parameter declared by a scenario, which can be set when starting a campaign"
+)
+data class ScenarioParameterSummary(
+    @field:Schema(description = "Key of the parameter", example = "target.url")
+    val key: String,
+    @field:Schema(description = "Type of the value: string, integer, decimal, boolean or duration", example = "string")
+    val type: String,
+    @field:Schema(description = "Whether a value has to be provided, because the scenario declares no default one")
+    val required: Boolean,
+    @field:Schema(description = "Default value as declared by the scenario, if any", required = false)
+    val defaultValue: String = "",
+    @field:Schema(description = "Purpose of the parameter, if any", required = false)
+    val description: String = "",
+    @field:Schema(description = "Whether the value is a secret")
+    val secret: Boolean = false
+)
 
 /**
  * Entity to provide metadata of a directed acyclic graph for the head.

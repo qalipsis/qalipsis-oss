@@ -19,11 +19,14 @@
 package io.qalipsis.api.processors
 
 import com.squareup.javapoet.ClassName
+import com.squareup.javapoet.CodeBlock
 import com.squareup.javapoet.MethodSpec
 import com.squareup.javapoet.ParameterSpec
+import com.squareup.javapoet.ParameterizedTypeName
 import com.squareup.javapoet.TypeSpec
 import io.qalipsis.api.annotations.Property
 import io.qalipsis.api.annotations.Scenario
+import io.qalipsis.api.annotations.ScenarioParameter
 import jakarta.inject.Named
 import java.time.Instant
 import javax.annotation.processing.Messager
@@ -172,6 +175,47 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
             .overrideDescriptionProvider(description)
             .overrideVersionProvider(scenarioVersion)
             .overrideBuildAtProvider()
+            .overrideParametersProvider(scenario.parameters, qualifiedMethodName)
+    }
+
+    /**
+     * Generates the list of the [ScenarioParameter]s declared in the annotation of the scenario, refusing blank and
+     * duplicated keys. The function is always generated, since the Java classes do not see the default of Kotlin.
+     */
+    private fun TypeSpec.Builder.overrideParametersProvider(
+        parameters: Array<ScenarioParameter>,
+        qualifiedMethodName: String
+    ): TypeSpec.Builder {
+        parameters.filter { it.key.isBlank() }.forEach { _ ->
+            messager.printMessage(ERROR, "A parameter of the scenario on the function $qualifiedMethodName has no key")
+        }
+        parameters.groupBy { it.key }.filter { (key, declared) -> key.isNotBlank() && declared.size > 1 }.keys.forEach { key ->
+            messager.printMessage(
+                ERROR, "The parameter '$key' is declared several times in the scenario on the function $qualifiedMethodName"
+            )
+        }
+        val method = MethodSpec.methodBuilder("getParameters")
+            .addAnnotation(Override::class.java)
+            .addAnnotation(NotNull::class.java)
+            .addModifiers(PUBLIC)
+            .addStatement(
+                "return \$T.asList(${parameters.joinToString(", ") { "\$L" }})",
+                ClassName.get(java.util.Arrays::class.java),
+                *parameters.map { parameter ->
+                    CodeBlock.of(
+                        "new \$T(\$S, \$S, \$L, \$S, \$S, false)",
+                        SCENARIO_PARAMETER_TYPE,
+                        parameter.key.trim(),
+                        parameter.type.key,
+                        parameter.defaultValue.isEmpty(),
+                        parameter.defaultValue.ifEmpty { null },
+                        parameter.description.trim().ifEmpty { null }
+                    )
+                }.toTypedArray()
+            )
+            .returns(ParameterizedTypeName.get(ClassName.get(List::class.java), SCENARIO_PARAMETER_TYPE))
+            .build()
+        return this.addMethod(method)
     }
 
     private fun createVersion() = "0.${(System.currentTimeMillis() / 1000) - QALIPSIS_EPOCH}"
@@ -243,5 +287,7 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
          * Supertype of class to load a scenario.
          */
         val SCENARIO_LOADER_TYPE = ClassName.bestGuess("io.qalipsis.api.scenario.ScenarioLoader")
+
+        val SCENARIO_PARAMETER_TYPE: ClassName = ClassName.bestGuess("io.qalipsis.api.scenario.ScenarioParameter")
     }
 }

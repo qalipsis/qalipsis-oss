@@ -31,6 +31,7 @@ import io.qalipsis.api.scenario.Injector
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.time.Instant
 import java.util.Optional
 
 internal class DescriptorLoaderProvidersTest {
@@ -64,5 +65,27 @@ internal class DescriptorLoaderProvidersTest {
         }
 
         assertThat(ClasspathDescriptorLoaderProvider().loaders(injector)).isEmpty()
+    }
+
+    @Test
+    internal fun `given documents received at runtime when loading the runtime scenarios then they are loaded`() {
+        val descriptors = RuntimeDescriptors().apply {
+            replaceAll(listOf(DescriptorContent("first", "qalipsis: 1\nscenario: { name: uploaded }\nload: []\n", Instant.EPOCH)))
+            replaceAll(listOf(DescriptorContent("second", "qalipsis: 1\nscenario: { name: replacement }\nload: []\n", Instant.EPOCH)))
+        }
+        val injector = mockk<Injector> {
+            every { findBean(RuntimeDescriptors::class.java) } returns Optional.of(descriptors)
+        }
+
+        assertThat(RuntimeDescriptorLoaderProvider().loaders(injector).map { it.name }).containsOnly("replacement")
+    }
+
+    @Test
+    internal fun `given no runtime descriptors when loading the runtime scenarios then nothing is loaded`() {
+        val injector = mockk<Injector> {
+            every { findBean(RuntimeDescriptors::class.java) } returns Optional.empty()
+        }
+
+        assertThat(RuntimeDescriptorLoaderProvider().loaders(injector)).isEmpty()
     }
 }

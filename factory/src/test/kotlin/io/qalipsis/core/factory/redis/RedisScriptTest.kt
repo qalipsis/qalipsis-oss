@@ -34,6 +34,7 @@ import io.mockk.coVerify
 import io.mockk.impl.annotations.MockK
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyOnce
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -85,7 +86,7 @@ internal class RedisScriptTest {
             // then
             assertThat(results).hasSize(CALLERS)
             assertThat(results.toSet()).containsOnly(listOf("result"))
-            coVerify(exactly = 1) { scriptingCommands.scriptLoad(any<ByteArray>()) }
+            coVerifyOnce { scriptingCommands.scriptLoad(any<ByteArray>()) }
         }
 
     @Test

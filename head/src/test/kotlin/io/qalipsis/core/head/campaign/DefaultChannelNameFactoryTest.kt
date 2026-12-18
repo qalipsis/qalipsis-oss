@@ -156,4 +156,9 @@ internal class DefaultChannelNameFactoryTest {
         // then
         assertThat(result).isEqualTo("node-id")
     }
+
+    @Test
+    internal fun `should get the reply channel name`() = testDispatcherProvider.run {
+        assertThat(defaultChannelNameFactory.getReplyChannelName("my-tenant")).isEqualTo("replies")
+    }
 }

@@ -27,7 +27,6 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isSameInstanceAs
 import com.fasterxml.jackson.databind.ObjectMapper
 import io.mockk.coJustRun
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.slot
@@ -41,6 +40,7 @@ import io.qalipsis.core.feedbacks.CampaignMetersFeedback
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyNever
+import io.qalipsis.test.mockk.coVerifyOnce
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -112,7 +112,7 @@ internal class CampaignMeterChannelPublisherTest {
             publisher.publish(listOf(campaignSnapshot))
 
             // then
-            coVerify(exactly = 1) { factoryChannel.publishMeterFeedback(any()) }
+            coVerifyOnce { factoryChannel.publishMeterFeedback(any()) }
             assertThat(slot.captured.meters).hasSize(1)
             assertThat(slot.captured.meters[0].name).isEqualTo("test-meter")
             assertThat(slot.captured.meters[0].tenant).isEqualTo("tenant-1")
@@ -150,7 +150,7 @@ internal class CampaignMeterChannelPublisherTest {
             publisher.publish(listOf(runningMinionsSnapshot))
 
             // then
-            coVerify(exactly = 1) { factoryChannel.publishMeterFeedback(any()) }
+            coVerifyOnce { factoryChannel.publishMeterFeedback(any()) }
             assertThat(slot.captured.meters).hasSize(1)
             assertThat(slot.captured.meters[0].name).isEqualTo("_running-minions")
             assertThat(slot.captured.meters[0].campaign).isEqualTo("campaign-1")
@@ -184,7 +184,7 @@ internal class CampaignMeterChannelPublisherTest {
             publisher.publish(listOf(campaignSnapshot1, nonCampaignSnapshot, runningMinionsSnapshot, campaignSnapshot2))
 
             // then
-            coVerify(exactly = 1) { factoryChannel.publishMeterFeedback(any()) }
+            coVerifyOnce { factoryChannel.publishMeterFeedback(any()) }
             assertThat(slot.captured.meters).hasSize(3)
         }
 

@@ -24,6 +24,8 @@ package io.qalipsis.core.scenario.descriptor.binding
 import io.micronaut.core.convert.ConversionService
 import io.micronaut.core.value.PropertyResolver
 import io.qalipsis.api.scenario.ConfigurableScenarioSpecification
+import io.qalipsis.api.scenario.ConfiguredScenarioSpecification
+import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.descriptor.AliasProvider
 import io.qalipsis.api.scenario.descriptor.BindingContext
@@ -65,18 +67,26 @@ internal class ScenarioAssembler(
 
     private val expressionEngines = expressionEngines.uniqueBy("engine for the language") { it.language }
 
-    fun assemble(document: ScenarioDocument) {
-        val configuration = DeclaredScenarioConfiguration(properties, secretResolvers, document.configuration)
+    /**
+     * Creates the specification of the scenario of [document], with [overrides] taking precedence over the other sources
+     * of configuration.
+     */
+    fun assemble(document: ScenarioDocument, overrides: Map<String, String> = emptyMap()): ConfiguredScenarioSpecification {
+        val configuration = DeclaredScenarioConfiguration(properties, secretResolvers, document.configuration, overrides)
         configuration.verify()
         val converter = NodeConverter(engine(document.expressionLanguage), conversionService, configuration)
         val context = ScenarioBindingContext(converter, stepBinders, aliasProviders, validator)
 
         val specification = scenario { configure(this, document.scenario, context) }
+        (specification as ScenarioSpecification).source = ScenarioSource.FILE
+        specification.parameters = document.configuration.values.map { it.toParameter() }
         context.bindSteps(StepAnchor.Root(specification.start()), document.load)
         document.background.forEach { chain ->
             context.bindSteps(StepAnchor.Root(specification as ScenarioSpecification), chain)
         }
         context.verify()
+        specification.stepTypes = context.stepTypes.toSet()
+        return specification as ConfiguredScenarioSpecification
     }
 
     /**

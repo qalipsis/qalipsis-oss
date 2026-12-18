@@ -72,32 +72,35 @@ class HeartbeatEmitter(
     override suspend fun notify(response: HandshakeResponse) {
         heartbeatChannel = response.heartbeatChannel
         nodeId = response.nodeId
-        log.trace { "Starting the heartbeat routine" }
-        heartbeatJob = coroutineScope.launch {
-            try {
-                while (running) {
-                    val heartbeat = Heartbeat(
-                        nodeId,
-                        factoryConfiguration.tenant,
-                        Instant.now(),
-                        Heartbeat.State.IDLE,
-                        campaignManager.runningCampaign.campaignKey.takeUnless(String::isBlank)
-                    )
-                    try {
-                        log.trace { "Sending $heartbeat to $heartbeatChannel" }
-                        factoryChannel.publishHeartbeat(heartbeatChannel, heartbeat)
-                    } catch (e: Exception) {
-                        if (e is CancellationException) {
-                            throw e
-                        } else {
-                            log.error(e) { "An error occurred while publishing the heartbeat $heartbeat" }
+        // The factory repeats the handshake when its scenarios change, the routine already running is kept.
+        if (heartbeatJob?.isActive != true) {
+            log.trace { "Starting the heartbeat routine" }
+            heartbeatJob = coroutineScope.launch {
+                try {
+                    while (running) {
+                        val heartbeat = Heartbeat(
+                            nodeId,
+                            factoryConfiguration.tenant,
+                            Instant.now(),
+                            Heartbeat.State.IDLE,
+                            campaignManager.runningCampaign.campaignKey.takeUnless(String::isBlank)
+                        )
+                        try {
+                            log.trace { "Sending $heartbeat to $heartbeatChannel" }
+                            factoryChannel.publishHeartbeat(heartbeatChannel, heartbeat)
+                        } catch (e: Exception) {
+                            if (e is CancellationException) {
+                                throw e
+                            } else {
+                                log.error(e) { "An error occurred while publishing the heartbeat $heartbeat" }
+                            }
                         }
-                    }
 
-                    delay(response.heartbeatPeriod.toMillis())
+                        delay(response.heartbeatPeriod.toMillis())
+                    }
+                } catch (e: CancellationException) {
+                    // Ignore the exception.
                 }
-            } catch (e: CancellationException) {
-                // Ignore the exception.
             }
         }
     }

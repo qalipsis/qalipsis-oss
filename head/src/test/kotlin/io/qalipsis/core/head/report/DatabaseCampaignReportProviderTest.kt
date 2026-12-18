@@ -65,6 +65,7 @@ import io.qalipsis.core.head.model.converter.CampaignConverter
 import io.qalipsis.core.head.zone.ZoneService
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyNever
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -368,12 +369,12 @@ internal class DatabaseCampaignReportProviderTest {
 
             coVerify { campaignScenarioRepository.findByCampaignIdIn(listOf(1L, 2L)) }
             // Report repositories, config, and meters must NOT be called for running campaigns.
-            coVerify(exactly = 0) { campaignReportRepository.findByCampaignIdIn(any()) }
-            coVerify(exactly = 0) { scenarioReportRepository.findByCampaignReportIdIn(any()) }
-            coVerify(exactly = 0) { scenarioReportMessageRepository.findByScenarioReportIdInOrderById(any()) }
-            coVerify(exactly = 0) { stepReportRepository.findByScenarioReportIdIn(any()) }
-            coVerify(exactly = 0) { campaignService.retrieveConfiguration(any(), any()) }
-            coVerify(exactly = 0) { campaignMeterEnricher.distribute(any(), any()) }
+            coVerifyNever { campaignReportRepository.findByCampaignIdIn(any()) }
+            coVerifyNever { scenarioReportRepository.findByCampaignReportIdIn(any()) }
+            coVerifyNever { scenarioReportMessageRepository.findByScenarioReportIdInOrderById(any()) }
+            coVerifyNever { stepReportRepository.findByScenarioReportIdIn(any()) }
+            coVerifyNever { campaignService.retrieveConfiguration(any(), any()) }
+            coVerifyNever { campaignMeterEnricher.distribute(any(), any()) }
             confirmVerified(
                 campaignReportRepository,
                 scenarioReportRepository,
@@ -684,7 +685,7 @@ internal class DatabaseCampaignReportProviderTest {
                 campaignService.retrieveConfiguration("my-tenant", "camp-1")
             }
             // scenarioReportRepository should NOT be called because inline reports were non-empty
-            coVerify(exactly = 0) { scenarioReportRepository.findByCampaignReportIdIn(any()) }
+            coVerifyNever { scenarioReportRepository.findByCampaignReportIdIn(any()) }
             confirmVerified(
                 campaignRepository,
                 campaignReportRepository,

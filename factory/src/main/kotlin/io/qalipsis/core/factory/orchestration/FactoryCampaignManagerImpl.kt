@@ -61,15 +61,19 @@ import io.qalipsis.core.executionprofile.StageExecutionProfileConfiguration
 import io.qalipsis.core.executionprofile.TimeFrameExecutionProfileConfiguration
 import io.qalipsis.core.factory.campaign.Campaign
 import io.qalipsis.core.factory.communication.FactoryChannel
+import io.qalipsis.core.factory.init.ScenariosInitializer
 import io.qalipsis.core.factory.steps.ContextConsumer
 import io.qalipsis.core.feedbacks.EndOfCampaignScenarioFeedback
 import io.qalipsis.core.feedbacks.FeedbackStatus
 import jakarta.inject.Named
+import jakarta.inject.Provider
 import jakarta.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.slf4j.event.Level
 import java.time.Duration
@@ -94,7 +98,10 @@ class FactoryCampaignManagerImpl(
     @Property(name = "factory.graceful-shutdown.scenario", defaultValue = "10s")
     private val scenarioGracefulShutdown: Duration = Duration.ofSeconds(10),
     @Property(name = "factory.graceful-shutdown.campaign", defaultValue = "60s")
-    private val campaignGracefulShutdown: Duration = Duration.ofSeconds(60)
+    private val campaignGracefulShutdown: Duration = Duration.ofSeconds(60),
+    // Provider: the initializer depends on the DAG transition step factories, which depend on the campaign manager.
+    private val scenariosInitializer: Provider<ScenariosInitializer>,
+    @Named(Executors.IO_EXECUTOR_NAME) private val ioDispatcher: CoroutineDispatcher
 ) : FactoryCampaignManager {
 
     /**
@@ -128,8 +135,15 @@ class FactoryCampaignManagerImpl(
     @LogInput(Level.DEBUG)
     override suspend fun init(campaign: Campaign) {
         assignableScenariosExecutionProfiles.clear()
-        val eligibleScenarios =
-            campaign.assignments.asSequence().map { it.scenarioName }.filter { it in scenarioRegistry }.toList()
+        val assignedScenarios = campaign.assignments.mapTo(mutableSetOf()) { it.scenarioName }
+        // The scenarios of the campaign are built before checking which ones can be executed: some of them only exist
+        // in the campaign. The conversion blocks its thread: it waits for the lock of the scenarios initializer, held
+        // during a refresh, and runs the step converters with runBlocking. The IO dispatcher keeps that blocking away
+        // from the threads of the coroutine scopes that orchestrate the campaign.
+        withContext(ioDispatcher) {
+            scenariosInitializer.get().configureScenarios(campaign.scenarios.filterKeys { it in assignedScenarios })
+        }
+        val eligibleScenarios = assignedScenarios.filter { it in scenarioRegistry }
         if (eligibleScenarios.isNotEmpty()) {
             runningCampaign = campaign
 
@@ -396,6 +410,7 @@ class FactoryCampaignManagerImpl(
                 assignableScenariosExecutionProfiles.keys.forEach {
                     scenarioRegistry[it]!!.stop(shutdownConfiguration)
                 }
+                withContext(ioDispatcher) { scenariosInitializer.get().restoreScenarios() }
                 runningCampaign = EMPTY_CAMPAIGN
                 sharedStateRegistry.clear()
                 assignableScenariosExecutionProfiles.clear()

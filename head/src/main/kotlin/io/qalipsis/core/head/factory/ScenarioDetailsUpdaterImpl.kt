@@ -21,12 +21,14 @@
 
 package io.qalipsis.core.head.factory
 
+import io.qalipsis.core.campaigns.ScenarioSummary
 import io.qalipsis.core.handshake.RegistrationDirectedAcyclicGraph
 import io.qalipsis.core.handshake.RegistrationScenario
 import io.qalipsis.core.head.jdbc.entity.DirectedAcyclicGraphEntity
 import io.qalipsis.core.head.jdbc.entity.DirectedAcyclicGraphTagEntity
 import io.qalipsis.core.head.jdbc.entity.FactoryEntity
 import io.qalipsis.core.head.jdbc.entity.ScenarioEntity
+import io.qalipsis.core.head.jdbc.entity.ScenarioParameterEntity
 import io.qalipsis.core.head.jdbc.repository.DirectedAcyclicGraphRepository
 import io.qalipsis.core.head.jdbc.repository.DirectedAcyclicGraphTagRepository
 import io.qalipsis.core.head.jdbc.repository.ScenarioRepository
@@ -61,30 +63,57 @@ class ScenarioDetailsUpdaterImpl(
                 .map { it.id })
 
             scenariosToKeep += scenarioRepository.updateAll(keptScenarios.map {
+                val scenario = inputScenarios.remove(it.name)!!
+                // A declarative scenario can be replaced by a new version without the factory being restarted.
                 it.copy(
                     enabled = true,
-                    defaultMinionsCount = inputScenarios.remove(it.name)!!.minionsCount,
+                    description = scenario.description,
+                    scenarioVersion = scenario.version,
+                    builtAt = scenario.builtAt,
+                    defaultMinionsCount = scenario.minionsCount,
+                    source = scenario.source,
+                    parameters = scenario.parameters.map(ScenarioParameterEntity::from),
+                    stepTypes = scenario.stepTypes.sorted(),
                     dags = emptyList()
                 )
             }).toList()
         }
         if (inputScenarios.isNotEmpty()) {
-            scenariosToKeep += scenarioRepository.saveAll(inputScenarios.map { (_, scenario) ->
-                ScenarioEntity(
-                    factoryId = existingFactory.id,
-                    scenarioName = scenario.name,
-                    scenarioDescription = scenario.description,
-                    scenarioVersion = scenario.version,
-                    builtAt = scenario.builtAt,
-                    defaultMinionsCount = scenario.minionsCount
-                )
-            }).toList()
+            scenariosToKeep += scenarioRepository.saveAll(inputScenarios.values.map { it.toEntity(existingFactory) }).toList()
         }
 
         val scenariosToKeepByName = scenariosToKeep.associateBy { it.name }
         val dagsToSave = prepareDagsOfLivingScenarios(registrationScenarios, scenariosToKeepByName)
         saveDagsAndTags(dagsToSave, registrationScenarios.flatMap { it.directedAcyclicGraphs })
     }
+
+    override suspend fun saveNewVersion(
+        tenantReference: String,
+        scenario: ScenarioSummary,
+        factory: FactoryEntity
+    ): ScenarioEntity {
+        val previousVersions = scenarioRepository.findByFactoryId(tenantReference, factory.id)
+            .filter { it.name == scenario.name && it.enabled }
+        if (previousVersions.isNotEmpty()) {
+            // Disables the previous versions, which are kept.
+            scenarioRepository.deleteAll(previousVersions)
+        }
+        val saved = scenarioRepository.save(scenario.toEntity(factory))
+        saveDagsAndTags(prepareDagsOfLivingScenarios(listOf(scenario), mapOf(scenario.name to saved)), scenario.directedAcyclicGraphs)
+        return saved
+    }
+
+    private fun ScenarioSummary.toEntity(factory: FactoryEntity) = ScenarioEntity(
+        factoryId = factory.id,
+        scenarioName = name,
+        scenarioDescription = description,
+        scenarioVersion = version,
+        builtAt = builtAt,
+        defaultMinionsCount = minionsCount,
+        source = source,
+        parameters = parameters.map(ScenarioParameterEntity::from),
+        stepTypes = stepTypes.sorted()
+    )
 
     /**
      * Converts [DirectedAcyclicGraphSummary] of the scenarios to a collection of [DirectedAcyclicGraphEntity].

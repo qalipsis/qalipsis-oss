@@ -36,6 +36,7 @@ import java.time.Duration
  * @property scenarios set of scenarios supported by the factory
  * @property tenant tenant identifier of the factory sending the feedback
  * @property zone a key of a Zone of the factory declared in the head
+ * @property stepTypes types of the steps the factory can build in a declarative scenario, as written in the documents
  *
  * @author Eric Jessé
  */
@@ -46,7 +47,8 @@ data class HandshakeRequest(
     val replyTo: String,
     val scenarios: List<RegistrationScenario>,
     val tenant: String = "",
-    val zone: String? = null
+    val zone: String? = null,
+    val stepTypes: Set<String> = emptySet()
 )
 
 typealias RegistrationScenario = ScenarioSummary

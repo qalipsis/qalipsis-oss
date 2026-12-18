@@ -21,6 +21,8 @@
 
 package io.qalipsis.core.head.factory
 
+import assertk.assertThat
+import assertk.assertions.isSameAs
 import io.mockk.coEvery
 import io.mockk.coVerifyOrder
 import io.mockk.confirmVerified
@@ -30,12 +32,15 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.core.campaigns.DirectedAcyclicGraphSummary
+import io.qalipsis.core.campaigns.ScenarioParameterSummary
 import io.qalipsis.core.campaigns.ScenarioSummary
 import io.qalipsis.core.head.jdbc.entity.DirectedAcyclicGraphEntity
 import io.qalipsis.core.head.jdbc.entity.DirectedAcyclicGraphTagEntity
 import io.qalipsis.core.head.jdbc.entity.FactoryEntity
 import io.qalipsis.core.head.jdbc.entity.ScenarioEntity
+import io.qalipsis.core.head.jdbc.entity.ScenarioParameterEntity
 import io.qalipsis.core.head.jdbc.repository.DirectedAcyclicGraphRepository
 import io.qalipsis.core.head.jdbc.repository.DirectedAcyclicGraphTagRepository
 import io.qalipsis.core.head.jdbc.repository.ScenarioRepository
@@ -70,6 +75,60 @@ internal class ScenarioDetailsUpdaterImplTest {
     @AfterAll
     fun tearDownAll() {
         unmockkStatic(Clock::class)
+    }
+
+    @Test
+    fun `should save a new version of a scenario and disable the previous one`() = testDispatcherProvider.run {
+        //given
+        val now = getTimeMock()
+        val dag = DirectedAcyclicGraphSummary(name = "dag-1", isUnderLoad = true, numberOfSteps = 2, isRoot = true)
+        val scenarioSummary = ScenarioSummary(
+            name = "uploaded",
+            version = "2",
+            builtAt = now.minusSeconds(5),
+            minionsCount = 3,
+            directedAcyclicGraphs = listOf(dag),
+            source = ScenarioSource.FILE,
+            parameters = listOf(ScenarioParameterSummary("target.url", "string", required = true))
+        )
+        val factoryEntity = mockk<FactoryEntity> { every { id } returns 4 }
+        val previous = createScenario(now, 4, dag, enabled = true, name = "uploaded").copy(id = 11)
+        val disabled = createScenario(now, 4, dag, enabled = false, name = "uploaded").copy(id = 10)
+        val other = createScenario(now, 4, dag, enabled = true, name = "other").copy(id = 12)
+        coEvery { scenarioRepository.findByFactoryId(any(), any()) } returns listOf(disabled, previous, other)
+        coEvery { scenarioRepository.deleteAll(any<Iterable<ScenarioEntity>>()) } returns 1
+        val saved = mockk<ScenarioEntity> { every { id } returns 13 }
+        coEvery { scenarioRepository.save(any()) } returns saved
+        coEvery { directedAcyclicGraphRepository.saveAll(any<Iterable<DirectedAcyclicGraphEntity>>()) } returns flowOf()
+
+        // when
+        val result = scenarioDetailsUpdaterImpl.saveNewVersion("my-tenant", scenarioSummary, factoryEntity)
+
+        //then
+        assertThat(result).isSameAs(saved)
+        val expectedDag = DirectedAcyclicGraphEntity(
+            scenarioId = 13, name = "dag-1", singleton = false, underLoad = true, numberOfSteps = 2, root = true
+        )
+        coVerifyOrder {
+            scenarioRepository.findByFactoryId("my-tenant", 4)
+            scenarioRepository.deleteAll(listOf(previous))
+            scenarioRepository.save(
+                ScenarioEntity(
+                    id = -1,
+                    version = now,
+                    factoryId = 4,
+                    name = "uploaded",
+                    scenarioVersion = "2",
+                    builtAt = now.minusSeconds(5),
+                    defaultMinionsCount = 3,
+                    enabled = true,
+                    source = ScenarioSource.FILE,
+                    parameters = listOf(ScenarioParameterEntity("target.url", "string", required = true)),
+                    dags = emptyList()
+                )
+            )
+            directedAcyclicGraphRepository.saveAll(listOf(expectedDag))
+        }
     }
 
     @Test
@@ -116,6 +175,7 @@ internal class ScenarioDetailsUpdaterImplTest {
                         builtAt = now.minusSeconds(5),
                         defaultMinionsCount = 1,
                         enabled = true,
+                        parameters = emptyList(),
                         dags = emptyList()
                     )
                 )
@@ -151,10 +211,13 @@ internal class ScenarioDetailsUpdaterImplTest {
             DirectedAcyclicGraphSummary(name = "test-dag", isUnderLoad = true, numberOfSteps = 5, isRoot = true)
         val scenarioSummary = ScenarioSummary(
             name = "test",
-            version = "0.1",
-            builtAt = now.minusSeconds(5),
-            minionsCount = 1,
-            directedAcyclicGraphs = listOf(dag)
+            description = "New version",
+            version = "0.2",
+            builtAt = now.minusSeconds(1),
+            minionsCount = 7,
+            directedAcyclicGraphs = listOf(dag),
+            source = ScenarioSource.FILE,
+            parameters = listOf(ScenarioParameterSummary("target.url", "string", required = true))
         )
         val factoryEntity = mockk<FactoryEntity> {
             every { id } returns 543
@@ -193,6 +256,12 @@ internal class ScenarioDetailsUpdaterImplTest {
                 listOf(
                     existingScenarioEntityToUpdate.copy(
                         enabled = true,
+                        description = "New version",
+                        scenarioVersion = "0.2",
+                        builtAt = now.minusSeconds(1),
+                        defaultMinionsCount = 7,
+                        source = ScenarioSource.FILE,
+                        parameters = listOf(ScenarioParameterEntity("target.url", "string", required = true)),
                         dags = emptyList()
                     )
                 )
@@ -440,9 +509,10 @@ internal class ScenarioDetailsUpdaterImplTest {
         factoryId = factoryId,
         name = name,
         scenarioVersion = "0.1",
-        builtAt = now.minusSeconds(3),
+        builtAt = now.minusSeconds(5),
         defaultMinionsCount = 1,
         enabled = enabled,
+        parameters = emptyList(),
         dags = listOf(
             DirectedAcyclicGraphEntity(
                 id = 235,
