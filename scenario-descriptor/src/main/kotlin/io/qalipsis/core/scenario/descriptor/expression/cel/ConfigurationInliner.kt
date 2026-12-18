@@ -23,6 +23,7 @@ package io.qalipsis.core.scenario.descriptor.expression.cel
 
 import dev.cel.common.CelAbstractSyntaxTree
 import dev.cel.common.CelSource
+import dev.cel.common.Operator
 import dev.cel.common.ast.CelConstant
 import dev.cel.common.ast.CelExpr.ExprKind.Kind
 import dev.cel.common.ast.CelMutableExpr
@@ -175,7 +176,19 @@ internal class ConfigurationInliner(
         if (CelFunctions.isVolatile(call.function())) isConstant = false
         call.target().ifPresent { call.setTarget(visit(it)) }
         call.args().toList().forEachIndexed { index, argument -> call.setArg(index, visit(argument)) }
-        return node
+        return if (call.function() in INDEX_OPERATORS) typedDynamically(node) else node
+    }
+
+    /**
+     * Wraps an access by index into `dyn(...)`, keeping the identifier of [node] on the wrapper.
+     *
+     * The checker of CEL otherwise infers the type of the read value from the first operator using it: in
+     * `input['a'] + input.b`, `input['a']` is considered as an integer, and the expression fails with texts.
+     */
+    private fun typedDynamically(node: CelMutableExpr): CelMutableExpr {
+        val id = node.id()
+        node.setId(newId--)
+        return CelMutableExpr.ofCall(id, CelMutableCall.create(DYN, node))
     }
 
     /**
@@ -301,6 +314,10 @@ internal class ConfigurationInliner(
         private const val SECRET = "secret"
 
         private const val ENV = "env"
+
+        private const val DYN = "dyn"
+
+        private val INDEX_OPERATORS = setOf(Operator.INDEX.function, Operator.OPTIONAL_INDEX.function)
 
         fun describe(arguments: IntRange): String = when {
             arguments.last == Int.MAX_VALUE -> "at least ${arguments.first} argument(s)"
