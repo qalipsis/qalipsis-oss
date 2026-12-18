@@ -163,6 +163,11 @@ internal class CelExpressionEngineTest {
             Arguments.of("input.SECONDS", mapOf(TimeUnit.SECONDS to "S"), "S"),
             Arguments.of("'device_name' in input && !('other' in input)", mapOf(ColumnName("device_name") to 1), true),
             Arguments.of("map(input, k, k)", mapOf(ColumnName("device_name") to 1, TimeUnit.SECONDS to 2, 3 to 3), listOf("device_name", "SECONDS", 3L)),
+            // Values read by index used with an operator.
+            Arguments.of("input['a'] + input.b", mapOf("a" to "D", "b" to "1"), "D1"),
+            Arguments.of("input['a'] + input['b']", mapOf("a" to 1.5, "b" to 2.0), 3.5),
+            Arguments.of("input[0] + input[1]", listOf("a", "b"), "ab"),
+            Arguments.of("input.a[0] * 2 > input['b']", mapOf("a" to listOf(3), "b" to 5), true),
             Arguments.of("{'id': input.id, 'tags': input.tags}", Samples.order, mapOf("id" to 42L, "tags" to listOf("a", "b"))),
             Arguments.of(
                 "input.a[0].b == 'x' && input.c == null", jacksonObjectMapper().readTree("""{"a":[{"b":"x"}],"c":null}"""), true
