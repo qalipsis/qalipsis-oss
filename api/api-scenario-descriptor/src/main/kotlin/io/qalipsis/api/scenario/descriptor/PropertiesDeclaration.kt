@@ -164,7 +164,7 @@ class PropertiesDeclaration(val properties: List<PropertyDeclaration>) {
         when (property.kind) {
             PropertyKind.VALUE, PropertyKind.EXPRESSION -> field.asScalar()
             PropertyKind.MAP -> field.asObject()
-            PropertyKind.OBJECT -> field.asObject().also { property.properties?.validate(it) }
+            PropertyKind.OBJECT -> property.properties?.let { it.validate(it.normalize(field)) } ?: field.asObject()
             PropertyKind.EXPRESSIONS -> if (field is ListNode) field.items.forEach { it.asScalar() } else field.asScalar()
             PropertyKind.LIST -> property.properties?.let { it.itemsOf(field).forEach(it::validate) } ?: field.asList()
             PropertyKind.STEPS -> field.asList()
