@@ -233,13 +233,24 @@ internal class ListView(private val source: List<*>) : AbstractList<Any>(), Rand
 
 /**
  * View on a map, converting the values when they are read. The integers of CEL are always [Long]s.
+ *
+ * CEL only accepts texts, integers and booleans as keys: the other keys, such as enums or the identifiers of columns
+ * of a database driver, are exposed and searched by their name, so that `input.value.device_name` reads the value of
+ * a key whose `toString()` is `device_name`.
  */
 internal class MapView(val source: Map<*, *>) : AbstractMap<Any, Any>() {
 
     override val entries: Set<Map.Entry<Any, Any>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
         source.entries.mapTo(LinkedHashSet(source.size * 2)) { (key, value) ->
-            java.util.AbstractMap.SimpleImmutableEntry(CelValueAdapter.toCel(key), CelValueAdapter.toCel(value))
+            java.util.AbstractMap.SimpleImmutableEntry(keyToCel(key), CelValueAdapter.toCel(value))
         }
+    }
+
+    /**
+     * Keys of the [source] that CEL cannot use as such, indexed by their name.
+     */
+    private val keysByName: Map<String, Any> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        source.keys.filterNotNull().filterNot(::isCelKey).associateBy(::nameOf)
     }
 
     override val size get() = source.size
@@ -257,6 +268,13 @@ internal class MapView(val source: Map<*, *>) : AbstractMap<Any, Any>() {
     private fun keyOf(key: Any): Any? = when {
         source.containsKey(key) -> key
         key is Long && key in Int.MIN_VALUE..Int.MAX_VALUE -> key.toInt().takeIf(source::containsKey)
+        key is String -> keysByName[key]
         else -> null
     }
+
+    private fun keyToCel(key: Any?): Any = if (key == null || isCelKey(key)) CelValueAdapter.toCel(key) else nameOf(key)
+
+    private fun isCelKey(key: Any) = key is String || key is Boolean || key is Long || key is Int || key is Short || key is Byte
+
+    private fun nameOf(key: Any) = if (key is Enum<*>) key.name else key.toString()
 }

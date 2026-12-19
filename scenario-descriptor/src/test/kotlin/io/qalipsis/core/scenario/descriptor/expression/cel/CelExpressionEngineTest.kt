@@ -36,6 +36,7 @@ import io.qalipsis.core.scenario.descriptor.expression.NotIntrospected
 import io.qalipsis.core.scenario.descriptor.expression.ReadCountingList
 import io.qalipsis.core.scenario.descriptor.expression.Samples
 import io.qalipsis.core.scenario.descriptor.expression.TemplateCompiler
+import java.util.concurrent.TimeUnit
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
@@ -156,6 +157,17 @@ internal class CelExpressionEngineTest {
             Arguments.of("input.first + input.second", 1 to 2, 3L),
             Arguments.of("input.a.b[1]", mapOf("a" to mapOf("b" to listOf(1, 2))), 2L),
             Arguments.of("input[1]", mapOf(1 to "x"), "x"),
+            // Keys unknown to CEL are read by their name.
+            Arguments.of("input.device_name", mapOf(ColumnName("device_name") to "D1"), "D1"),
+            Arguments.of("input['device_name']", mapOf(ColumnName("device_name") to "D"), "D"),
+            Arguments.of("input.SECONDS", mapOf(TimeUnit.SECONDS to "S"), "S"),
+            Arguments.of("'device_name' in input && !('other' in input)", mapOf(ColumnName("device_name") to 1), true),
+            Arguments.of("map(input, k, k)", mapOf(ColumnName("device_name") to 1, TimeUnit.SECONDS to 2, 3 to 3), listOf("device_name", "SECONDS", 3L)),
+            // Values read by index used with an operator.
+            Arguments.of("input['a'] + input.b", mapOf("a" to "D", "b" to "1"), "D1"),
+            Arguments.of("input['a'] + input['b']", mapOf("a" to 1.5, "b" to 2.0), 3.5),
+            Arguments.of("input[0] + input[1]", listOf("a", "b"), "ab"),
+            Arguments.of("input.a[0] * 2 > input['b']", mapOf("a" to listOf(3), "b" to 5), true),
             Arguments.of("{'id': input.id, 'tags': input.tags}", Samples.order, mapOf("id" to 42L, "tags" to listOf("a", "b"))),
             Arguments.of(
                 "input.a[0].b == 'x' && input.c == null", jacksonObjectMapper().readTree("""{"a":[{"b":"x"}],"c":null}"""), true
@@ -168,6 +180,16 @@ internal class CelExpressionEngineTest {
             Arguments.of("exists(input, x, x > 1)", listOf(1, null, 3), true),
             Arguments.of("count(input, x, x > 1)", listOf(1, 2, 3), 2L),
             Arguments.of("map(filter(input, x, x > 1), y, toString(y))", listOf(1, 2, 3), listOf("2", "3")),
+            // Standard macros of CEL, called on their receiver.
+            Arguments.of("input.items.all(i, i.price > 0)", mapOf("items" to listOf(mapOf("price" to 1), mapOf("price" to 2))), true),
+            Arguments.of("input.all(x, x > 1)", listOf(1, 2, 3), false),
+            Arguments.of("input.exists(x, x > 2)", listOf(1, 2, 3), true),
+            Arguments.of("input.exists_one(x, x > 1)", listOf(1, 2, 3), false),
+            Arguments.of("input.map(x, x * 2)", listOf(1, 2), listOf(2L, 4L)),
+            Arguments.of("input.map(x, x > 1, x * 2)", listOf(1, 2), listOf(4L)),
+            Arguments.of("input.filter(x, x > 1)", listOf(1, 2, 3), listOf(2L, 3L)),
+            Arguments.of("{'a': 1, 'b': 2}.all(k, k != 'c')", null, true),
+            Arguments.of("has(input.comment)", mapOf("comment" to "x"), true),
             Arguments.of("toJson({'a': input.tags, 'b': input.comment})", Samples.order, """{"a":["a","b"],"b":null}"""),
             Arguments.of("toInt('12') + 1", null, 13L),
             // Examples of the documentation.
@@ -179,5 +201,12 @@ internal class CelExpressionEngineTest {
             Arguments.of("toString(42)", null, "42"),
             Arguments.of("toJson({'id': 1})", null, """{"id":1}""")
         )
+    }
+
+    /**
+     * Key of a map that is neither a text, nor a number, nor an enum, as the identifiers of columns of a database driver.
+     */
+    private class ColumnName(private val name: String) {
+        override fun toString() = name
     }
 }

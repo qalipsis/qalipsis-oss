@@ -104,6 +104,7 @@ class CollectionStep<I>(
                             "Forwarding ${values.size} records in a batch after timeout with context of minion ${context?.minionId}."
                         }
                         forwardValues(context, values)
+                        latestContextSlot.clear()
                     }
                 }
             }
@@ -136,16 +137,15 @@ class CollectionStep<I>(
                 // the queue, because the lock is fair. However, we want this operation to have the priority.
                 forwardValues(context, buffer.toList())
                 buffer.clear()
+                // The context waiting for a partial batch has nothing more to wait for, its values were just sent.
+                releaseLatestContext()
                 log.trace { "Values were sent, resetting the ticker." }
                 // Cancels the ticker in order to prevent it from forwarding the data if it reaches
                 // its timeout concurrently.
                 ticker?.cancel()
             } else if (timeout != null) {
                 // Releases the potential last step context to let it finish its execution.
-                latestContextSlot.getOrNull()?.also {
-                    log.trace { "Releasing the context of minion ${it.minionId}." }
-                    it.release()
-                }
+                releaseLatestContext()
                 context.lock()
                 // Saves the context in case it is required for a release by timeout or close.
                 latestContextSlot.set(context)
@@ -156,6 +156,14 @@ class CollectionStep<I>(
         // Waits until the current step context is released by either a future call to [execute] or a
         // a past one to [forwardValues].
         context.await()
+    }
+
+    private suspend fun releaseLatestContext() {
+        latestContextSlot.getOrNull()?.also {
+            log.trace { "Releasing the context of minion ${it.minionId}." }
+            it.release()
+            latestContextSlot.clear()
+        }
     }
 
     private suspend fun forwardValues(context: StepContext<I, List<I>>?, values: List<I>) {
