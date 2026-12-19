@@ -40,6 +40,16 @@ import java.util.concurrent.atomic.AtomicInteger
 
 object DeploymentTestScenario {
 
+    /**
+     * Records received at the end of the branch created off load by the split.
+     */
+    val recordsInSplitBranchOffLoad = AtomicInteger()
+
+    /**
+     * Records received at the end of the chain off load, after the split.
+     */
+    val recordsAfterSplitOffLoad = AtomicInteger()
+
     @Scenario("deployment-test")
     fun deploymentTest() {
         scenario {
@@ -115,5 +125,33 @@ object DeploymentTestScenario {
         }.start()
             .returns<Unit> { }
             .delay(300)
+    }
+
+    /**
+     * The split creates a new DAG off load: the minion off load executes both DAGs, with delays to complete the
+     * branch and the main chain at different moments.
+     */
+    @Scenario("deployment-test-with-split-off-load")
+    fun deploymentTestWithSplitOffLoad() {
+        val scenario = scenario {
+            minionsCount = 1
+        }
+        scenario.start()
+            .returns(1)
+            .delay(2000)
+
+        scenario.returns(5)
+            .split {
+                delay(200)
+                    .verify {
+                        assertThat(it).isEqualTo(5)
+                        recordsInSplitBranchOffLoad.incrementAndGet()
+                    }
+            }
+            .delay(500)
+            .verify {
+                assertThat(it).isEqualTo(5)
+                recordsAfterSplitOffLoad.incrementAndGet()
+            }
     }
 }

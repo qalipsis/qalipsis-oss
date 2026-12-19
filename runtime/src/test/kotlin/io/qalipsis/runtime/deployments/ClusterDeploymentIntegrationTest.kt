@@ -153,6 +153,61 @@ internal class ClusterDeploymentIntegrationTest : AbstractDeploymentIntegrationT
     }
 
     @Test
+    internal fun `should create a cluster and autostart the campaign with DAGs off load, then shutdown the cluster`() {
+        // given
+        val headConfig = arrayOf(
+            "head",
+            "--autostart",
+            "-e", "single-head",
+            "-c", "campaign.required-factories=2",
+            "-c", "campaign.start-offset=200ms",
+            "-c", "redis.uri=${REDIS_CONTAINER.testProperties()["redis.uri"]}",
+            "-c", "report.export.console.enabled=false",
+            "-c", "report.export.junit.enabled=false",
+            "-c", "report.export.junit.folder=build/test-results/standalone-deployment",
+            "-c", "logging.level.io.qalipsis.runtime.bootstrap=TRACE",
+            "-c", "logging.level.io.qalipsis.core.head.campaign.AbstractCampaignExecutor=TRACE",
+        )
+        val factoryConfig = arrayOf(
+            "factory",
+            "-s", "deployment-test-with-split-off-load",
+            "-c", "redis.uri=${REDIS_CONTAINER.testProperties()["redis.uri"]}",
+            "-c", "logging.level.io.qalipsis.runtime.bootstrap=TRACE",
+            "-c", "logging.level.io.qalipsis.core.factory.orchestration=DEBUG",
+        )
+        log.info { "Starting the head..." }
+        val head = CompletableFuture.supplyAsync {
+            QalipsisBootstrap().start(headConfig)
+        }
+
+        val factory1 = jvmProcessUtils.startNewJavaProcess(
+            Qalipsis::class,
+            arguments = factoryConfig,
+            workingDirectory = Files.createTempDirectory("factory-1").toFile()
+        )
+
+        log.info { "Starting the factory 2..." }
+        val factory2 = jvmProcessUtils.startNewJavaProcess(
+            Qalipsis::class,
+            arguments = factoryConfig,
+            workingDirectory = Files.createTempDirectory("factory-2").toFile()
+        )
+
+        // then
+        try {
+            val headCode = head.get(60, TimeUnit.SECONDS)
+            factory1.await(Duration.ofSeconds(2))
+            factory2.await(Duration.ofSeconds(2))
+            assertThat(headCode).isEqualTo(0)
+        } finally {
+            log.error { "Factory 1 OUTPUT: ${factory1.outputLines.joinToString(separator = "\n\t")}" }
+            log.error { "Factory 2 OUTPUT: ${factory2.outputLines.joinToString(separator = "\n\t")}" }
+        }
+        assertThat(factory1.process.exitValue()).isEqualTo(0)
+        assertThat(factory2.process.exitValue()).isEqualTo(0)
+    }
+
+    @Test
     internal fun `should create a cluster and autostart the campaign with stages and repeated minions, then shutdown the cluster`() {
         // given
         val headConfig = arrayOf(

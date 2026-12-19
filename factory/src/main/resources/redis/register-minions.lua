@@ -67,8 +67,9 @@ else
     for _, minion in pairs(allMinions) do
         -- Create the hash containing the list of teh DAGS for the singleton minions.
         redis.call('hset', singletonMinionsHash, minion, dagIdsList)
-        -- Updates the counters of DAGS for the singleton.
-        redis.call('hset', singletonRegistry, scenarioName .. '-' .. minion, '1')
+        -- Sets the count of the DAGs to complete for the singleton: a minion off load also executes the DAGs
+        -- that its records reach off load.
+        redis.call('hset', singletonRegistry, scenarioName .. '-' .. minion, #dagIds)
     end
 end
 

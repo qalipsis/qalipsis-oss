@@ -23,6 +23,7 @@ package io.qalipsis.core.factory.orchestration.directives.listeners
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.prop
@@ -49,6 +50,7 @@ import io.qalipsis.core.feedbacks.FeedbackStatus
 import io.qalipsis.core.feedbacks.MinionsDeclarationFeedback
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.verifyOnce
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -120,6 +122,50 @@ internal class CampaignLaunch2MinionsDeclarationDirectiveListenerTest {
 
         verifyOnce { factoryCampaignManager.isLocallyExecuted("my-campaign", "my-scenario") }
     }
+
+    @Test
+    @Timeout(5)
+    fun `given DAGs following each other off load when declaring the minions then a single minion executes them all`() =
+        testCoroutineDispatcher.runTest {
+            // given
+            val directive = MinionsDeclarationDirective("my-campaign", "my-scenario", 3, "")
+            val scenario = testScenario("my-scenario", minionsCount = 3) {
+                this.createIfAbsent("loaded") { testDag("loaded", this, root = true, isUnderLoad = true) }
+                this.createIfAbsent("background") { testDag("background", this, root = true) }
+                this.createIfAbsent("background-split") {
+                    testDag("background-split", this, parent = "background")
+                }
+                this.createIfAbsent("background-split-split") {
+                    testDag("background-split-split", this, parent = "background-split")
+                }
+                this.createIfAbsent("singleton") {
+                    testDag("singleton", this, isSingleton = true, parent = "background")
+                }
+                this.createIfAbsent("after-singleton") {
+                    testDag("after-singleton", this, isSingleton = true, parent = "singleton")
+                }
+            }
+            every { scenarioRegistry.get("my-scenario") } returns scenario
+            val registeredDags = mutableListOf<Collection<String>>()
+            coJustRun {
+                minionAssignmentKeeper.registerMinionsToAssign(any(), any(), capture(registeredDags), any(), false)
+            }
+
+            // when
+            processor.notify(directive)
+
+            // then
+            assertThat(registeredDags).containsExactlyInAnyOrder(
+                listOf("background", "background-split", "background-split-split"),
+                listOf("singleton"),
+                listOf("after-singleton")
+            )
+            coVerifyOnce {
+                minionAssignmentKeeper.registerMinionsToAssign(
+                    "my-campaign", "my-scenario", listOf("loaded"), match { it.size == 3 }, true
+                )
+            }
+        }
 
     @Test
     @Timeout(5)
