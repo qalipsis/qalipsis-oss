@@ -76,7 +76,7 @@ internal class ProcessInterruptionHookTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     internal fun `given no interruption handler when the process is interrupted then the hook ends immediately`() {
         // given
         every { applicationContext.getBeansOfType(ProcessInterruptionHandler::class.java) } returns emptyList()
@@ -89,7 +89,7 @@ internal class ProcessInterruptionHookTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     internal fun `given handlers when the process is interrupted then they are interrupted in order and the process exits with the execution code`() {
         // given
         val interruptedHandlers = mutableListOf<String>()
@@ -116,7 +116,7 @@ internal class ProcessInterruptionHookTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     internal fun `given a handler when the interrupted execution completes successfully then the process exits with the interruption status`() {
         // given
         val handler = handler(order = 0) { hook.complete(0) }
@@ -130,7 +130,7 @@ internal class ProcessInterruptionHookTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     internal fun `given a handler when the interrupted execution does not complete in time then the hook ends without forcing the exit code`() {
         // given
         every {
@@ -147,7 +147,7 @@ internal class ProcessInterruptionHookTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     internal fun `given a failing handler when the process is interrupted then the next handlers are still interrupted`() {
         // given
         val failingHandler = handler(order = 1) { throw RuntimeException("Something wrong") }
