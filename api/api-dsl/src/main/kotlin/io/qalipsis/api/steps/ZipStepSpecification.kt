@@ -18,10 +18,10 @@
 
 package io.qalipsis.api.steps
 
-import cool.graph.cuid.Cuid
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.context.StepName
 import io.qalipsis.api.scenario.ScenarioSpecification
+import io.qalipsis.api.scenario.StepSpecificationRegistry
 import javax.validation.constraints.NotBlank
 
 /**
@@ -43,10 +43,11 @@ fun <INPUT, OTHER_INPUT> StepSpecification<*, INPUT, *>.zip(
     on: (scenario: ScenarioSpecification) -> StepSpecification<*, OTHER_INPUT, *>
 ): ZipStepSpecification<INPUT, Pair<INPUT, OTHER_INPUT>> {
 
-    // Since the relationship is performed in the step name, we generate one in case it is not specified by the user.
+    // Since the relationship is performed in the step name, a deterministic one is generated in case it is not
+    // specified by the user.
     val secondaryStep = on(scenario)
     if (secondaryStep.name.isBlank()) {
-        secondaryStep.name = Cuid.createCuid()
+        secondaryStep.name = (scenario as StepSpecificationRegistry).generateStepName("zip-secondary")
     }
     // We force the step to be known by the scenario.
     scenario.register(secondaryStep)

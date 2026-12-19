@@ -24,12 +24,13 @@ package io.qalipsis.core.factory.steps.zipLast
 import io.qalipsis.api.Executors
 import io.qalipsis.api.annotations.StepConverter
 import io.qalipsis.api.context.CorrelationRecord
+import io.qalipsis.api.context.StepName
 import io.qalipsis.api.exceptions.InvalidSpecificationException
-import io.qalipsis.api.lang.IdGenerator
 import io.qalipsis.api.messaging.Topic
 import io.qalipsis.api.messaging.broadcastTopic
 import io.qalipsis.api.steps.Step
 import io.qalipsis.api.steps.StepCreationContext
+import io.qalipsis.api.steps.StepNames
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.api.steps.StepSpecificationConverter
 import io.qalipsis.api.steps.ZipLastStepSpecification
@@ -46,7 +47,6 @@ import kotlinx.coroutines.CoroutineScope
  */
 @StepConverter
 class ZipLastStepSpecificationConverter(
-    private val idGenerator: IdGenerator,
     @Named(Executors.CAMPAIGN_EXECUTOR_NAME) private val coroutineScope: CoroutineScope
 ) : StepSpecificationConverter<ZipLastStepSpecification<*, *>> {
 
@@ -70,7 +70,7 @@ class ZipLastStepSpecificationConverter(
             )
         ) { "Step ${spec.secondaryStepName} could not be found" }
 
-        val topic = createRightDataSupplier<O>(secondaryStep)
+        val topic = createRightDataSupplier<O>(secondaryStep, spec.name)
 
         val step = ZipLastStep<I, Pair<I, Any?>>(
             spec.name, coroutineScope,
@@ -81,7 +81,7 @@ class ZipLastStepSpecificationConverter(
         creationContext.createdStep(step)
     }
 
-    private fun <O> createRightDataSupplier(secondaryStep: Step<*, *>): Topic<CorrelationRecord<*>> {
+    private fun <O> createRightDataSupplier(secondaryStep: Step<*, *>, stepName: StepName): Topic<CorrelationRecord<*>> {
         // The step subscribes when it starts, before any record is produced: no record needs to be kept for late
         // subscribers. With an unlimited buffer, a restarted step would receive the records of the previous campaigns
         // again, and the topic would keep all the records in memory.
@@ -89,7 +89,7 @@ class ZipLastStepSpecificationConverter(
         // A step is added as output to forward the data to the topic.
         // Since the step is technical, its name is prefixed by 2 underscores.
         val dataSupplier = TopicMirrorStep<O, CorrelationRecord<*>>(
-            "__${secondaryStep.name}-topic-mirror-step-${idGenerator.short()}",
+            "__${secondaryStep.name}-topic-mirror-step-${StepNames.hash(stepName)}",
             topic, { _, value -> value != null },
             { context, value -> CorrelationRecord(context.minionId, context.stepName, value) }
         )
