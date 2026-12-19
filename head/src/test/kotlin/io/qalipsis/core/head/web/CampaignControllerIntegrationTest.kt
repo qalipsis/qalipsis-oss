@@ -35,10 +35,12 @@ import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.annotation.Client
+import io.micronaut.http.MediaType
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.test.annotation.MockBean
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.mockk.coEvery
+import io.mockk.slot
 import io.mockk.coVerifyOrder
 import io.mockk.confirmVerified
 import io.mockk.every
@@ -198,6 +200,47 @@ internal class CampaignControllerIntegrationTest {
             clusterFactoryService,
             campaignScheduler
         )
+    }
+
+    @Test
+    fun `should start a campaign with the default values of the omitted fields`() {
+        // given
+        val runningCampaign = relaxedMockk<RunningCampaign> {
+            every { key } returns "my-campaign"
+        }
+        val configurationSlot = slot<CampaignConfiguration>()
+        coEvery { campaignExecutor.start(Defaults.TENANT, Defaults.USERNAME, capture(configurationSlot)) } returns runningCampaign
+        coEvery { campaignService.retrieve(Defaults.TENANT, "my-campaign") } returns relaxedMockk()
+
+        // when
+        val executeRequest = HttpRequest.POST(
+            "/",
+            """{"name":"This is a campaign","scenarios":{"Scenario1":{"minionsCount":10}}}"""
+        ).contentType(MediaType.APPLICATION_JSON_TYPE)
+        val response = httpClient.toBlocking().exchange(executeRequest, String::class.java)
+
+        // then
+        assertThat(response.status).isEqualTo(HttpStatus.OK)
+        assertThat(configurationSlot.captured).all {
+            prop(CampaignConfiguration::speedFactor).isEqualTo(1.0)
+            prop(CampaignConfiguration::startOffsetMs).isEqualTo(1000L)
+        }
+    }
+
+    @Test
+    fun `should fail when starting campaign with a speed factor that is not positive`() {
+        // when
+        val executeRequest = HttpRequest.POST(
+            "/",
+            """{"name":"This is a campaign","speedFactor":0.0,"scenarios":{"Scenario1":{"minionsCount":10}}}"""
+        ).contentType(MediaType.APPLICATION_JSON_TYPE)
+        val response = assertThrows<HttpClientResponseException> {
+            httpClient.toBlocking().exchange(executeRequest, String::class.java)
+        }
+
+        // then
+        assertThat(response.status).isEqualTo(HttpStatus.BAD_REQUEST)
+        assertThat(response.response.getBody(String::class.java).get()).contains("campaign.speedFactor")
     }
 
     @Test

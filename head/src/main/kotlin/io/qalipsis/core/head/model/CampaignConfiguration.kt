@@ -21,6 +21,8 @@
 
 package io.qalipsis.core.head.model
 
+import com.fasterxml.jackson.annotation.JsonCreator
+import io.micronaut.core.annotation.Creator
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.core.head.campaign.scheduler.Scheduling
@@ -54,22 +56,22 @@ data class CampaignConfiguration(
     val name: String,
 
     @field:Schema(
-        description = "Speed factor to apply on the execution profile, each strategy will apply it differently depending on its own implementation",
-        required = true,
+        description = "Speed factor to apply on the execution profile, each strategy will apply it differently depending on its own implementation, defaults to 1.0",
+        required = false,
         example = "1.0"
     )
     @field:Positive
     @field:Max(999)
-    val speedFactor: Double = 1.0,
+    val speedFactor: Double = DEFAULT_SPEED_FACTOR,
 
     @field:Schema(
-        description = "Time to wait before the first minion is executed, it should take the latency of the factories into consideration",
-        required = true,
+        description = "Time to wait before the first minion is executed, it should take the latency of the factories into consideration, defaults to 1000",
+        required = false,
         example = "1000"
     )
     @field:PositiveOrZero
     @field:Max(15000)
-    val startOffsetMs: Long = 1000,
+    val startOffsetMs: Long = DEFAULT_START_OFFSET_MS,
 
     @field:Schema(
         description = "Limit duration of the whole campaign before it is aborted",
@@ -95,7 +97,43 @@ data class CampaignConfiguration(
 
     @field:Schema(description = "Configuration of the scheduling", required = true)
     val scheduling: Scheduling? = null
-)
+) {
+
+    companion object {
+
+        const val DEFAULT_SPEED_FACTOR = 1.0
+
+        const val DEFAULT_START_OFFSET_MS = 1000L
+
+        /**
+         * Creates a [CampaignConfiguration] when it is deserialized, applying the default values of the fields
+         * missing from the request: neither the introspection of the class nor Jackson apply the default values of
+         * the Kotlin constructor.
+         */
+        @Creator
+        @JsonCreator
+        @JvmStatic
+        fun create(
+            name: String,
+            speedFactor: Double?,
+            startOffsetMs: Long?,
+            timeout: Duration?,
+            hardTimeout: Boolean?,
+            scenarios: Map<ScenarioName, ScenarioRequest>,
+            scheduledAt: Instant?,
+            scheduling: Scheduling?
+        ) = CampaignConfiguration(
+            name = name,
+            speedFactor = speedFactor ?: DEFAULT_SPEED_FACTOR,
+            startOffsetMs = startOffsetMs ?: DEFAULT_START_OFFSET_MS,
+            timeout = timeout,
+            hardTimeout = hardTimeout,
+            scenarios = scenarios,
+            scheduledAt = scheduledAt,
+            scheduling = scheduling
+        )
+    }
+}
 
 /**
  * Model to create a new scenario configuration.
