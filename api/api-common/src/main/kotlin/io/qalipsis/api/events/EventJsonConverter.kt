@@ -20,7 +20,6 @@ package io.qalipsis.api.events
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.inject.Singleton
-import org.apache.commons.text.StringEscapeUtils
 import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -55,12 +54,12 @@ class EventJsonConverter : EventConverter<String> {
      */
     override fun convert(event: Event): String {
         val timestamp = event.timestamp.truncatedTo(ChronoUnit.MILLIS).toEpochMilli()
-        val name = StringEscapeUtils.escapeJson(event.name)
+        val name = event.name.escapeJson()
         val level = event.level.toString().lowercase()
         val sb = StringBuilder("""{"@timestamp":$timestamp,"name":"$name","level":"$level"""")
         if (event.tags.isNotEmpty()) {
             event.tags.joinToString(",") { tag ->
-                """"${StringEscapeUtils.escapeJson(tag.key)}":"${StringEscapeUtils.escapeJson(tag.value)}""""
+                """"${tag.key.escapeJson()}":"${tag.value.escapeJson()}""""
             }.let {
                 sb.append(""","tags":{$it}""")
             }
@@ -76,14 +75,14 @@ class EventJsonConverter : EventConverter<String> {
     private fun addValue(value: Any, sb: StringBuilder) {
         when {
             value is String -> {
-                sb.append(""","message":"""").append(StringEscapeUtils.escapeJson(value)).append('"')
+                sb.append(""","message":"""").append(value.escapeJson()).append('"')
             }
 
             value is Boolean -> {
                 sb.append(""","boolean":""").append(value)
             }
 
-            value is Double && !value.isFinite() -> {
+            value is Double && !value.isFinite() || value is Float && !value.isFinite() -> {
                 sb.append(""","non-finite-decimal":"""").append(value.toString()).append('"')
             }
 
@@ -102,8 +101,8 @@ class EventJsonConverter : EventConverter<String> {
             }
 
             value is Throwable -> {
-                sb.append(""","error":"""").append(StringEscapeUtils.escapeJson(value.message)).append('"')
-                    .append(""","stack-trace":"""").append(StringEscapeUtils.escapeJson(stackTraceToString(value)))
+                sb.append(""","error":"""").append(value.message?.escapeJson()).append('"')
+                    .append(""","stack-trace":"""").append(stackTraceToString(value).escapeJson())
                     .append('"')
             }
 
