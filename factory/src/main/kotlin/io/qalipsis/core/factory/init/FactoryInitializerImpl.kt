@@ -372,7 +372,8 @@ class FactoryInitializerImpl(
             isRoot = isRoot,
             isSingleton = isSingleton,
             isUnderLoad = isUnderLoad,
-            tags = stepSpecification.tags
+            tags = stepSpecification.tags,
+            parent = parentDag?.name
         )
     }
 

@@ -68,7 +68,12 @@ data class DirectedAcyclicGraph(
     /**
      * Tags to describe the steps of the DAG.
      */
-    val tags: Map<String, String>
+    val tags: Map<String, String>,
+
+    /**
+     * Name of the DAG from which the records come to this one, null when the DAG has no parent.
+     */
+    val parent: DirectedAcyclicGraphName? = null
 ) {
 
     /**

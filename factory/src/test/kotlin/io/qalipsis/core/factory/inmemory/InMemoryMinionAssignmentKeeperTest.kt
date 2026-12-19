@@ -423,6 +423,41 @@ internal class InMemoryMinionAssignmentKeeperTest {
             }
         }
 
+    @Test
+    @Timeout(5)
+    @Order(10)
+    internal fun `given a minion off load executing several DAGs when completing them then it is complete with its last DAG`() =
+        testDispatcherProvider.run {
+            // given
+            val keeper = InMemoryMinionAssignmentKeeper(LocalAssignmentStoreImpl(relaxedMockk()))
+            keeper.registerMinionsToAssign(CAMPAIGN, SCENARIO_1, listOf(SCENARIO_1_DAG_1), MINIONS_SCENARIO_1, true)
+            keeper.registerMinionsToAssign(
+                CAMPAIGN, SCENARIO_1, listOf(SCENARIO_1_DAG_SINGLETON_1, SCENARIO_1_DAG_SINGLETON_2),
+                listOf(MINIONS_SINGLETON_1), false
+            )
+
+            // when
+            val afterFirstDag = keeper.executionComplete(
+                CAMPAIGN, SCENARIO_1, MINIONS_SINGLETON_1, listOf(SCENARIO_1_DAG_SINGLETON_1), false
+            )
+            val afterLastDag = keeper.executionComplete(
+                CAMPAIGN, SCENARIO_1, MINIONS_SINGLETON_1, listOf(SCENARIO_1_DAG_SINGLETON_2), false
+            )
+            val afterAnotherCompletion = keeper.executionComplete(
+                CAMPAIGN, SCENARIO_1, MINIONS_SINGLETON_1, listOf(SCENARIO_1_DAG_SINGLETON_2), false
+            )
+
+            // then
+            assertThat(afterFirstDag).prop(CampaignCompletionState::minionComplete).isFalse()
+            assertThat(afterLastDag).all {
+                prop(CampaignCompletionState::minionComplete).isTrue()
+                prop(CampaignCompletionState::scenarioComplete).isFalse()
+            }
+            assertThat(afterAnotherCompletion).prop(CampaignCompletionState::minionComplete).isFalse()
+            assertThat(keeper.getIdsOfMinionsUnderLoad(CAMPAIGN, SCENARIO_1).sorted())
+                .containsExactly(*MINIONS_SCENARIO_1.sorted().toTypedArray())
+        }
+
     private companion object {
 
         const val CAMPAIGN = "the-campaign"

@@ -82,7 +82,10 @@ class InMemoryMinionAssignmentKeeper(
     /**
      * Collection of the singleton minions.
      */
-    private val singletonMinions = concurrentSet<MinionId>()
+    /**
+     * Count of the DAGs remaining to complete for each minion off load.
+     */
+    private val singletonMinions = ConcurrentHashMap<MinionId, AtomicInteger>()
 
     private val executionCompleteMutex = Mutex(false)
 
@@ -130,7 +133,7 @@ class InMemoryMinionAssignmentKeeper(
         if (underLoad) {
             minionsByScenarios.computeIfAbsent(scenarioName) { concurrentSet() } += minionIds
         } else {
-            this.singletonMinions += minionIds
+            minionIds.forEach { minionId -> this.singletonMinions[minionId] = AtomicInteger(dagIds.size) }
         }
     }
 
@@ -141,7 +144,7 @@ class InMemoryMinionAssignmentKeeper(
         campaignKey: CampaignKey,
         scenarioName: ScenarioName
     ): Collection<MinionId> {
-        return minionsByScenarios[scenarioName]!! - singletonMinions
+        return minionsByScenarios[scenarioName]!! - singletonMinions.keys
     }
 
     @LogInputAndOutput(Level.DEBUG)
@@ -205,8 +208,12 @@ class InMemoryMinionAssignmentKeeper(
         val state = CampaignCompletionState()
 
         // Verifies the completion of the minion.
-        if (singletonMinions.remove(minionId)) {
-            state.minionComplete = true
+        val remainingDagsForSingleton = singletonMinions[minionId]?.addAndGet(-1 * dagIds.size)
+        if (remainingDagsForSingleton != null) {
+            // A minion off load is complete once all its DAGs are complete.
+            if (remainingDagsForSingleton <= 0 && singletonMinions.remove(minionId) != null) {
+                state.minionComplete = true
+            }
         } else {
             val remainingDagsForMinion =
                 remainingDagsCountByMinions[scenarioName, minionId]?.addAndGet(-1 * dagIds.size)
