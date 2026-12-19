@@ -44,10 +44,15 @@ local completedMinion = 0
 local completedScenario = 0
 local completedCampaign = 0
 
-local deletedSingleton = redis.call('hdel', singletonRegistry, scenarioName .. '-' .. minionId)
-if deletedSingleton > 0 then
-    -- A singleton minion is complete, it does not affect the completion of the scenario.
-    completedMinion = 1
+local singletonKey = scenarioName .. '-' .. minionId
+if redis.call('hexists', singletonRegistry, singletonKey) == 1 then
+    -- A singleton minion is complete once all its DAGs are complete, it does not affect the completion of the
+    -- scenario.
+    local remainingDagsForSingleton = redis.call('hincrby', singletonRegistry, singletonKey, -1 * completeDagsCount)
+    if remainingDagsForSingleton <= 0 then
+        redis.call('hdel', singletonRegistry, singletonKey)
+        completedMinion = 1
+    end
 else
     local remainingDagsForMinion = redis.call('hincrby', minionAssignedDags, 'remaining-dags', -1 * completeDagsCount)
     if remainingDagsForMinion == 0 then

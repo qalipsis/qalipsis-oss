@@ -114,6 +114,7 @@ fun testDag(
     root: Boolean = false,
     isSingleton: Boolean = false,
     isUnderLoad: Boolean = false,
+    parent: DirectedAcyclicGraphName? = null,
     configure: suspend DirectedAcyclicGraph.() -> Unit = {}
 ): DirectedAcyclicGraph {
     val dag = DirectedAcyclicGraph(
@@ -122,7 +123,8 @@ fun testDag(
         isRoot = root,
         isSingleton = isSingleton,
         isUnderLoad = isUnderLoad,
-        tags = mutableMapOf()
+        tags = mutableMapOf(),
+        parent = parent
     )
     runBlocking {
         dag.configure()

@@ -105,7 +105,8 @@ class MinionsKeeperImpl(
         scenarioRegistry[scenarioName]?.let { scenario ->
             // Extracts the DAG being the entry to the scenario for the minion.
             val rootDag = dagIds.asSequence().map { dagId -> scenario[dagId]!! }.firstOrNull { it.isRoot }
-            val singletonMinion = dagIds.size == 1 && scenario[dagIds.first()]!!.run { isSingleton || !isUnderLoad }
+            // A minion off load can execute several DAGs, when its records reach other DAGs off load.
+            val singletonMinion = dagIds.all { dagId -> scenario[dagId]!!.run { isSingleton || !isUnderLoad } }
 
             val minion = MinionImpl(
                 id = minionId,
@@ -122,7 +123,7 @@ class MinionsKeeperImpl(
                     log.debug { "Created the singleton minion $minionId" }
                 }
 
-                val dagId = dagIds.first()
+                val dagId = rootDag?.name ?: dagIds.first()
                 idleSingletonsMinions.computeIfAbsent(scenarioName) { concurrentSet() } += minion
                 singletonMinionsByDagId.put(scenarioName, dagId, minion)
                 dagIdsBySingletonMinionId[minionId] = scenarioName to dagId

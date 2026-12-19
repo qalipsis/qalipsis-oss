@@ -454,8 +454,10 @@ class RedisSingleLocationMinionAssignmentKeeper(
 
         val state = CampaignCompletionState()
         if (minionId in singletonMinions) {
-            // A singleton minion is complete, it does not affect the completion of the scenario.
-            state.minionComplete = true
+            // A singleton minion is complete once all its DAGs are complete, it does not affect the completion of
+            // the scenario. It is only reported complete once, when its last DAG completes.
+            val remainingDags = remainingDagsCount.addAndGet(-dagIds.size)
+            state.minionComplete = remainingDags <= 0 && remainingDags + dagIds.size > 0
         } else if (remainingDagsCount.addAndGet(-dagIds.size) <= 0) {
             state.minionComplete = true
             if (mightRestart) {
