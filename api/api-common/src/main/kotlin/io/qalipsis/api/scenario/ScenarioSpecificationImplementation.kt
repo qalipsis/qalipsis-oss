@@ -27,11 +27,13 @@ import io.qalipsis.api.lang.concurrentList
 import io.qalipsis.api.lang.concurrentSet
 import io.qalipsis.api.retry.RetryPolicy
 import io.qalipsis.api.steps.SingletonStepSpecification
+import io.qalipsis.api.steps.StepNames
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.api.sync.ImmutableSlot
 import kotlinx.coroutines.runBlocking
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Concrete implementation of all the interfaces relevant to define and use a scenario specification.
@@ -61,6 +63,11 @@ internal class ScenarioSpecificationImplementation(
     override var dagsUnderLoad = concurrentSet<DirectedAcyclicGraphName>()
 
     override var size: Long = 0
+
+    /**
+     * Number of step names generated while the scenario is described, which happens sequentially.
+     */
+    private val generatedStepNamesCount = AtomicInteger()
 
     override var description: String? = null
 
@@ -159,6 +166,9 @@ internal class ScenarioSpecificationImplementation(
         }
         return newDag
     }
+
+    override fun generateStepName(role: String): StepName =
+        StepNames.generate("", role, name, role, generatedStepNamesCount.incrementAndGet())
 
     override fun addExtension(path: String, extension: Any) {
         extensions[path] = extension

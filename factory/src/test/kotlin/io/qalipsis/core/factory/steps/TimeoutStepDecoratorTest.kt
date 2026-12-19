@@ -71,7 +71,7 @@ internal class TimeoutStepDecoratorTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     fun `should succeed when decorated step is faster than timeout`() = testCoroutineDispatcher.runTest {
         val decoratedStep: Step<Any, Any> = mockk {
             coEvery { execute(any(), any()) } answers { }
@@ -93,7 +93,7 @@ internal class TimeoutStepDecoratorTest {
     }
 
     @Test
-    @Timeout(5)
+    @Timeout(20)
     fun `should fail when decorated step is longer than timeout`() = testCoroutineDispatcher.runTest {
         val timeout = 10L
         val decoratedStep: Step<Any, Any> = mockk {

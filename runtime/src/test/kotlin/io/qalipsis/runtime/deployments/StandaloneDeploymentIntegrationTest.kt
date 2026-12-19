@@ -85,6 +85,26 @@ internal class StandaloneDeploymentIntegrationTest : AbstractDeploymentIntegrati
         Assertions.assertEquals(0, exitCode)
     }
 
+    @Test
+    internal fun `should start standalone and execute the steps of all the DAGs off load`() {
+        DeploymentTestScenario.recordsInSplitBranchOffLoad.set(0)
+        DeploymentTestScenario.recordsAfterSplitOffLoad.set(0)
+
+        val exitCode = QalipsisBootstrap().start(
+            arrayOf(
+                "--autostart",
+                "-s", "deployment-test-with-split-off-load",
+                "-c", "report.export.console-live.enabled=false",
+                "-c", "report.export.console.enabled=true",
+                "-c", "logging.level.io.qalipsis.core.factory.orchestration=DEBUG"
+            )
+        )
+
+        Assertions.assertEquals(0, exitCode)
+        Assertions.assertEquals(1, DeploymentTestScenario.recordsInSplitBranchOffLoad.get())
+        Assertions.assertEquals(1, DeploymentTestScenario.recordsAfterSplitOffLoad.get())
+    }
+
     @RepeatedTest(2)
     internal fun `should create a process to start standalone in persistent mode and execute the scenario`() {
         // given

@@ -105,6 +105,8 @@ internal class ScenarioImpl(
         } catch (e: Exception) {
             log.error(e) { "An error occurred while starting the scenario $scenarioName: ${e.message}" }
             stopAllDags(configuration.campaignKey, scenarioName)
+            // The failure is forwarded, so that the start of the campaign fails.
+            throw e
         }
     }
 

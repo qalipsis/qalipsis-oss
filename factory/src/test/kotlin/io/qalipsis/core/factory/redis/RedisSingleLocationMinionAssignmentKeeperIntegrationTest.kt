@@ -723,6 +723,82 @@ internal class RedisSingleLocationMinionAssignmentKeeperIntegrationTest : Abstra
             }
         }
 
+    @Test
+    @Timeout(10)
+    @Order(Order.DEFAULT)
+    @MicronautTest(startApplication = false)
+    @PropertySource(Property(name = "factory.assignment.timeout", value = "2s"))
+    internal fun `given a minion off load assigned with several DAGs when completing them then it is complete with its last DAG`(
+        minionAssignmentKeeper: RedisSingleLocationMinionAssignmentKeeper
+    ) = testDispatcherProvider.run {
+        // given
+        val campaign = "the-campaign-off-load-${(100 * Math.random()).toInt()}"
+        val minion = "minion-off-load-local"
+        registerMinionOffLoadWithTwoDags(minionAssignmentKeeper, campaign, minion)
+        minionAssignmentKeeper.assignFactoryDags(
+            campaign, listOf(
+                FactoryScenarioAssignment(
+                    SCENARIO_1, listOf(SCENARIO_1_DAG_SINGLETON_1, SCENARIO_1_DAG_SINGLETON_2, SCENARIO_1_DAG_1), 10
+                )
+            )
+        )
+        minionAssignmentKeeper.assign(campaign, SCENARIO_1)
+
+        // when + then
+        assertMinionOffLoadCompletesWithItsLastDag(minionAssignmentKeeper, campaign, minion)
+    }
+
+    @Test
+    @Timeout(10)
+    @Order(Order.DEFAULT)
+    @MicronautTest(startApplication = false)
+    internal fun `given a minion off load not assigned locally with several DAGs when completing them then it is complete with its last DAG`(
+        minionAssignmentKeeper: RedisSingleLocationMinionAssignmentKeeper
+    ) = testDispatcherProvider.run {
+        // given
+        val campaign = "the-campaign-off-load-remote-${(100 * Math.random()).toInt()}"
+        // The minion is not known locally, so its completion is only evaluated in Redis.
+        val minion = "minion-off-load-remote"
+        registerMinionOffLoadWithTwoDags(minionAssignmentKeeper, campaign, minion)
+
+        // when + then
+        assertMinionOffLoadCompletesWithItsLastDag(minionAssignmentKeeper, campaign, minion)
+    }
+
+    private suspend fun registerMinionOffLoadWithTwoDags(
+        minionAssignmentKeeper: RedisSingleLocationMinionAssignmentKeeper,
+        campaign: String,
+        minion: String
+    ) {
+        minionAssignmentKeeper.registerMinionsToAssign(
+            campaign, SCENARIO_1, listOf(SCENARIO_1_DAG_SINGLETON_1, SCENARIO_1_DAG_SINGLETON_2), listOf(minion), false
+        )
+        minionAssignmentKeeper.registerMinionsToAssign(
+            campaign, SCENARIO_1, listOf(SCENARIO_1_DAG_1), (1..10).map { "minion-$it" }, true
+        )
+        minionAssignmentKeeper.completeUnassignedMinionsRegistration(campaign, SCENARIO_1)
+    }
+
+    private suspend fun assertMinionOffLoadCompletesWithItsLastDag(
+        minionAssignmentKeeper: RedisSingleLocationMinionAssignmentKeeper,
+        campaign: String,
+        minion: String
+    ) {
+        assertThat(
+            minionAssignmentKeeper.executionComplete(
+                campaign, SCENARIO_1, minion, listOf(SCENARIO_1_DAG_SINGLETON_1), false
+            )
+        ).prop(CampaignCompletionState::minionComplete).isFalse()
+        assertThat(
+            minionAssignmentKeeper.executionComplete(
+                campaign, SCENARIO_1, minion, listOf(SCENARIO_1_DAG_SINGLETON_2), false
+            )
+        ).all {
+            prop(CampaignCompletionState::minionComplete).isTrue()
+            prop(CampaignCompletionState::scenarioComplete).isFalse()
+        }
+    }
+
     /**
      * Removes the flag that makes the scheduling of a scenario executable only once, in order to let the
      * next test plan the minions of that scenario from a clean state.
