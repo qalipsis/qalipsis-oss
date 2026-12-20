@@ -41,6 +41,27 @@ import java.util.Properties
 /**
  * Class in charge of initializing the [io.micronaut.context.ApplicationContext] for QALIPSIS.
  *
+ * The arguments mirror the options of the command line, see [QalipsisBootstrap].
+ *
+ * @property role role of the process; when [DeploymentRole.AUTO], it is replaced by the role detected from the
+ * libraries in the classpath while building the context.
+ * @param commandLineEnvironments additional Micronaut environments, each entry possibly comma-separated.
+ * @param commandLineConfiguration configuration properties as `name=value`, overriding the ones of the files.
+ * @param scenariosSelectors comma-separated patterns of the scenarios to load (wildcards `*` and `?` supported),
+ * blank to load all of them.
+ * @param prompt prompts the campaign configuration on the console, then starts the campaign (standalone only).
+ * @param autostart starts a campaign as soon as the scenarios are ready, from the configuration.
+ * @param persistent stores the execution history and the state of the cluster in PostgreSQL rather than in memory
+ * (head and standalone only).
+ * @param withGui enables the web interface and its API, ignored when [autostart] is enabled (head and standalone only).
+ * @param scenarioFiles files, directories or glob patterns of declarative scenarios to load in addition to the ones of
+ * the classpath, `-` for the standard input (factory and standalone only).
+ * @param scenarioFilesOnly ignores the scenarios of the classpath, to only load the ones of [scenarioFiles].
+ * @param validate loads and verifies the scenarios without running any campaign, then exits (standalone only).
+ * @param scenarioSchema file to write the JSON schema of the declarative scenarios into, then exits (standalone only).
+ * @param stepTypes prints the types of the steps the declarative scenarios can use, then exits (factory and
+ * standalone only).
+ *
  * @author Eric Jessé
  */
 class ContextInitializer(
@@ -55,7 +76,8 @@ class ContextInitializer(
     private val scenarioFiles: List<String> = emptyList(),
     private val scenarioFilesOnly: Boolean = false,
     private val validate: Boolean = false,
-    private val scenarioSchema: File? = null
+    private val scenarioSchema: File? = null,
+    private val stepTypes: Boolean = false
 ) {
 
     /**
@@ -71,12 +93,16 @@ class ContextInitializer(
         BUILD_PROPERTIES.forEach { (k, v) -> properties[k.toString()] = v }
 
         val environments = linkedSetOf<String>()
-        when (role) {
-            HEAD -> configureHead(environments)
-            FACTORY -> configureFactory(environments, properties)
-            else -> configureStandalone(environments, properties)
+        if (stepTypes) {
+            configureStepTypesListing(environments)
+        } else {
+            when (role) {
+                HEAD -> configureHead(environments)
+                FACTORY -> configureFactory(environments, properties)
+                else -> configureStandalone(environments, properties)
+            }
+            environments.add("$role".lowercase())
         }
-        environments.add("$role".lowercase())
         val allEnvironments = environments.toList() + this.commandLineEnvironments
             .flatMap { it.split(",") }.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         addFileSystemConfigurationFiles(allEnvironments)
@@ -128,6 +154,17 @@ class ContextInitializer(
         require(scenarioSchema == null || role == STANDALONE) {
             "The schema of the scenarios can only be generated in standalone mode"
         }
+        require(!stepTypes || role != HEAD) { "The step types can only be listed by a factory or a standalone process" }
+    }
+
+    /**
+     * Configures the context to only list the supported step types: the environment of the role is not activated,
+     * so that no component connects to a head or any other infrastructure.
+     */
+    private fun configureStepTypesListing(environments: MutableCollection<String>) {
+        log.info { "Starting QALIPSIS to list the supported step types" }
+        environments += loadEnvironmentsFromPlugins()
+        environments += listOf(Environment.CLI, ExecutionEnvironments.TRANSIENT)
     }
 
     /**

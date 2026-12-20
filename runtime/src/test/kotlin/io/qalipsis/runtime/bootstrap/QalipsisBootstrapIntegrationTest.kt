@@ -244,6 +244,23 @@ internal class QalipsisBootstrapIntegrationTest {
         assertNotEquals(0, QalipsisBootstrap().start(arrayOf("factory", "--scenario-schema", schema.absolutePath)))
     }
 
+    @Test
+    @Timeout(30)
+    internal fun `given the option of the step types when starting as a factory then the types are printed without connecting to a head`() {
+        val output = ByteArrayOutputStream()
+        System.setOut(PrintStream(output))
+
+        val exitCode = QalipsisBootstrap().start(arrayOf("factory", "--step-types"))
+
+        assertThat(exitCode).isEqualTo(0)
+        val line = output.toString().lineSequence().single { it.startsWith(QalipsisApplicationContext.STEP_TYPES_PREFIX) }
+        assertThat(line).all {
+            contains("\"returns\"")
+            contains("\"verify\"")
+        }
+        assertNotEquals(0, QalipsisBootstrap().start(arrayOf("head", "--step-types")))
+    }
+
     private fun declareProvider(classpathRoot: File, provider: Class<out ScenarioLoaderProvider>) {
         File(classpathRoot, "META-INF/services/qalipsis/scenarioLoaderProviders").apply { parentFile.mkdirs() }
             .writeText(provider.name)
