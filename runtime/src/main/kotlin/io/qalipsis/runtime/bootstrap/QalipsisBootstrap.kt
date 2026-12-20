@@ -116,6 +116,16 @@ class QalipsisBootstrap : Callable<Unit> {
     )
     private var scenarioSchema: File? = null
 
+    @Option(
+        names = ["--step-types"],
+        description = [
+            "Prints the types of the steps that the declarative scenarios can use with the plugins in the classpath,",
+            "as a JSON array on a single line, then exits with 0, or 1 on error."
+        ],
+        defaultValue = "false"
+    )
+    private var stepTypes: Boolean = false
+
     @Option(names = ["-c", "--configuration"], description = ["Configure the execution (parameter=value)."])
     private var configuration: Array<String> = arrayOf()
 
@@ -159,10 +169,11 @@ class QalipsisBootstrap : Callable<Unit> {
             scenarioFiles = scenarioFiles.toList(),
             scenarioFilesOnly = scenarioFilesOnly,
             validate = validate,
-            scenarioSchema = scenarioSchema
+            scenarioSchema = scenarioSchema,
+            stepTypes = stepTypes
         )
         val applicationContextBuilder = contextInitializer.build()
-        val appContext = QalipsisApplicationContext(contextInitializer.role, scenarioSchema)
+        val appContext = QalipsisApplicationContext(contextInitializer.role, scenarioSchema, stepTypes)
 
         var interruptionHook: ProcessInterruptionHook? = null
         try {
