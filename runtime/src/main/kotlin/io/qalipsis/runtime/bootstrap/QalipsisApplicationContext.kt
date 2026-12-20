@@ -36,6 +36,7 @@ import io.qalipsis.core.lifetime.FactoryStartupComponent
 import io.qalipsis.core.lifetime.HeadStartupComponent
 import io.qalipsis.core.lifetime.ProcessBlocker
 import io.qalipsis.core.lifetime.ProcessExitCodeSupplier
+import io.qalipsis.core.scenario.CampaignSpecificationBuilder
 import io.qalipsis.core.scenario.ScenarioSchemaProvider
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -49,7 +50,8 @@ import java.util.Optional
  */
 class QalipsisApplicationContext(
     private val role: DeploymentRole,
-    private val scenarioSchema: File? = null
+    private val scenarioSchema: File? = null,
+    private val stepTypes: Boolean = false
 ) {
 
     private lateinit var applicationContext: ApplicationContext
@@ -68,6 +70,9 @@ class QalipsisApplicationContext(
         this.applicationContext = applicationContext
         printBanner()
         activeEnvironments = applicationContext.environment.activeNames
+        if (stepTypes) {
+            return printStepTypes()
+        }
         if (scenarioSchema != null) {
             return writeScenarioSchema(scenarioSchema)
         }
@@ -124,6 +129,23 @@ class QalipsisApplicationContext(
         VALID_EXIT_CODE
     } catch (e: Exception) {
         log.error { "The schema of the scenarios could not be written: ${e.message}" }
+        log.debug(e) { e.message }
+        INVALID_EXIT_CODE
+    }
+
+    /**
+     * Prints the types of the steps the declarative scenarios can use, as a JSON array on a single line prefixed by
+     * [STEP_TYPES_PREFIX], so that tools reading the output can find it among the logs.
+     *
+     * @return [VALID_EXIT_CODE] when the types were printed, [INVALID_EXIT_CODE] otherwise
+     */
+    private fun printStepTypes(): Int = try {
+        val types = applicationContext.getBeansOfType(CampaignSpecificationBuilder::class.java)
+            .flatMapTo(sortedSetOf()) { it.stepTypes }
+        println(STEP_TYPES_PREFIX + types.joinToString(",", "[", "]") { "\"${it.replace("\\", "\\\\").replace("\"", "\\\"")}\"" })
+        VALID_EXIT_CODE
+    } catch (e: Exception) {
+        log.error { "The step types could not be listed: ${e.message}" }
         log.debug(e) { e.message }
         INVALID_EXIT_CODE
     }
@@ -294,12 +316,17 @@ class QalipsisApplicationContext(
         }
     }
 
-    private companion object {
+    companion object {
 
-        const val VALID_EXIT_CODE = 0
+        /**
+         * Prefix of the line printing the supported step types, followed by their JSON array.
+         */
+        const val STEP_TYPES_PREFIX = "Supported step types: "
 
-        const val INVALID_EXIT_CODE = 1
+        private const val VALID_EXIT_CODE = 0
 
-        val log = logger()
+        private const val INVALID_EXIT_CODE = 1
+
+        private val log = logger()
     }
 }
