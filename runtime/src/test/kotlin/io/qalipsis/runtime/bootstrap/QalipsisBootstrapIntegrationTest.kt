@@ -219,8 +219,7 @@ internal class QalipsisBootstrapIntegrationTest {
 
     @Test
     @Timeout(20)
-    internal fun `given scenario files for a head when starting then it is rejected`() {
-        assertNotEquals(0, QalipsisBootstrap().start(arrayOf("head", "-f", "checkout.yaml")))
+    internal fun `given the option to only load the scenario files for a head when starting then it is rejected`() {
         assertNotEquals(0, QalipsisBootstrap().start(arrayOf("head", "--scenario-file-only")))
     }
 

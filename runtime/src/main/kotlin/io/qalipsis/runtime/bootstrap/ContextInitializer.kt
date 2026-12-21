@@ -97,7 +97,7 @@ class ContextInitializer(
             configureStepTypesListing(environments)
         } else {
             when (role) {
-                HEAD -> configureHead(environments)
+                HEAD -> configureHead(environments, properties)
                 FACTORY -> configureFactory(environments, properties)
                 else -> configureStandalone(environments, properties)
             }
@@ -147,8 +147,8 @@ class ContextInitializer(
      * Verifies that the options related to the scenarios are supported by the role.
      */
     private fun validateScenariosOptions() {
-        require(role != HEAD || (scenarioFiles.isEmpty() && !scenarioFilesOnly)) {
-            "The scenario files cannot be loaded by a head, only by a standalone process or a factory"
+        require(role != HEAD || !scenarioFilesOnly) {
+            "The classpath of a head contains no scenario, the option to ignore them only applies to a standalone process or a factory"
         }
         require(!validate || role == STANDALONE) { "The scenarios can only be validated in standalone mode" }
         require(scenarioSchema == null || role == STANDALONE) {
@@ -270,10 +270,14 @@ class ContextInitializer(
     }
 
     /**
-     * Configures the context when the process has to be deployed as a head.
+     * Configures the context when the process has to be deployed as a head. The scenario files are given to the head,
+     * which can upload them.
      */
-    private fun configureHead(environments: LinkedHashSet<String>) {
+    private fun configureHead(environments: LinkedHashSet<String>, properties: MutableMap<String, Any>) {
         environments.add(ExecutionEnvironments.REDIS)
+        if (scenarioFiles.isNotEmpty()) {
+            properties[SCENARIO_FILES_PROPERTY] = scenarioFiles
+        }
         if (autostart) {
             // Start the campaigns when everything is ready.
             log.info { "Starting QALIPSIS in autostart mode." }
