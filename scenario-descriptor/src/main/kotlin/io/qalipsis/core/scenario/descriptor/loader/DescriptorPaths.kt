@@ -45,7 +45,7 @@ import kotlin.streams.toList
  *
  * @property stdin reads the standard input, called once at most
  */
-internal class DescriptorPaths(
+class DescriptorPaths(
     private val workingDirectory: Path = Paths.get("").toAbsolutePath(),
     private val stdin: () -> String = { String(System.`in`.readBytes(), Charsets.UTF_8) }
 ) {

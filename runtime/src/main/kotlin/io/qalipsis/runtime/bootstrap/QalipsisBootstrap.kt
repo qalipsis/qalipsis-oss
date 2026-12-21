@@ -88,14 +88,15 @@ class QalipsisBootstrap : Callable<Unit> {
         names = ["-f", "--scenario-file"],
         description = [
             "Declarative scenario files to load, in addition to the ones of the classpath: files, directories, glob patterns,",
-            "or - for the standard input. Can be repeated or separated by commas - applicable in standalone and factory mode only."
+            "or - for the standard input. Can be repeated or separated by commas - applicable in standalone and factory mode,",
+            "the head of the commercial edition uploads them at start-up."
         ]
     )
     private var scenarioFiles: Array<String> = arrayOf()
 
     @Option(
         names = ["--scenario-file-only"],
-        description = ["Only loads the scenarios of the files, ignoring the ones of the classpath."],
+        description = ["Only loads the scenarios of the files, ignoring the ones of the classpath - not applicable in head mode."],
         defaultValue = "false"
     )
     private var scenarioFilesOnly: Boolean = false
