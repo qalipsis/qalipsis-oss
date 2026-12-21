@@ -6,9 +6,15 @@ on:
     types:
       - opened
       - reopened
+      - synchronize
     branches:
       - 'develop/**'
       - 'main'
+
+# A new push to the pull request cancels the verification of the previous one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 env:
   GITHUB_ACTIONS: true
