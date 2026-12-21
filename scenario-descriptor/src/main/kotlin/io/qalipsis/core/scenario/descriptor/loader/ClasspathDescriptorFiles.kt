@@ -46,7 +46,7 @@ import kotlin.streams.toList
  * @property lastModified date of the last change of the file, given as the build date ([io.qalipsis.api.scenario.ScenarioLoader.builtAt])
  * of its scenarios.
  */
-internal class DescriptorFile(val name: String, val content: String, val lastModified: Instant) {
+class DescriptorFile(val name: String, val content: String, val lastModified: Instant) {
 
     companion object {
 
