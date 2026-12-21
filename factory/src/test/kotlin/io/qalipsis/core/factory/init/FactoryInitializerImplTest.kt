@@ -48,6 +48,7 @@ import assertk.assertions.prop
 import assertk.assertions.startsWith
 import io.aerisconsulting.catadioptre.coInvokeInvisible
 import io.mockk.coEvery
+import io.mockk.clearMocks
 import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.confirmVerified
@@ -868,6 +869,8 @@ internal class FactoryInitializerImplTest {
         loadScenario("my-scenario", specification)
         every { campaignSpecificationBuilder.build(any<ConfiguredScenarioSpecification>(), any()) } returns null
         every { scenarioRegistry.contains(any()) } returns true
+        // Only the calls of the configuration are verified, the spy can record the calls of the refresh twice.
+        clearMocks(factoryInitializer, answers = false)
 
         // when
         val exception = assertThrows<IllegalArgumentException> {
@@ -876,7 +879,7 @@ internal class FactoryInitializerImplTest {
 
         // then
         assertThat(exception.message).isEqualTo("The scenario my-scenario does not support a configuration for the campaign")
-        verifyOnce { factoryInitializer.convertScenario(any(), any()) }
+        verifyNever { factoryInitializer.convertScenario(any(), any()) }
     }
 
     @Test
