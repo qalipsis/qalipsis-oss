@@ -76,6 +76,30 @@ const buildScenarios = (): ScenarioSummary[] => [
     executionProfileConfiguration: { profile: 'ACCELERATING' },
   },
   {
+    version: iso(now.minus({ days: 2 })),
+    name: 'shop-browsing',
+    minionsCount: 100,
+    description: 'Declarative scenario browsing the shop',
+    directedAcyclicGraphs: [
+      {
+        name: 'root-dag',
+        isSingleton: false,
+        isRoot: true,
+        isUnderLoad: true,
+        numberOfSteps: 3,
+        tags: {},
+      },
+    ],
+    executionProfileConfiguration: { profile: 'REGULAR' },
+    source: 'FILE',
+    parameters: [
+      { key: 'target.url', type: 'string', required: true, description: 'Base URL of the shop' },
+      { key: 'load.minions', type: 'integer', required: false, defaultValue: '100', description: 'Minions to start' },
+      { key: 'think.time', type: 'duration', required: false, defaultValue: '500ms' },
+      { key: 'shop.api-token', type: 'string', required: true, secret: true, description: 'Token of the shop API' },
+    ],
+  },
+  {
     version: iso(now.minus({ days: 1 })),
     name: 'auth-burst',
     minionsCount: 1000,

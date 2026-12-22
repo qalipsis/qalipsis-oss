@@ -24,6 +24,13 @@ const PREFERRED_STAGE_MINIONS_COUNT = 100
 
 export const ScenarioHelper = {
   /**
+   * Describes the origin of the definition of a scenario, Kotlin code when the head does not provide it.
+   */
+  toSourceText(source?: ScenarioSource): string {
+    return source === ScenarioSourceConstant.FILE ? 'YAML / JSON' : 'Kotlin'
+  },
+
+  /**
    * Calculates the count of minions to preset in a new stage: the preferred value, limited by the rules of a
    * stage and by the minions that are still available in the campaign.
    *
@@ -81,6 +88,7 @@ export const ScenarioHelper = {
       acc[cur] = {
         executionProfileStages: stages,
         zones: zoneForms,
+        configuration: ScenarioParameterHelper.fromConfiguration(scenario.configuration),
       }
 
       return acc
@@ -110,6 +118,11 @@ export const ScenarioHelper = {
 
     if (scenarioConfigForm.zones.length > 0) {
       scenarioRequest.zones = Object.fromEntries(scenarioConfigForm.zones.map((zone) => [zone.name, zone.share]))
+    }
+
+    const configuration = ScenarioParameterHelper.toConfiguration(scenarioConfigForm.configuration)
+    if (configuration) {
+      scenarioRequest.configuration = configuration
     }
 
     return scenarioRequest

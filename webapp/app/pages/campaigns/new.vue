@@ -79,7 +79,7 @@ const { fetchDefaultCampaignConfiguration } = useConfigurationApi()
 
 const scenarioTableStore = useScenarioTableStore()
 
-const { selectedRowKeys, scenarioConfig } = storeToRefs(scenarioTableStore)
+const { selectedRowKeys } = storeToRefs(scenarioTableStore)
 
 const campaignConfiguration = ref<DefaultCampaignConfiguration>()
 
@@ -105,12 +105,9 @@ const executionText = computed(() => {
   return campaignConfigForm.value?.scheduled ? 'Schedule' : 'Run immediately'
 })
 
-const executionButtonDisabled = computed(() => {
-  return (
-    selectedRowKeys.value.length === 0 ||
-    selectedRowKeys.value.some((selectedRowKey) => !scenarioConfig.value[selectedRowKey])
-  )
-})
+const executionButtonDisabled = computed(
+  () => selectedRowKeys.value.length === 0 || selectedRowKeys.value.some(scenarioTableStore.isIncomplete),
+)
 
 onMounted(async () => {
   campaignConfiguration.value = await fetchDefaultCampaignConfiguration()

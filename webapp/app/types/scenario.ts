@@ -138,6 +138,19 @@ export interface ScenarioDrawer {
 export interface ScenarioConfigurationForm {
     executionProfileStages: ExecutionProfileStage[];
     zones: ZoneForm[];
+    /**
+     * Values of the configuration parameters declared by the scenario, an empty value keeping the default one.
+     */
+    configuration?: ConfigurationValueForm[];
+}
+
+/**
+ * Value of a configuration parameter of a scenario, as set in the form. The values are kept in a list rather than
+ * by key, because the keys contain dots, which the form would read as nested fields.
+ */
+export interface ConfigurationValueForm {
+    key: string;
+    value: string;
 }
 
 export interface ExecutionProfileStage {

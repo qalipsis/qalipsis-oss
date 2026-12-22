@@ -86,6 +86,43 @@
         <div class="col-span-12 my-5">
           <BaseDivideLine />
         </div>
+        <template v-if="settableParameters.length || secretParameters.length">
+          <div class="col-span-12 mb-4">
+            <span class="text-gray-500 dark:text-gray-100 text-base">Configuration</span>
+          </div>
+          <div class="col-span-12">
+            <ScenarioParameter
+              v-for="(parameter, index) in settableParameters"
+              :key="parameter.key"
+              :index="index"
+              :parameter="parameter"
+              :disabled="disabled"
+            />
+            <div
+              v-for="parameter in secretParameters"
+              :key="parameter.key"
+              class="mb-3"
+            >
+              <span class="text-gray-500 dark:text-gray-100">{{ parameter.key }}</span>
+              <span class="text-gray-400 dark:text-gray-300 text-sm pl-2">secret</span>
+              <p
+                v-if="parameter.description"
+                class="text-gray-500 dark:text-gray-400 text-sm pt-1"
+              >
+                {{ parameter.description }}
+              </p>
+            </div>
+            <p
+              v-if="secretParameters.length"
+              class="text-gray-500 dark:text-gray-400 text-sm pt-2"
+            >
+              The values of the secrets are provided to QALIPSIS apart from the campaign and are never displayed.
+            </p>
+          </div>
+          <div class="col-span-12 my-5">
+            <BaseDivideLine />
+          </div>
+        </template>
       </div>
     </form>
     <div
@@ -154,8 +191,12 @@ const { handleSubmit, values } = useForm<ScenarioConfigurationForm>({
       },
     ],
     zones: props.scenarioForm?.zones ?? [],
+    configuration: ScenarioParameterHelper.toConfigurationForm(props.scenario, props.scenarioForm?.configuration),
   },
 })
+
+const settableParameters = computed(() => ScenarioParameterHelper.settableParameters(props.scenario))
+const secretParameters = computed(() => (props.scenario.parameters ?? []).filter((parameter) => parameter.secret))
 
 const { push: pushExecutionProfile, fields: executionProfileFields, update: updateExecutionProfile } =
   useFieldArray<ExecutionProfileStage>('executionProfileStages')

@@ -13,6 +13,12 @@ export const ScenariosTableConfig = {
       width: '10%',
     },
     {
+      title: 'Source',
+      key: 'source',
+      sortingEnabled: true,
+      width: '10%',
+    },
+    {
       title: 'Description',
       key: 'description',
       sortingEnabled: true,
