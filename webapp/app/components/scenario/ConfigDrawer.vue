@@ -86,6 +86,69 @@
         <div class="col-span-12 my-5">
           <BaseDivideLine />
         </div>
+        <div class="col-span-12 mb-4 flex items-baseline gap-x-2">
+          <span class="text-gray-500 dark:text-gray-100 text-base">Configuration</span>
+          <span
+            v-if="!settableParameters.length"
+            class="text-gray-400 dark:text-gray-300 text-sm"
+          >
+            optional
+          </span>
+        </div>
+        <div class="col-span-12">
+          <ScenarioParameter
+            v-for="(parameter, index) in settableParameters"
+            :key="parameter.key"
+            :index="index"
+            :parameter="parameter"
+            :disabled="disabled"
+          />
+          <div
+            v-for="parameter in secretParameters"
+            :key="parameter.key"
+            class="mb-3"
+          >
+            <span class="text-gray-500 dark:text-gray-100">{{ parameter.key }}</span>
+            <span class="text-gray-400 dark:text-gray-300 text-sm pl-2">secret</span>
+            <p
+              v-if="parameter.description"
+              class="text-gray-500 dark:text-gray-400 text-sm pt-1"
+            >
+              {{ parameter.description }}
+            </p>
+          </div>
+          <p
+            v-if="secretParameters.length"
+            class="text-gray-500 dark:text-gray-400 text-sm pt-2"
+          >
+            The values of the secrets are provided to QALIPSIS apart from the campaign and are never displayed.
+          </p>
+          <ScenarioAdditionalParameter
+            v-for="(field, index) in additionalConfigurationFields"
+            :key="field.key"
+            :index="settableParameters.length + index"
+            :scenario="scenario"
+            :disabled="disabled"
+          />
+          <p class="text-gray-500 dark:text-gray-400 text-sm pt-2">
+            Other parameters read by the scenario can be added with their key, their values are passed as strings.
+          </p>
+        </div>
+        <div
+          v-if="!disabled"
+          class="col-span-12"
+        >
+          <BaseButton
+            icon="qls-icon-plus"
+            btn-style="outlined"
+            class="w-full"
+            text="Add parameter"
+            @click="pushConfiguration({ key: '', value: '' })"
+          />
+        </div>
+        <div class="col-span-12 my-5">
+          <BaseDivideLine />
+        </div>
       </div>
     </form>
     <div
@@ -154,12 +217,20 @@ const { handleSubmit, values } = useForm<ScenarioConfigurationForm>({
       },
     ],
     zones: props.scenarioForm?.zones ?? [],
+    configuration: ScenarioParameterHelper.toConfigurationForm(props.scenario, props.scenarioForm?.configuration),
   },
 })
+
+const settableParameters = computed(() => ScenarioParameterHelper.settableParameters(props.scenario))
+const secretParameters = computed(() => (props.scenario.parameters ?? []).filter((parameter) => parameter.secret))
 
 const { push: pushExecutionProfile, fields: executionProfileFields, update: updateExecutionProfile } =
   useFieldArray<ExecutionProfileStage>('executionProfileStages')
 const { push: pushZones, fields: zoneFields } = useFieldArray<ZoneForm>('zones')
+const { push: pushConfiguration, fields: configurationFields } = useFieldArray<ConfigurationValueForm>('configuration')
+
+// The values of the settable parameters come first in the form, the ones of the parameters added by the user follow.
+const additionalConfigurationFields = computed(() => configurationFields.value.slice(settableParameters.value.length))
 
 const _toMs = (value: number, unit?: string): number =>
   TimeframeHelper.toMs(+value, (unit ?? TimeframeUnitConstant.SEC) as TimeframeUnit)

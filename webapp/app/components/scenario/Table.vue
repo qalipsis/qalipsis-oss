@@ -36,7 +36,7 @@
           v-if="selectedRowKeys.includes(record.name)"
           class="absolute top-0 left-4"
         >
-          <div v-if="!scenarioConfig[record.name]">
+          <div v-if="scenarioTableStore.isIncomplete(record.name)">
             <BaseIcon
               icon="qls-icon-error-fill"
               class="text-base text-gray-400 dark:text-gray-200"
@@ -78,7 +78,6 @@ const {
   selectedRows,
   dataSource,
   pageSize,
-  scenarioConfig,
   rowSelectionEnabled,
 } = storeToRefs(scenarioTableStore)
 
