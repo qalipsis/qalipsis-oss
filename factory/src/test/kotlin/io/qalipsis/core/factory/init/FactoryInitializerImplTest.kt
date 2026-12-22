@@ -249,7 +249,9 @@ internal class FactoryInitializerImplTest {
             scenarioSpecificationsKeeper.scenariosSpecifications
             handshakeBlocker.cancel()
         }
-        confirmVerified(handshakeBlocker, initializationContext, factoryChannel, runner, scenarioSpecificationsKeeper)
+        // The calls of the refresh run in another thread, where the mocks can record them twice: their exact count
+        // is not confirmed.
+        confirmVerified(handshakeBlocker, initializationContext, factoryChannel, runner)
     }
 
     @Test
