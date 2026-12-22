@@ -151,6 +151,10 @@ export interface ScenarioConfigurationForm {
 export interface ConfigurationValueForm {
     key: string;
     value: string;
+    /**
+     * Unit of the value of a duration parameter, which is set as a number of this unit.
+     */
+    unit?: TimeframeUnit;
 }
 
 export interface ExecutionProfileStage {

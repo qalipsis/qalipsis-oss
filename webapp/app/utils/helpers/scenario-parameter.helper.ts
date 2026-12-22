@@ -1,17 +1,21 @@
+import {Duration} from 'luxon'
+
 // Formats accepted by the head for the values of the parameters, by type.
 const INTEGER_PATTERN = /^[+-]?\d+$/
 const DECIMAL_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/
 const BOOLEAN_PATTERN = /^(true|false)$/i
-// A number of milliseconds, a number with a unit such as `1.5s`, or an ISO-8601 duration such as `PT1M30S`.
-const SIMPLE_DURATION_PATTERN = /^-?\d+(\.\d+)?\s*(ms|s|m|h|d)?$/
-const ISO_DURATION_PATTERN = /^[+-]?P(?=\d|T\d)(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?$/i
+// A duration is set as a positive number of the unit chosen in the form.
+const POSITIVE_DECIMAL_PATTERN = /^\+?(\d+\.?\d*|\.\d+)$/
+
+// Unit proposed for a duration without value.
+const DEFAULT_DURATION_UNIT: TimeframeUnit = 'SEC'
 
 const FORMAT_ERRORS: { [key in ScenarioParameterType]: string | undefined } = {
   string: undefined,
   integer: 'should be an integer',
   decimal: 'should be a decimal number',
   boolean: 'should be true or false',
-  duration: 'should be a duration, such as 1500ms, 30s, 5m or PT1M30S',
+  duration: 'should be a positive number',
 }
 
 export const ScenarioParameterHelper = {
@@ -29,7 +33,7 @@ export const ScenarioParameterHelper = {
       integer: INTEGER_PATTERN.test(text),
       decimal: DECIMAL_PATTERN.test(text),
       boolean: BOOLEAN_PATTERN.test(text),
-      duration: SIMPLE_DURATION_PATTERN.test(text) || ISO_DURATION_PATTERN.test(text),
+      duration: POSITIVE_DECIMAL_PATTERN.test(text),
     }[type] ?? true
 
     return isValid ? undefined : FORMAT_ERRORS[type]
@@ -53,7 +57,10 @@ export const ScenarioParameterHelper = {
   ): ConfigurationValueForm[] {
     const values = new Map(configuration.map(({ key, value }) => [key, value]))
     const declaredKeys = new Set((scenario.parameters ?? []).map(({ key }) => key))
-    const declaredValues = this.settableParameters(scenario).map(({ key }) => ({ key, value: values.get(key) ?? '' }))
+    const declaredValues = this.settableParameters(scenario).map(({ key, type }) => {
+      const value = values.get(key) ?? ''
+      return type === ScenarioParameterTypeConstant.DURATION ? { key, ...this.toDurationForm(value) } : { key, value }
+    })
 
     return [...declaredValues, ...configuration.filter(({ key }) => !declaredKeys.has(key))]
   },
@@ -91,10 +98,29 @@ export const ScenarioParameterHelper = {
    */
   toConfiguration(configuration: ConfigurationValueForm[] = []): { [key: string]: string } | undefined {
     const entries = configuration
-      .map(({ key, value }) => [key.trim(), value.trim()] as const)
+      .map(({ key, value, unit }) => [key.trim(), this.toConfigurationValue(`${value ?? ''}`.trim(), unit)] as const)
       .filter(([key, value]) => key && value)
 
     return entries.length ? Object.fromEntries(entries) : undefined
+  },
+
+  /**
+   * Converts a value of the form into the one of the configuration: a duration as ISO-8601, such as `PT1.5S`.
+   */
+  toConfigurationValue(value: string, unit?: TimeframeUnit): string {
+    return value && unit ? TimeframeHelper.toIsoStringDuration(+value, unit) : value
+  },
+
+  /**
+   * Converts the ISO-8601 value of a duration parameter into a number of the largest unit expressing it as a whole
+   * number. A value that is not an ISO-8601 duration is kept as is, to be fixed by the user.
+   */
+  toDurationForm(value: string): { value: string; unit: TimeframeUnit } {
+    const ms = value ? Duration.fromISO(value).as('milliseconds') : Number.NaN
+    if (Number.isNaN(ms)) return { value, unit: DEFAULT_DURATION_UNIT }
+
+    const unit = TimeframeHelper.largestWholeUnit(ms)
+    return { value: `${TimeframeHelper.fromMs(ms, unit)}`, unit }
   },
 
   /**
