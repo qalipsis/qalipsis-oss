@@ -67,9 +67,16 @@ export const TimeframeHelper = {
   toTimeframeLabel(isoDuration: string): string | undefined {
     const ms = Duration.fromISO(isoDuration).as('milliseconds')
     if (!(ms > 0)) return undefined
-    const unit = LABEL_UNITS.find((u) => ms % UNIT_MAP[u] === 0) ?? 'MS'
+    const unit = this.largestWholeUnit(ms)
 
     return `${ms / UNIT_MAP[unit]} ${UNIT_LABELS[unit]}`
+  },
+
+  /**
+   * Largest unit expressing a count of milliseconds as a whole number, milliseconds when there is none.
+   */
+  largestWholeUnit(ms: number): TimeframeUnit {
+    return LABEL_UNITS.find((u) => ms % UNIT_MAP[u] === 0) ?? 'MS'
   },
 
   getTimezoneOptions(): FormMenuOption[] {
