@@ -22,7 +22,17 @@ export const useScenarioTableStore = defineStore('ScenarioTable', {
       rowSelectionEnabled: true,
     }
   },
-  getters: {},
+  getters: {
+    /**
+     * Whether a selected scenario cannot be executed yet: it is not configured, or a value of a required parameter
+     * is missing, for example when the scenario declared new parameters since the campaign was scheduled.
+     */
+    isIncomplete: (state) => (scenarioName: string): boolean => {
+      const form = state.scenarioConfig[scenarioName]
+      const scenario = state.allScenarios.find(({ name }) => name === scenarioName)
+      return !form || (!!scenario && ScenarioParameterHelper.missingRequiredParameters(scenario, form.configuration).length > 0)
+    },
+  },
   actions: {
     async refreshScenarios(): Promise<void> {
       const { fetchScenarios } = useScenarioApi()

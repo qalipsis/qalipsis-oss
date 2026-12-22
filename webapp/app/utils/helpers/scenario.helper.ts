@@ -81,6 +81,7 @@ export const ScenarioHelper = {
       acc[cur] = {
         executionProfileStages: stages,
         zones: zoneForms,
+        configuration: ScenarioParameterHelper.fromConfiguration(scenario.configuration),
       }
 
       return acc
@@ -110,6 +111,11 @@ export const ScenarioHelper = {
 
     if (scenarioConfigForm.zones.length > 0) {
       scenarioRequest.zones = Object.fromEntries(scenarioConfigForm.zones.map((zone) => [zone.name, zone.share]))
+    }
+
+    const configuration = ScenarioParameterHelper.toConfiguration(scenarioConfigForm.configuration)
+    if (configuration) {
+      scenarioRequest.configuration = configuration
     }
 
     return scenarioRequest
