@@ -48,6 +48,56 @@ export interface ScenarioSummary {
      * Description of the Scenario, if any
      */
     description?: string;
+
+    /**
+     * Configuration parameters declared by the scenario, which can be set when starting a campaign.
+     */
+    parameters?: ScenarioParameterSummary[];
+}
+
+export const ScenarioParameterTypeConstant = {
+    STRING: 'string',
+    INTEGER: 'integer',
+    DECIMAL: 'decimal',
+    BOOLEAN: 'boolean',
+    DURATION: 'duration',
+} as const;
+
+export type ScenarioParameterType = typeof ScenarioParameterTypeConstant[keyof typeof ScenarioParameterTypeConstant];
+
+/**
+ * Configuration parameter declared by a scenario, which can be set when starting a campaign.
+ */
+export interface ScenarioParameterSummary {
+    /**
+     * Key of the parameter, such as `target.url`.
+     */
+    key: string;
+
+    /**
+     * Type of the value.
+     */
+    type: ScenarioParameterType;
+
+    /**
+     * Whether a value has to be provided, because the scenario declares no default one.
+     */
+    required: boolean;
+
+    /**
+     * Default value as declared by the scenario, empty when there is none.
+     */
+    defaultValue?: string;
+
+    /**
+     * Purpose of the parameter, empty when there is none.
+     */
+    description?: string;
+
+    /**
+     * Whether the value is a secret, which is never set nor displayed in the campaign.
+     */
+    secret?: boolean;
 }
 
 export interface DirectedAcyclicGraphSummary {
@@ -335,6 +385,11 @@ export interface ScenarioRequest {
      * Distribution of the execution by zone
      */
     zones?: { [key: string]: number };
+    /**
+     * Values of the configuration parameters of the scenario for this campaign only, taking precedence over the
+     * defaults declared by the scenario.
+     */
+    configuration?: { [key: string]: string };
 }
 
 export const ExecutionProfileTypeConstant = {
