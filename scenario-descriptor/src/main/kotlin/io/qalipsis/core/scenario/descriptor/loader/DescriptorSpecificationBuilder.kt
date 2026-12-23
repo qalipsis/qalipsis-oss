@@ -71,8 +71,8 @@ internal class DescriptorSpecificationBuilder(
         return load(loader, configuration)
     }
 
-    override fun buildAll(descriptor: String) =
-        dryRun.verify(DescriptorContent(UPLOADED_DOCUMENT, descriptor, Instant.now()))
+    override fun buildAll(descriptor: String, configuration: Map<ScenarioName, Map<String, String>>?) =
+        dryRun.verify(DescriptorContent(UPLOADED_DOCUMENT, descriptor, Instant.now()), configuration)
 
     private fun load(loader: DescriptorScenarioLoader, configuration: Map<String, String>) =
         ClasspathScenarioInitializer.load(injector, listOf(loader.withOverrides(configuration))).getValue(loader.name)

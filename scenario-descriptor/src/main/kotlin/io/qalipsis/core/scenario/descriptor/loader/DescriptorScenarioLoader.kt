@@ -24,6 +24,9 @@ package io.qalipsis.core.scenario.descriptor.loader
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.ScenarioLoader
+import io.qalipsis.api.scenario.ScenarioSource
+import io.qalipsis.core.campaigns.ScenarioParameterSummary
+import io.qalipsis.core.campaigns.ScenarioSummary
 import io.qalipsis.core.scenario.descriptor.binding.ScenarioAssembler
 import java.security.MessageDigest
 import java.time.Instant
@@ -52,6 +55,38 @@ internal class DescriptorScenarioLoader(
     }
 
     /**
+     * Describes the scenario as far as possible without building it: its workflow and the types of its steps are only
+     * known once it is built.
+     */
+    fun outline() = ScenarioSummary(
+        name = name,
+        description = description,
+        version = version,
+        builtAt = builtAt,
+        minionsCount = (document.scenario[MINIONS_COUNT]?.asScalar()?.value as? Number)?.toInt() ?: DEFAULT_MINIONS_COUNT,
+        directedAcyclicGraphs = emptyList(),
+        source = ScenarioSource.FILE,
+        parameters = document.configuration.values.map { it.toParameter() }.map {
+            ScenarioParameterSummary(
+                key = it.key,
+                type = it.type,
+                required = it.required,
+                defaultValue = it.defaultValue.orEmpty(),
+                description = it.description.orEmpty(),
+                secret = it.secret
+            )
+        },
+        verified = false
+    )
+
+    /**
+     * Whether all the configuration of the scenario has a value without the one of a campaign: a property without
+     * default or a secret has none, so that the scenario cannot be built.
+     */
+    val isBuildableWithoutCampaign: Boolean
+        get() = document.configuration.values.none { it.isSecret || it.default == null }
+
+    /**
      * Creates a loader of the same scenario, with the configuration of a campaign.
      */
     fun withOverrides(overrides: Map<String, String>) = DescriptorScenarioLoader(document, contentHash, builtAt, overrides)
@@ -63,6 +98,10 @@ internal class DescriptorScenarioLoader(
 
         private const val HASH_LENGTH = 12
 
+        private const val MINIONS_COUNT = "minionsCount"
+
+        private const val DEFAULT_MINIONS_COUNT = 1
+
         /**
          * Creates the loaders of all the scenarios of the file.
          */
@@ -72,6 +111,18 @@ internal class DescriptorScenarioLoader(
                 .take(HASH_LENGTH)
             return DescriptorParser.parse(file.name, file.content)
                 .map { DescriptorScenarioLoader(ScenarioDocument(it.asObject()), hash, file.lastModified) }
+        }
+
+        /**
+         * Creates the loaders of all the scenarios of the file, failing when a scenario is declared several times.
+         *
+         * @throws IllegalArgumentException when a scenario is declared several times in the file
+         */
+        fun createUnique(file: DescriptorFile): List<DescriptorScenarioLoader> = createAll(file).also { loaders ->
+            val duplicates = loaders.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+            require(duplicates.isEmpty()) {
+                "The scenarios ${duplicates.joinToString()} are declared several times in ${file.name}"
+            }
         }
     }
 }

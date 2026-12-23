@@ -34,6 +34,7 @@ import io.qalipsis.core.campaigns.RunningCampaign
 import io.qalipsis.core.campaigns.ScenarioSummary
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.head.campaign.AbstractCampaignExecutor
+import io.qalipsis.core.head.campaign.CampaignScenarioVerifier
 import io.qalipsis.core.head.campaign.CampaignConstraintsProvider
 import io.qalipsis.core.head.campaign.CampaignService
 import io.qalipsis.core.head.campaign.ChannelNameFactory
@@ -72,7 +73,8 @@ class RedisCampaignExecutor(
     private val campaignExecutionContext: CampaignExecutionContext,
     private val redisOperations: CampaignRedisOperations,
     lockProvider: LockProvider,
-    channelNameFactory: ChannelNameFactory
+    channelNameFactory: ChannelNameFactory,
+    scenarioVerifiers: Collection<CampaignScenarioVerifier> = emptyList()
 ) : AbstractCampaignExecutor<CampaignExecutionContext>(
     headChannel,
     factoryService,
@@ -83,7 +85,8 @@ class RedisCampaignExecutor(
     campaignConstraintsProvider,
     campaignHooks,
     lockProvider,
-    channelNameFactory
+    channelNameFactory,
+    scenarioVerifiers
 ) {
 
     @LogInputAndOutput
