@@ -275,8 +275,11 @@ class FactoryInitializerImpl(
     @Synchronized
     override fun restoreScenarios() = restoreReplacedScenarios()
 
-    override fun dryRun(descriptor: String): Collection<ScenarioSummary> {
-        val specifications = requireNotNull(campaignSpecificationBuilders.firstNotNullOfOrNull { it.buildAll(descriptor) }) {
+    override fun dryRun(
+        descriptor: String,
+        configuration: Map<ScenarioName, Map<String, String>>?
+    ): Collection<ScenarioSummary> {
+        val specifications = requireNotNull(campaignSpecificationBuilders.firstNotNullOfOrNull { it.buildAll(descriptor, configuration) }) {
             "The factory does not support the declarative scenarios"
         }
         return specifications.map { (scenarioName, specification) ->

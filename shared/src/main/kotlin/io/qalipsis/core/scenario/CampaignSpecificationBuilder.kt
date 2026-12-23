@@ -65,12 +65,15 @@ interface CampaignSpecificationBuilder {
     ): ConfiguredScenarioSpecification?
 
     /**
-     * Creates the specifications of all the scenarios declared in [descriptor], with their default configuration,
-     * to verify the document without executing it.
+     * Creates the specifications of the scenarios declared in [descriptor] to verify the document without executing it:
+     * all of them with their default configuration, or only the ones of [configuration] with their values.
      *
      * @return the specifications by name, or `null` when this builder does not support the documents
      * @throws IllegalArgumentException when the document is not valid, a [io.qalipsis.api.scenario.descriptor.DescriptorException]
      * giving the location of the error
      */
-    fun buildAll(descriptor: String): Map<ScenarioName, ConfiguredScenarioSpecification>?
+    fun buildAll(
+        descriptor: String,
+        configuration: Map<ScenarioName, Map<String, String>>? = null
+    ): Map<ScenarioName, ConfiguredScenarioSpecification>?
 }

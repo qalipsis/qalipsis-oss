@@ -111,7 +111,9 @@ data class ScenarioEntity(
             directedAcyclicGraphs = dags.map(DirectedAcyclicGraphEntity::toModel),
             source = source,
             parameters = parameters.map(ScenarioParameterEntity::toModel),
-            stepTypes = stepTypes.toSet()
+            stepTypes = stepTypes.toSet(),
+            // A scenario declared in a file has no workflow before it is built.
+            verified = source != ScenarioSource.FILE || dags.isNotEmpty()
         )
     }
 }

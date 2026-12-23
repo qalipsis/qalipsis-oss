@@ -53,6 +53,12 @@ export interface ScenarioSummary {
      * Configuration parameters declared by the scenario, which can be set when starting a campaign.
      */
     parameters?: ScenarioParameterSummary[];
+
+    /**
+     * Whether the scenario was built: a scenario declared in a file with configuration without default value is only
+     * built at its first campaign.
+     */
+    verified?: boolean;
 }
 
 export const ScenarioParameterTypeConstant = {

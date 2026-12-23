@@ -945,7 +945,8 @@ internal class FactoryInitializerImplTest {
     fun `given a document when dry-running then the scenarios are described without being made available`() {
         // given
         val specification: ConfiguredScenarioSpecification = relaxedMockk { }
-        every { campaignSpecificationBuilder.buildAll("the document") } returns mapOf("uploaded" to specification)
+        val configuration = mapOf("uploaded" to mapOf("target.url" to "https://qalipsis.io"))
+        every { campaignSpecificationBuilder.buildAll("the document", configuration) } returns mapOf("uploaded" to specification)
         val built: Scenario = relaxedMockk {
             every { name } returns "uploaded"
             every { version } returns "1"
@@ -958,7 +959,7 @@ internal class FactoryInitializerImplTest {
         every { factoryInitializer["buildScenario"]("uploaded", refEq(specification), false) } returns built
 
         // when
-        val summaries = factoryInitializer.dryRun("the document")
+        val summaries = factoryInitializer.dryRun("the document", configuration)
 
         // then
         assertThat(summaries.single()).all {

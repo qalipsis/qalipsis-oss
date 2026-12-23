@@ -35,18 +35,22 @@ import jakarta.inject.Singleton
 class DescriptorDryRun(private val injector: Injector) {
 
     /**
-     * Creates the specifications of all the scenarios declared in [document].
+     * Creates the specifications of the scenarios declared in [document].
      *
+     * @param configuration values of the configuration of a campaign, by scenario: when set, only its scenarios are
+     * created, with their values
      * @throws io.qalipsis.api.scenario.descriptor.DescriptorException when the document is not valid, the exception
      * gives the location of the error
      * @throws IllegalArgumentException when a scenario is declared several times in the document
      */
-    fun verify(document: DescriptorContent): Map<ScenarioName, ConfiguredScenarioSpecification> {
-        val loaders = DescriptorScenarioLoader.createAll(DescriptorFile(document.name, document.content, document.lastModified))
-        val duplicates = loaders.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
-        require(duplicates.isEmpty()) {
-            "The scenarios ${duplicates.joinToString()} are declared several times in ${document.name}"
-        }
-        return ClasspathScenarioInitializer.load(injector, loaders)
+    fun verify(
+        document: DescriptorContent,
+        configuration: Map<ScenarioName, Map<String, String>>? = null
+    ): Map<ScenarioName, ConfiguredScenarioSpecification> {
+        val loaders = DescriptorScenarioLoader.createUnique(DescriptorFile(document.name, document.content, document.lastModified))
+        val selectedLoaders = configuration?.let { values ->
+            loaders.filter { it.name in values }.map { it.withOverrides(values.getValue(it.name)) }
+        } ?: loaders
+        return ClasspathScenarioInitializer.load(injector, selectedLoaders)
     }
 }
