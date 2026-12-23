@@ -180,7 +180,7 @@ class DataSeriesController(
             required = true,
             `in` = ParameterIn.PATH
         ) @PathVariable reference: String,
-        @NotEmpty @Body dataSeriesPatches: List<@Valid DataSeriesPatch>,
+        @NotEmpty @Valid @Body dataSeriesPatches: List<@Valid DataSeriesPatch>,
     ): DataSeries {
         return dataSeriesService.update(
             tenant = tenant,
