@@ -1864,9 +1864,7 @@ internal class DataSeriesServiceImplTest {
                 pageable,
                 2
             )
-            coEvery { dataSeriesRepository.saveAll(any<Iterable<DataSeriesEntity>>()) } answers {
-                flowOf(*firstArg<Iterable<DataSeriesEntity>>().toList().toTypedArray())
-            }
+            coEvery { dataSeriesRepository.update(any<DataSeriesEntity>()) } answers { firstArg() }
             coEvery { tenantProvider.findReferenceById(any()) } returns "my-tenant"
             coEvery { dataProvider.createQuery("my-tenant", DataType.METERS, any()) } returns "the-updated-query-1"
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-updated-query-2"
@@ -1907,12 +1905,68 @@ internal class DataSeriesServiceImplTest {
                         )
                     )
                 })
-                dataSeriesRepository.saveAll(
-                    listOf(
-                        dataSeriesEntity1.copy(query = "the-updated-query-1"),
-                        dataSeriesEntity2.copy(query = "the-updated-query-2")
-                    )
-                )
+                dataSeriesRepository.update(dataSeriesEntity1.copy(query = "the-updated-query-1"))
+                dataSeriesRepository.update(dataSeriesEntity2.copy(query = "the-updated-query-2"))
+            }
+        }
+
+    @Test
+    internal fun `should remove the query of a data series that cannot be refreshed and refresh the others`() =
+        testDispatcherProvider.runTest {
+            // given
+            val dataSeriesServiceImpl = DataSeriesServiceImpl(
+                dataSeriesRepository,
+                tenantProvider,
+                userProvider,
+                idGenerator,
+                dataProvider,
+                this
+            )
+            val dataSeriesEntity1 = DataSeriesEntity(
+                id = -1,
+                version = Instant.now(),
+                reference = "my-data-series-1",
+                tenantId = -1,
+                creatorId = 3912L,
+                displayName = "the-name-1",
+                dataType = DataType.METERS,
+                valueName = "my-meter",
+                color = null,
+                filters = emptySet(),
+                fieldName = "percentile_1'",
+                aggregationOperation = QueryAggregationOperator.AVERAGE,
+                timeframeUnitMs = null,
+                displayFormat = null,
+                query = "the former query"
+            )
+            val dataSeriesEntity2 = dataSeriesEntity1.copy(
+                id = -2,
+                reference = "my-data-series-2",
+                displayName = "the-name-2",
+                fieldName = "value"
+            )
+            coEvery { dataSeriesRepository.findAll(any()) } returns Page.of(
+                listOf(dataSeriesEntity1, dataSeriesEntity2),
+                Pageable.from(0, 10),
+                2
+            )
+            coEvery { dataSeriesRepository.update(any<DataSeriesEntity>()) } answers { firstArg() }
+            coEvery { tenantProvider.findReferenceById(any()) } returns "my-tenant"
+            coEvery { dataProvider.listFields("my-tenant", DataType.METERS, "my-meter") } returns METER_FIELDS
+            coEvery {
+                dataProvider.createQuery("my-tenant", DataType.METERS, match { it.fieldName == "percentile_1'" })
+            } throws IllegalArgumentException("Invalid field")
+            coEvery {
+                dataProvider.createQuery("my-tenant", DataType.METERS, match { it.fieldName == "value" })
+            } returns "the-updated-query-2"
+
+            // when
+            dataSeriesServiceImpl.refresh()
+
+            // then
+            coVerify {
+                dataSeriesRepository.update(dataSeriesEntity1.copy(query = null))
+                dataSeriesRepository.update(dataSeriesEntity2.copy(query = "the-updated-query-2"))
             }
         }
 

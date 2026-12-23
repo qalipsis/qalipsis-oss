@@ -56,6 +56,7 @@ import io.qalipsis.core.head.model.DataSeries
 import io.qalipsis.core.head.model.DataSeriesCreationRequest
 import io.qalipsis.core.head.model.DataSeriesFilter
 import io.qalipsis.core.head.model.DataSeriesPatch
+import io.qalipsis.core.head.model.FiltersDataSeriesPatch
 import io.qalipsis.core.head.report.DataProvider
 import io.qalipsis.core.head.report.DataSeriesService
 import io.qalipsis.core.head.report.DataType
@@ -209,6 +210,36 @@ internal class DataSeriesControllerIntegrationTest {
     }
 
     @Test
+    fun `should fail when creating a data series with an invalid filter name`() {
+        // given
+        val dataSeries = DataSeries(
+            displayName = "my-series",
+            dataType = EVENTS,
+            valueName = "my-event",
+            filters = setOf(
+                DataSeriesFilter("x' IS NULL OR events.tenant<>'' OR events.tags->>'x", IS, "a"),
+                DataSeriesFilter("a".repeat(61), IS, "a")
+            )
+        )
+        val createDataSeriesRequest = HttpRequest.POST("/", dataSeries)
+
+        // when
+        val response = assertThrows<HttpClientResponseException> {
+            httpClient.toBlocking().exchange(createDataSeriesRequest, DataSeries::class.java)
+        }
+
+        // then
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
+            transform("body") { it.response.getBody(String::class.java).get() }.all {
+                contains("must not contain quotes, backslashes, semicolons or control characters")
+                contains("size must be between 1 and 60")
+            }
+        }
+        confirmVerified(dataSeriesService)
+    }
+
+    @Test
     fun `should fail when creating a data series with color opacity above 100 `() {
         // given
         val dataSeries = DataSeriesCreationRequest(
@@ -288,7 +319,7 @@ internal class DataSeriesControllerIntegrationTest {
                 DataSeriesFilter("name", QueryClauseOperator.IS, "value")
             )
         )
-        val dataSeriesPatch = ColorDataSeriesPatch("the-color")
+        val dataSeriesPatch = ColorDataSeriesPatch("#FF761C")
         val updateDataSeriesRequest = HttpRequest.PATCH<List<DataSeriesPatch>>("/q7232x", listOf(dataSeriesPatch))
         coEvery {
             dataSeriesService.update(
@@ -315,6 +346,26 @@ internal class DataSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isEqualTo(updatedDataSeries)
+        }
+        confirmVerified(dataSeriesService)
+    }
+
+    @Test
+    fun `should fail when updating a data series with an invalid filter name`() {
+        // given
+        val dataSeriesPatch = FiltersDataSeriesPatch(setOf(DataSeriesFilter("x' OR 'a", QueryClauseOperator.IS, "value")))
+        val updateDataSeriesRequest = HttpRequest.PATCH<List<DataSeriesPatch>>("/q7232x", listOf(dataSeriesPatch))
+
+        // when
+        val response = assertThrows<HttpClientResponseException> {
+            httpClient.toBlocking().exchange(updateDataSeriesRequest, DataSeries::class.java)
+        }
+
+        // then
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
+            transform("body") { it.response.getBody(String::class.java).get() }
+                .contains("must not contain quotes, backslashes, semicolons or control characters")
         }
         confirmVerified(dataSeriesService)
     }
