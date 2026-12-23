@@ -67,7 +67,11 @@ data class ScenarioSummary(
     @field:Schema(description = "Configuration parameters declared by the scenario, which can be set when starting a campaign")
     val parameters: List<ScenarioParameterSummary> = emptyList(),
     @field:Schema(description = "Types of the steps used by a scenario declared in a YAML or JSON file")
-    val stepTypes: Set<String> = emptySet()
+    val stepTypes: Set<String> = emptySet(),
+    @field:Schema(
+        description = "Whether the scenario was built: a scenario declared in a file with configuration without default value is only built at its first campaign"
+    )
+    val verified: Boolean = true
 ) : InMemoryEntity<ScenarioName>
 
 /**

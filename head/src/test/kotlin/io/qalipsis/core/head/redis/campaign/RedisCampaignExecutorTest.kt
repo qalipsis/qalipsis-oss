@@ -63,6 +63,8 @@ import io.qalipsis.core.head.campaign.CampaignConstraintsProvider
 import io.qalipsis.core.head.campaign.CampaignService
 import io.qalipsis.core.head.campaign.ChannelNameFactory
 import io.qalipsis.core.head.campaign.catadioptre.abortAlreadyStartedCampaign
+import io.qalipsis.core.head.campaign.catadioptre.verify as verifyScenarios
+import io.qalipsis.core.head.campaign.CampaignScenarioVerifier
 import io.qalipsis.core.head.campaign.states.CampaignExecutionContext
 import io.qalipsis.core.head.campaign.states.CampaignExecutionState
 import io.qalipsis.core.head.communication.HeadChannel
@@ -87,6 +89,7 @@ import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Duration
+import java.time.Instant
 
 @ExperimentalLettuceCoroutinesApi
 @WithMockk
@@ -134,6 +137,9 @@ internal class RedisCampaignExecutorTest {
 
     @RelaxedMockK
     private lateinit var channelNameFactory: ChannelNameFactory
+
+    @MockK
+    private lateinit var scenarioVerifier: CampaignScenarioVerifier
 
     @BeforeEach
     fun setUp() {
@@ -1248,7 +1254,56 @@ internal class RedisCampaignExecutorTest {
             )
         }
 
-    private fun redisCampaignExecutor(scope: CoroutineScope) =
+    @Test
+    internal fun `given verified scenarios when verifying them then they are kept with their factories`() =
+        testDispatcherProvider.runTest {
+            // given
+            val scenarios = listOf(ScenarioSummary("scenario-1", version = "1", builtAt = Instant.EPOCH, minionsCount = 1, directedAcyclicGraphs = emptyList()))
+            val factories = listOf(relaxedMockk<Factory>())
+
+            // when
+            val result = redisCampaignExecutor(this, scenarioVerifier).verifyScenarios("my-tenant", relaxedMockk(), scenarios, factories)
+
+            // then
+            assertThat(result).isEqualTo(scenarios to factories)
+            confirmVerified(scenarioVerifier, factoryService)
+        }
+
+    @Test
+    internal fun `given a scenario not verified when verifying it then it is built with the campaign and its factories are searched again`() =
+        testDispatcherProvider.runTest {
+            // given
+            val configuration = CampaignConfiguration(name = "my-campaign", scenarios = mapOf("scenario-1" to ScenarioRequest(1)))
+            val unverified = ScenarioSummary("scenario-1", version = "1", builtAt = Instant.EPOCH, minionsCount = 1, directedAcyclicGraphs = emptyList(), verified = false)
+            val verified = unverified.copy(verified = true)
+            coEvery { scenarioVerifier.verify("my-tenant", configuration, listOf(unverified)) } returns listOf(verified)
+            val factories = listOf(relaxedMockk<Factory>())
+            coEvery { factoryService.getAvailableFactoriesForScenarios("my-tenant", setOf("scenario-1")) } returns factories
+
+            // when
+            val result = redisCampaignExecutor(this, scenarioVerifier).verifyScenarios("my-tenant", configuration, listOf(unverified), emptyList())
+
+            // then
+            assertThat(result).isEqualTo(listOf(verified) to factories)
+        }
+
+    @Test
+    internal fun `given a scenario that cannot be verified when verifying it then the campaign cannot start`() =
+        testDispatcherProvider.runTest {
+            // given
+            val unverified = ScenarioSummary("scenario-1", version = "1", builtAt = Instant.EPOCH, minionsCount = 1, directedAcyclicGraphs = emptyList(), verified = false)
+            coEvery { scenarioVerifier.verify(any(), any(), any()) } returns listOf(unverified)
+
+            // when
+            val exception = assertThrows<IllegalArgumentException> {
+                redisCampaignExecutor(this, scenarioVerifier).verifyScenarios("my-tenant", relaxedMockk(), listOf(unverified), emptyList())
+            }
+
+            // then
+            assertThat(exception.message).isEqualTo("The scenarios scenario-1 could not be verified")
+        }
+
+    private fun redisCampaignExecutor(scope: CoroutineScope, vararg scenarioVerifiers: CampaignScenarioVerifier) =
         spyk(
             RedisCampaignExecutor(
                 headChannel = headChannel,
@@ -1261,7 +1316,8 @@ internal class RedisCampaignExecutorTest {
                 campaignExecutionContext = campaignExecutionContext,
                 redisOperations = operations,
                 lockProvider = lockProvider,
-                channelNameFactory = channelNameFactory
+                channelNameFactory = channelNameFactory,
+                scenarioVerifiers = scenarioVerifiers.toList()
             ), recordPrivateCalls = true
         )
 }

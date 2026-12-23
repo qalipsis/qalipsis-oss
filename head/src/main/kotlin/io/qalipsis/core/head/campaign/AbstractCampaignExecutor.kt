@@ -68,7 +68,8 @@ abstract class AbstractCampaignExecutor<C : CampaignExecutionContext>(
     private val campaignConstraintsProvider: CampaignConstraintsProvider,
     private val campaignHooks: Collection<CampaignHook>,
     private val lockProvider: LockProvider,
-    private val channelNameFactory: ChannelNameFactory
+    private val channelNameFactory: ChannelNameFactory,
+    private val scenarioVerifiers: Collection<CampaignScenarioVerifier> = emptyList()
 ) : CampaignExecutor, FeedbackListener<Feedback> {
 
     override fun accept(feedback: Feedback): Boolean {
@@ -125,7 +126,8 @@ abstract class AbstractCampaignExecutor<C : CampaignExecutionContext>(
             val factories = factoryService.getAvailableFactoriesForScenarios(tenant, selectedScenarios)
             coroutineScope.contextualLaunch {
                 try {
-                    prepareAndExecute(runningCampaign, factories, configuration, tenant, selectedScenarios, scenarios)
+                    val (verifiedScenarios, verifiedFactories) = verify(tenant, configuration, scenarios, factories)
+                    prepareAndExecute(runningCampaign, verifiedFactories, configuration, tenant, selectedScenarios, verifiedScenarios)
                 } catch (e: Exception) {
                     log.error(e) { "An error occurred while preparing the campaign ${runningCampaign.key} to start" }
                     campaignReportStateKeeper.complete(runningCampaign.key, ExecutionStatus.FAILED, e.message)
@@ -146,6 +148,29 @@ abstract class AbstractCampaignExecutor<C : CampaignExecutionContext>(
             throw e
         }
         return runningCampaign
+    }
+
+    /**
+     * Builds the scenarios that could not be verified before, with the configuration of the campaign: their workflow
+     * is only known then, and so are the factories able to execute them.
+     */
+    @KTestable
+    private suspend fun verify(
+        tenant: String,
+        configuration: CampaignConfiguration,
+        scenarios: List<ScenarioSummary>,
+        factories: Collection<Factory>
+    ): Pair<List<ScenarioSummary>, Collection<Factory>> {
+        // Only the editions supporting the upload of scenarios can have scenarios to verify, and verifiers.
+        if (scenarioVerifiers.isEmpty() || scenarios.all { it.verified }) {
+            return scenarios to factories
+        }
+        val verifiedScenarios = scenarioVerifiers.fold(scenarios) { verified, verifier ->
+            verifier.verify(tenant, configuration, verified)
+        }
+        val unverifiedScenarios = verifiedScenarios.filterNot { it.verified }.map { it.name }
+        require(unverifiedScenarios.isEmpty()) { "The scenarios ${unverifiedScenarios.joinToString()} could not be verified" }
+        return verifiedScenarios to factoryService.getAvailableFactoriesForScenarios(tenant, configuration.scenarios.keys)
     }
 
     private suspend fun prepareAndExecute(

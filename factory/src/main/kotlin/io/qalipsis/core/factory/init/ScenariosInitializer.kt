@@ -74,8 +74,10 @@ interface ScenariosInitializer {
     /**
      * Builds the scenarios declared in [descriptor] to describe them, without making them available in the factory.
      *
+     * @param configuration values of the configuration of a campaign, by scenario: when set, only its scenarios are
+     * built, with their values
      * @throws IllegalArgumentException when the document is not valid, or when the factory does not support the
      * declarative scenarios
      */
-    fun dryRun(descriptor: String): Collection<ScenarioSummary>
+    fun dryRun(descriptor: String, configuration: Map<ScenarioName, Map<String, String>>? = null): Collection<ScenarioSummary>
 }

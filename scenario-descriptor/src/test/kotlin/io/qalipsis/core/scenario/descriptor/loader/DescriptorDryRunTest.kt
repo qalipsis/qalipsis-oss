@@ -23,6 +23,7 @@ package io.qalipsis.core.scenario.descriptor.loader
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsOnly
 import assertk.assertions.hasMessage
 import assertk.assertions.isEqualTo
@@ -74,9 +75,28 @@ internal class DescriptorDryRunTest {
         assertThat(error).hasMessage("The scenarios twice are declared several times in uploaded.yaml")
     }
 
+    @Test
+    internal fun `given configuration without default when verifying the document without values then it is rejected`() {
+        val error = assertThrows<DescriptorException> { dryRun.verify(document(REQUIRED_TARGET)) }
+
+        assertThat(error.message.orEmpty()).contains("The configuration property 'target' is required, but is not set")
+    }
+
+    @Test
+    internal fun `given the values of a campaign when verifying the document then only its scenarios are built with them`() {
+        val result = dryRun.verify(document(REQUIRED_TARGET), mapOf("first" to mapOf("target" to "https://qalipsis.io")))
+
+        assertThat(result.keys).containsOnly("first")
+    }
+
     private fun document(content: String) = DescriptorContent("uploaded.yaml", "qalipsis: 1\n$content", Instant.EPOCH)
 
     companion object {
+
+        // The second scenario cannot be built without a value for its target either.
+        private const val REQUIRED_TARGET = "scenario: { name: first, configuration: { target: { description: Tested URL } } }\n" +
+                "load: [pipe: ]\n---\nqalipsis: 1\nscenario: { name: second, configuration: { target: { description: Other URL } } }\n" +
+                "load: [pipe: ]\n"
 
         private lateinit var context: ApplicationContext
 
