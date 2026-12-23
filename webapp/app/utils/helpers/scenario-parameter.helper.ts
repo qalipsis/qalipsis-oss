@@ -55,11 +55,14 @@ export const ScenarioParameterHelper = {
     scenario: ScenarioSummary,
     configuration: ConfigurationValueForm[] = [],
   ): ConfigurationValueForm[] {
-    const values = new Map(configuration.map(({ key, value }) => [key, value]))
+    const values = new Map(configuration.map((entry) => [entry.key, entry]))
     const declaredKeys = new Set((scenario.parameters ?? []).map(({ key }) => key))
     const declaredValues = this.settableParameters(scenario).map(({ key, type }) => {
-      const value = values.get(key) ?? ''
-      return type === ScenarioParameterTypeConstant.DURATION ? { key, ...this.toDurationForm(value) } : { key, value }
+      const value = values.get(key)?.value ?? ''
+      const unit = values.get(key)?.unit
+      if (type !== ScenarioParameterTypeConstant.DURATION) return { key, value }
+      // A duration already set in the form keeps its unit; an ISO-8601 one is converted.
+      return unit ? { key, value, unit } : { key, ...this.toDurationForm(value) }
     })
 
     return [...declaredValues, ...configuration.filter(({ key }) => !declaredKeys.has(key))]
