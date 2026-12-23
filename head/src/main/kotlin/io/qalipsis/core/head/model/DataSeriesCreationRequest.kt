@@ -81,6 +81,7 @@ data class DataSeriesCreationRequest(
         description = "Set of filters to apply to restrict the records eligible for the data series",
         required = false
     )
+    @field:Valid
     val filters: Set<@Valid DataSeriesFilter>,
 
     @field:Schema(
