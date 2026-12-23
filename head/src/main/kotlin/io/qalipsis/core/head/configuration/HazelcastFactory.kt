@@ -22,9 +22,11 @@
 package io.qalipsis.core.head.configuration
 
 import com.hazelcast.config.Config
+import com.hazelcast.config.ServerSocketEndpointConfig
 import com.hazelcast.config.YamlConfigBuilder
 import com.hazelcast.core.Hazelcast
 import com.hazelcast.core.HazelcastInstance
+import com.hazelcast.instance.EndpointQualifier
 import io.lettuce.core.Range
 import io.lettuce.core.Range.Boundary
 import io.lettuce.core.api.async.RedisSortedSetAsyncCommands
@@ -74,12 +76,15 @@ class HazelcastFactory(
                     hc.setProperty(k, v.toString())
                 }
 
-                hc.clusterName = "qalipsis"
+                hc.clusterName = configuration.clusterName.takeIf { it.isNotBlank() }
+                    ?: throw IllegalArgumentException("The name of the Hazelcast cluster is required with the property `hazelcast.cluster-name`")
                 configureDefaultScheduler(hc, configuration)
+                configureMemberEndpoint(hc, configuration)
 
-                configuration.port?.let { hc.networkConfig.setPort(it) }
-                // Disables the auto-detection of the discovery configuration.
-                hc.networkConfig.join.autoDetectionConfig.setEnabled(false)
+                val join = hc.advancedNetworkConfig.join
+                // Disables the default discovery mechanisms, only the configured one is enabled.
+                join.multicastConfig.setEnabled(false)
+                join.autoDetectionConfig.setEnabled(false)
                 when (configuration.discoveryStrategy) {
                     MULTICAST -> buildClusterUsingMulticast(configuration, hc)
                     KUBERNETES -> buildClusterUsingKubernetes(configuration, hc)
@@ -88,7 +93,7 @@ class HazelcastFactory(
                         buildClusterUsingTcpIp(configuration, hc)
                     }
 
-                    AUTO -> hc.networkConfig.join.autoDetectionConfig.setEnabled(true)
+                    AUTO -> join.autoDetectionConfig.setEnabled(true)
 
                     else -> {
                         // No cluster to build, for dev only.
@@ -98,6 +103,20 @@ class HazelcastFactory(
             }
 
         return Hazelcast.newHazelcastInstance(config)
+    }
+
+    /**
+     * Configures the network with the member endpoint only: the member accepts no Hazelcast client, which could
+     * otherwise read and modify the distributed structures without any authentication.
+     */
+    private fun configureMemberEndpoint(hc: Config, configuration: HazelcastConfiguration) {
+        hc.advancedNetworkConfig.setEnabled(true)
+        val memberEndpoint = hc.advancedNetworkConfig.endpointConfigs[EndpointQualifier.MEMBER] as ServerSocketEndpointConfig
+        configuration.port?.let { memberEndpoint.setPort(it) }
+        if (configuration.interfaces.isNotEmpty()) {
+            hc.setProperty(BIND_ANY_PROPERTY, "false")
+            memberEndpoint.interfaces.setEnabled(true).setInterfaces(configuration.interfaces)
+        }
     }
 
     /**
@@ -131,7 +150,8 @@ class HazelcastFactory(
         val tcpIpConfiguration =
             requireNotNull(configuration.tcpIp) { "The configuration for TCP IP is required with prefix `hazelcast.tcp-ip`" }
         val localAddress = InetAddress.getLocalHost().hostAddress
-        val localAddressAndPort = "${localAddress}:${hc.networkConfig.port}"
+        val memberEndpoint = hc.advancedNetworkConfig.endpointConfigs[EndpointQualifier.MEMBER] as ServerSocketEndpointConfig
+        val localAddressAndPort = "${localAddress}:${memberEndpoint.port}"
 
         // List only the members that are recently active.
         val minScore = Instant.now().minus(tcpIpConfiguration.timeout).epochSecond
@@ -163,17 +183,15 @@ class HazelcastFactory(
         }
 
         // The member binds and announces the address registered in Redis, which the other heads use to join it.
-        // The imported default configuration lists 127.0.0.1 as TCP-IP interface and member: it is removed, otherwise
-        // the member only listens on the loopback and tries to join itself through it.
         hc.setProperty(LOCAL_ADDRESS_PROPERTY, localAddress)
-        hc.networkConfig.setPortAutoIncrement(false)
-        hc.networkConfig.join.tcpIpConfig.clear().setEnabled(true)
+        memberEndpoint.setPortAutoIncrement(false)
+        val tcpIpConfig = hc.advancedNetworkConfig.join.tcpIpConfig.clear().setEnabled(true)
         if (otherMembers.isNotEmpty()) {
             tcpIpConfiguration.connectionTimeout?.let { connectionTimeout ->
-                hc.networkConfig.join.tcpIpConfig.setConnectionTimeoutSeconds(connectionTimeout.toSeconds().toInt())
+                tcpIpConfig.setConnectionTimeoutSeconds(connectionTimeout.toSeconds().toInt())
             }
             log.debug { "Connecting to the Hazelcast cluster with members: $otherMembers" }
-            hc.networkConfig.join.tcpIpConfig.setMembers(otherMembers.toList())
+            tcpIpConfig.setMembers(otherMembers.toList())
         }
     }
 
@@ -184,7 +202,7 @@ class HazelcastFactory(
         configuration: HazelcastConfiguration,
         hc: Config,
     ) {
-        val multicastConfig = hc.networkConfig.join.multicastConfig
+        val multicastConfig = hc.advancedNetworkConfig.join.multicastConfig
         multicastConfig.setEnabled(true)
         configuration.multicast?.apply {
             group?.let { group ->
@@ -213,7 +231,7 @@ class HazelcastFactory(
         configuration: HazelcastConfiguration,
         hc: Config,
     ) {
-        val kubernetesConfig = hc.networkConfig.join.kubernetesConfig
+        val kubernetesConfig = hc.advancedNetworkConfig.join.kubernetesConfig
         kubernetesConfig.setEnabled(true)
         configuration.kubernetes?.apply {
             namespace?.let { namespace ->
@@ -268,6 +286,8 @@ class HazelcastFactory(
         const val CLUSTER_REGISTRY = "hazelcast-cluster"
 
         const val LOCAL_ADDRESS_PROPERTY = "hazelcast.local.localAddress"
+
+        const val BIND_ANY_PROPERTY = "hazelcast.socket.bind.any"
     }
 
 }

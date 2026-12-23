@@ -9,6 +9,7 @@ import io.qalipsis.core.campaigns.RunningCampaign
 import io.qalipsis.core.head.campaign.CampaignExecutor
 import io.qalipsis.core.head.campaign.CampaignPreparator
 import io.qalipsis.core.head.factory.FactoryService
+import io.qalipsis.core.head.jdbc.entity.CampaignEntity
 import io.qalipsis.core.head.jdbc.repository.CampaignRepository
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.head.security.TenantProvider
@@ -16,6 +17,7 @@ import io.qalipsis.core.head.security.UserProvider
 import io.qalipsis.core.lifetime.HeadStartupComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -102,6 +104,18 @@ abstract class AbstractCampaignScheduler(
     @KTestable
     protected suspend fun executeCampaign(campaignKey: CampaignKey) {
         val campaignEntity = campaignRepository.findByKey(campaignKey)
+        if (campaignEntity.isDue()) {
+            startScheduledCampaign(campaignKey, campaignEntity)
+        } else {
+            log.warn { "The campaign $campaignKey is not scheduled to start now, its execution is ignored" }
+        }
+    }
+
+    /**
+     * Starts the scheduled campaign, then either reschedules its next occurrence or deletes its entity.
+     */
+    @KTestable
+    private suspend fun startScheduledCampaign(campaignKey: CampaignKey, campaignEntity: CampaignEntity) {
         val configuration = requireNotNull(campaignEntity.configuration) {
             "No configuration was found for the campaign"
         }
@@ -143,6 +157,17 @@ abstract class AbstractCampaignScheduler(
     }
 
     companion object {
+
+        /**
+         * A campaign is only executed when it is scheduled and its start is reached, whatever triggered its execution.
+         */
+        private fun CampaignEntity.isDue() =
+            result == SCHEDULED && start?.let { !it.isAfter(Instant.now() + START_TOLERANCE) } == true
+
+        /**
+         * Tolerance on the start of a scheduled campaign, absorbing the differences of clocks between the heads.
+         */
+        private val START_TOLERANCE = Duration.ofSeconds(30)
 
         /**
          * Regex to remove the part of an instant under the minute.

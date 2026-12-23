@@ -28,6 +28,7 @@ import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.head.campaign.CampaignExecutor
 import io.qalipsis.core.head.campaign.CampaignPreparator
 import io.qalipsis.core.head.campaign.scheduler.catadioptre.executeCampaign
+import io.qalipsis.core.head.campaign.scheduler.catadioptre.startScheduledCampaign
 import io.qalipsis.core.head.factory.FactoryService
 import io.qalipsis.core.head.jdbc.entity.CampaignEntity
 import io.qalipsis.core.head.jdbc.repository.CampaignRepository
@@ -37,6 +38,7 @@ import io.qalipsis.core.head.security.TenantProvider
 import io.qalipsis.core.head.security.UserProvider
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
+import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import kotlinx.coroutines.Job
 import org.junit.jupiter.api.Test
@@ -223,7 +225,7 @@ internal class DefaultCampaignSchedulerImplTest {
             start = currentTime.minusSeconds(173),
             end = currentTime,
             scheduledMinions = 123,
-            result = SUCCESSFUL,
+            result = SCHEDULED,
             configurer = 1L,
             tenantId = 123L,
             configuration = configuration
@@ -242,6 +244,7 @@ internal class DefaultCampaignSchedulerImplTest {
         // then
         coExcludeRecords {
             defaultCampaignSchedulerImpl.executeCampaign(any())
+            defaultCampaignSchedulerImpl.startScheduledCampaign(any(), any())
         }
         coVerifyOrder {
             campaignRepository.findByKey(refEq("campaign-key"))
@@ -306,7 +309,7 @@ internal class DefaultCampaignSchedulerImplTest {
             start = currentTime.minusSeconds(173),
             end = currentTime,
             scheduledMinions = 123,
-            result = SUCCESSFUL,
+            result = SCHEDULED,
             configurer = 1L,
             tenantId = 123L,
             configuration = configuration
@@ -328,6 +331,7 @@ internal class DefaultCampaignSchedulerImplTest {
         // then
         coExcludeRecords {
             defaultCampaignSchedulerImpl.executeCampaign(any())
+            defaultCampaignSchedulerImpl.startScheduledCampaign(any(), any())
         }
         coVerifyOrder {
             campaignRepository.findByKey(refEq("campaign-key"))
@@ -367,6 +371,104 @@ internal class DefaultCampaignSchedulerImplTest {
     }
 
     @Test
+    internal fun `should not execute a campaign that is not scheduled`() = testDispatcherProvider.runTest {
+        defaultCampaignSchedulerImpl = spyk(
+            DefaultCampaignSchedulerImpl(
+                userProvider = userProvider,
+                campaignExecutor = campaignExecutor,
+                tenantProvider = tenantProvider,
+                campaignRepository = campaignRepository,
+                factoryService = factoryService,
+                campaignPreparator = campaignPreparator,
+                scheduledCampaignsRegistry = scheduledCampaignsRegistry,
+                coroutineScope = this
+            ),
+            recordPrivateCalls = true
+        )
+        val currentTime = getTimeMock()
+        val campaignEntity = CampaignEntity(
+            key = "campaign-key",
+            name = "My campaign",
+            speedFactor = 1.0,
+            start = currentTime.minusSeconds(173),
+            scheduledMinions = 123,
+            result = SUCCESSFUL,
+            configurer = 1L,
+            tenantId = 123L,
+            configuration = CampaignConfiguration(name = "My campaign", scenarios = mapOf("scenario-1" to ScenarioRequest(1)))
+        )
+        coEvery { campaignRepository.findByKey(refEq("campaign-key")) } returns campaignEntity
+
+        // when
+        defaultCampaignSchedulerImpl.executeCampaign("campaign-key")
+
+        // then
+        coExcludeRecords {
+            defaultCampaignSchedulerImpl.executeCampaign(any())
+            defaultCampaignSchedulerImpl.startScheduledCampaign(any(), any())
+        }
+        coVerifyOnce { campaignRepository.findByKey(refEq("campaign-key")) }
+        confirmVerified(
+            defaultCampaignSchedulerImpl,
+            userProvider,
+            campaignExecutor,
+            tenantProvider,
+            campaignRepository,
+            factoryService,
+            campaignPreparator
+        )
+    }
+
+    @Test
+    internal fun `should not execute a campaign whose start is not reached`() = testDispatcherProvider.runTest {
+        defaultCampaignSchedulerImpl = spyk(
+            DefaultCampaignSchedulerImpl(
+                userProvider = userProvider,
+                campaignExecutor = campaignExecutor,
+                tenantProvider = tenantProvider,
+                campaignRepository = campaignRepository,
+                factoryService = factoryService,
+                campaignPreparator = campaignPreparator,
+                scheduledCampaignsRegistry = scheduledCampaignsRegistry,
+                coroutineScope = this
+            ),
+            recordPrivateCalls = true
+        )
+        val currentTime = getTimeMock()
+        val campaignEntity = CampaignEntity(
+            key = "campaign-key",
+            name = "My campaign",
+            speedFactor = 1.0,
+            start = currentTime.plus(Duration.ofHours(1)),
+            scheduledMinions = 123,
+            result = SCHEDULED,
+            configurer = 1L,
+            tenantId = 123L,
+            configuration = CampaignConfiguration(name = "My campaign", scenarios = mapOf("scenario-1" to ScenarioRequest(1)))
+        )
+        coEvery { campaignRepository.findByKey(refEq("campaign-key")) } returns campaignEntity
+
+        // when
+        defaultCampaignSchedulerImpl.executeCampaign("campaign-key")
+
+        // then
+        coExcludeRecords {
+            defaultCampaignSchedulerImpl.executeCampaign(any())
+            defaultCampaignSchedulerImpl.startScheduledCampaign(any(), any())
+        }
+        coVerifyOnce { campaignRepository.findByKey(refEq("campaign-key")) }
+        confirmVerified(
+            defaultCampaignSchedulerImpl,
+            userProvider,
+            campaignExecutor,
+            tenantProvider,
+            campaignRepository,
+            factoryService,
+            campaignPreparator
+        )
+    }
+
+    @Test
     internal fun `should not execute a scheduled campaign when configuration is null`() =
         testDispatcherProvider.runTest {
             defaultCampaignSchedulerImpl = spyk(
@@ -391,7 +493,7 @@ internal class DefaultCampaignSchedulerImplTest {
                 start = currentTime.minusSeconds(173),
                 end = currentTime,
                 scheduledMinions = 123,
-                result = SUCCESSFUL,
+                result = SCHEDULED,
                 configurer = 1L,
                 tenantId = 123L
             )
@@ -406,6 +508,7 @@ internal class DefaultCampaignSchedulerImplTest {
             // then
             coExcludeRecords {
                 defaultCampaignSchedulerImpl.executeCampaign(any())
+                defaultCampaignSchedulerImpl.startScheduledCampaign(any(), any())
             }
             assertThat(exception.message).isEqualTo("No configuration was found for the campaign")
             coVerifyOrder {
@@ -461,7 +564,7 @@ internal class DefaultCampaignSchedulerImplTest {
                 start = currentTime.minusSeconds(173),
                 end = currentTime,
                 scheduledMinions = 123,
-                result = SUCCESSFUL,
+                result = SCHEDULED,
                 configurer = 1L,
                 tenantId = 123L,
                 configuration = configuration

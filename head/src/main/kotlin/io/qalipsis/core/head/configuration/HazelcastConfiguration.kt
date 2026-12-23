@@ -44,8 +44,22 @@ import javax.validation.constraints.Positive
 @ConfigurationProperties("hazelcast")
 class HazelcastConfiguration {
 
+    /**
+     * Name of the Hazelcast cluster of the heads, shared by all the heads of the cluster. Hazelcast does not
+     * authenticate the members: the name is the only value that a member needs to join the cluster, so it should
+     * not be guessable.
+     */
+    @field:NotBlank
+    var clusterName: String = ""
+
     @field:Min(2000)
     var port: Int? = null
+
+    /**
+     * Network interfaces (IP addresses, wildcards accepted as in 10.3.16.*) the member binds to.
+     * When empty, the member binds to all the interfaces.
+     */
+    var interfaces: List<@NotBlank String> = emptyList()
 
     var discoveryStrategy: DiscoveryStrategy = DiscoveryStrategy.TCP_IP_REDIS
 
