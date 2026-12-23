@@ -146,6 +146,8 @@ export const ScenarioHelper = {
           completedMinions: scenariosReport.completedMinions ?? 0,
           successfulExecutions: scenariosReport.successfulExecutions ?? 0,
           failedExecutions: scenariosReport.failedExecutions ?? 0,
+          // The reason of a failure is only known for the whole campaign, such as when a scenario is not valid.
+          failureReason: campaignExecutionDetails.failureReason,
           messages: scenariosReport.messages ?? [],
           steps: scenariosReport.steps ?? [],
           meters: scenariosReport.meters ?? [],
