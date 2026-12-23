@@ -92,15 +92,26 @@ class ScenarioDetailsUpdaterImpl(
         scenario: ScenarioSummary,
         factory: FactoryEntity
     ): ScenarioEntity {
-        val previousVersions = scenarioRepository.findByFactoryId(tenantReference, factory.id)
-            .filter { it.name == scenario.name && it.enabled }
+        val versions = scenarioRepository.findByFactoryId(tenantReference, factory.id).filter { it.name == scenario.name }
+        // A version is identified by its name and version on the factory: saving it again replaces its details.
+        val saved = versions.firstOrNull { it.scenarioVersion == scenario.version }
+            ?.let { replaceVersion(it, scenario, factory) }
+            ?: scenarioRepository.save(scenario.toEntity(factory))
+        // The previous versions, which are kept, are disabled only once the new one is saved.
+        val previousVersions = versions.filter { it.enabled && it.id != saved.id }
         if (previousVersions.isNotEmpty()) {
-            // Disables the previous versions, which are kept.
             scenarioRepository.deleteAll(previousVersions)
         }
-        val saved = scenarioRepository.save(scenario.toEntity(factory))
         saveDagsAndTags(prepareDagsOfLivingScenarios(listOf(scenario), mapOf(scenario.name to saved)), scenario.directedAcyclicGraphs)
         return saved
+    }
+
+    private suspend fun replaceVersion(existing: ScenarioEntity, scenario: ScenarioSummary, factory: FactoryEntity): ScenarioEntity {
+        if (existing.dags.isNotEmpty()) {
+            directedAcyclicGraphTagRepository.deleteByDirectedAcyclicGraphIdIn(existing.dags.map { it.id })
+            directedAcyclicGraphRepository.deleteByScenarioIdIn(listOf(existing.id))
+        }
+        return scenarioRepository.update(scenario.toEntity(factory).copy(id = existing.id, version = existing.version))
     }
 
     private fun ScenarioSummary.toEntity(factory: FactoryEntity) = ScenarioEntity(
