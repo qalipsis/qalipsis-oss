@@ -24,6 +24,7 @@ package io.qalipsis.core.head.factory
 import assertk.assertThat
 import assertk.assertions.isSameAs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.confirmVerified
 import io.mockk.every
@@ -111,7 +112,6 @@ internal class ScenarioDetailsUpdaterImplTest {
         )
         coVerifyOrder {
             scenarioRepository.findByFactoryId("my-tenant", 4)
-            scenarioRepository.deleteAll(listOf(previous))
             scenarioRepository.save(
                 ScenarioEntity(
                     id = -1,
@@ -127,8 +127,67 @@ internal class ScenarioDetailsUpdaterImplTest {
                     dags = emptyList()
                 )
             )
+            scenarioRepository.deleteAll(listOf(previous))
             directedAcyclicGraphRepository.saveAll(listOf(expectedDag))
         }
+    }
+
+    @Test
+    fun `should replace the details of a saved version and disable the other enabled one`() = testDispatcherProvider.run {
+        //given
+        val now = getTimeMock()
+        val dag = DirectedAcyclicGraphSummary(name = "dag-1", isUnderLoad = true, numberOfSteps = 2, isRoot = true)
+        val scenarioSummary = ScenarioSummary(
+            name = "uploaded",
+            version = "0.1",
+            builtAt = now.minusSeconds(5),
+            minionsCount = 3,
+            directedAcyclicGraphs = listOf(dag),
+            source = ScenarioSource.FILE,
+            stepTypes = setOf("http", "delay")
+        )
+        val factoryEntity = mockk<FactoryEntity> { every { id } returns 4 }
+        val sameVersion = createScenario(now.minusSeconds(60), 4, dag, enabled = false, name = "uploaded").copy(id = 10)
+        val current = createScenario(now, 4, dag, enabled = true, name = "uploaded").copy(id = 11, scenarioVersion = "2")
+        coEvery { scenarioRepository.findByFactoryId(any(), any()) } returns listOf(sameVersion, current)
+        coEvery { directedAcyclicGraphTagRepository.deleteByDirectedAcyclicGraphIdIn(any()) } returns 1
+        coEvery { directedAcyclicGraphRepository.deleteByScenarioIdIn(any()) } returns 1
+        val saved = mockk<ScenarioEntity> { every { id } returns 10 }
+        coEvery { scenarioRepository.update(any()) } returns saved
+        coEvery { scenarioRepository.deleteAll(any<Iterable<ScenarioEntity>>()) } returns 1
+        coEvery { directedAcyclicGraphRepository.saveAll(any<Iterable<DirectedAcyclicGraphEntity>>()) } returns flowOf()
+
+        // when
+        val result = scenarioDetailsUpdaterImpl.saveNewVersion("my-tenant", scenarioSummary, factoryEntity)
+
+        //then
+        assertThat(result).isSameAs(saved)
+        val expectedDag = DirectedAcyclicGraphEntity(
+            scenarioId = 10, name = "dag-1", singleton = false, underLoad = true, numberOfSteps = 2, root = true
+        )
+        coVerifyOrder {
+            scenarioRepository.findByFactoryId("my-tenant", 4)
+            directedAcyclicGraphTagRepository.deleteByDirectedAcyclicGraphIdIn(listOf(235))
+            directedAcyclicGraphRepository.deleteByScenarioIdIn(listOf(10))
+            scenarioRepository.update(
+                ScenarioEntity(
+                    id = 10,
+                    version = now.minusSeconds(60),
+                    factoryId = 4,
+                    name = "uploaded",
+                    scenarioVersion = "0.1",
+                    builtAt = now.minusSeconds(5),
+                    defaultMinionsCount = 3,
+                    enabled = true,
+                    source = ScenarioSource.FILE,
+                    stepTypes = listOf("delay", "http"),
+                    dags = emptyList()
+                )
+            )
+            scenarioRepository.deleteAll(listOf(current))
+            directedAcyclicGraphRepository.saveAll(listOf(expectedDag))
+        }
+        coVerify(exactly = 0) { scenarioRepository.save(any()) }
     }
 
     @Test
