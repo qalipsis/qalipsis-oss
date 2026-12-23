@@ -169,6 +169,7 @@ class ColorDataSeriesPatch(
 @Introspected
 @Schema(title = "Patch to update the filters of a data series")
 class FiltersDataSeriesPatch(
+    @field:Valid
     val filters: Set<@Valid DataSeriesFilter>
 ) : DataSeriesPatch {
 
