@@ -40,6 +40,7 @@ import io.qalipsis.core.feedbacks.CampaignTimeoutFeedback
 import io.qalipsis.core.feedbacks.Feedback
 import io.qalipsis.core.head.campaign.states.CampaignExecutionContext
 import io.qalipsis.core.head.campaign.states.CampaignExecutionState
+import io.qalipsis.core.head.campaign.states.CompletionState
 import io.qalipsis.core.head.communication.FeedbackListener
 import io.qalipsis.core.head.communication.HeadChannel
 import io.qalipsis.core.head.factory.FactoryService
@@ -254,26 +255,7 @@ abstract class AbstractCampaignExecutor<C : CampaignExecutionContext>(
     ) {
         val sourceCampaignState =
             requireNotNull(get(tenant, campaignKey)) { "The campaign $campaignKey is not running" }
-        if (!sourceCampaignState.isCompleted) {
-            val campaignState = sourceCampaignState.abort(AbortRunningCampaign(hard))
-            log.trace { "Campaign state $campaignState" }
-            campaignState.inject(campaignExecutionContext)
-            campaignService.abort(tenant, aborter, campaignKey)
-            if (hard) {
-                campaignReportStateKeeper.abort(campaignKey)
-            }
-            // When the new state is already completed, no factory remains to acknowledge the abortion,
-            // hence the campaign is closed right away, otherwise it would never end.
-            if (campaignState.isCompleted) {
-                campaignService.close(tenant, campaignKey, ExecutionStatus.ABORTED, ABORTION_MESSAGE)
-            }
-            val directives = campaignState.init()
-            set(campaignState)
-            directives.forEach {
-                (it as? CampaignManagementDirective)?.tenant = tenant
-                headChannel.publishDirective(it)
-            }
-        }
+        abortFromState(tenant, aborter, campaignKey, hard, sourceCampaignState)
     }
 
     override suspend fun replay(tenant: String, configurer: String, campaignKey: String): RunningCampaign {
@@ -309,27 +291,46 @@ abstract class AbstractCampaignExecutor<C : CampaignExecutionContext>(
         sourceCampaignState: CampaignExecutionState<C>
     ) {
         tryAndLog(log) {
-            if (sourceCampaignState.isCompleted) {
-                return@tryAndLog
-            }
-            val campaignState = sourceCampaignState.abort(AbortRunningCampaign(hard))
-            log.trace { "Campaign state $campaignState" }
-            campaignState.inject(campaignExecutionContext)
-            campaignService.abort(tenant, null, campaignKey)
-            if (hard) {
-                campaignReportStateKeeper.abort(campaignKey)
-            }
-            // When the new state is already completed, no factory remains to acknowledge the abortion,
-            // hence the campaign is closed right away, otherwise it would never end.
-            if (campaignState.isCompleted) {
-                campaignService.close(tenant, campaignKey, ExecutionStatus.ABORTED, ABORTION_MESSAGE)
-            }
-            val directives = campaignState.init()
-            set(campaignState)
-            directives.forEach {
-                (it as? CampaignManagementDirective)?.tenant = tenant
-                headChannel.publishDirective(it)
-            }
+            abortFromState(tenant, null, campaignKey, hard, sourceCampaignState)
+        }
+    }
+
+    /**
+     * Aborts the campaign from its current state, unless the campaign is completed or already shutting down after its
+     * last minion: it then ends with its own result.
+     */
+    @KTestable
+    private suspend fun abortFromState(
+        tenant: String,
+        aborter: String?,
+        campaignKey: String,
+        hard: Boolean,
+        sourceCampaignState: CampaignExecutionState<C>
+    ) {
+        if (sourceCampaignState.isCompleted) {
+            return
+        } else if (sourceCampaignState is CompletionState) {
+            // All the minions are complete and the factories are shutting down the campaign, it ends with its own result.
+            log.debug { "The campaign $campaignKey is shutting down and can no longer be aborted" }
+            return
+        }
+        val campaignState = sourceCampaignState.abort(AbortRunningCampaign(hard))
+        log.trace { "Campaign state $campaignState" }
+        campaignState.inject(campaignExecutionContext)
+        campaignService.abort(tenant, aborter, campaignKey)
+        if (hard) {
+            campaignReportStateKeeper.abort(campaignKey)
+        }
+        // When the new state is already completed, no factory remains to acknowledge the abortion,
+        // hence the campaign is closed right away, otherwise it would never end.
+        if (campaignState.isCompleted) {
+            campaignService.close(tenant, campaignKey, ExecutionStatus.ABORTED, ABORTION_MESSAGE)
+        }
+        val directives = campaignState.init()
+        set(campaignState)
+        directives.forEach {
+            (it as? CampaignManagementDirective)?.tenant = tenant
+            headChannel.publishDirective(it)
         }
     }
 
