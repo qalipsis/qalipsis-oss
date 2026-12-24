@@ -63,10 +63,12 @@ import io.qalipsis.core.head.campaign.CampaignConstraintsProvider
 import io.qalipsis.core.head.campaign.CampaignService
 import io.qalipsis.core.head.campaign.ChannelNameFactory
 import io.qalipsis.core.head.campaign.catadioptre.abortAlreadyStartedCampaign
+import io.qalipsis.core.head.campaign.catadioptre.abortFromState
 import io.qalipsis.core.head.campaign.catadioptre.verify as verifyScenarios
 import io.qalipsis.core.head.campaign.CampaignScenarioVerifier
 import io.qalipsis.core.head.campaign.states.CampaignExecutionContext
 import io.qalipsis.core.head.campaign.states.CampaignExecutionState
+import io.qalipsis.core.head.campaign.states.CompletionState
 import io.qalipsis.core.head.communication.HeadChannel
 import io.qalipsis.core.head.configuration.DefaultCampaignConfiguration
 import io.qalipsis.core.head.factory.FactoryService
@@ -762,6 +764,7 @@ internal class RedisCampaignExecutorTest {
         coExcludeRecords {
             campaignExecutor.abort(any(), any(), any(), any())
             campaignExecutor.abortAlreadyStartedCampaign(any(), any(), any(), any())
+            campaignExecutor.abortFromState(any(), any(), any(), any(), any())
         }
         coVerifyOrder {
             campaignService.retrieve("my-tenant", "first_campaign")
@@ -852,6 +855,7 @@ internal class RedisCampaignExecutorTest {
         coExcludeRecords {
             campaignExecutor.abort(any(), any(), any(), any())
             campaignExecutor.abortAlreadyStartedCampaign(any(), any(), any(), any())
+            campaignExecutor.abortFromState(any(), any(), any(), any(), any())
         }
         coVerifyOrder {
             campaignService.retrieve("my-tenant", "first_campaign")
@@ -938,6 +942,7 @@ internal class RedisCampaignExecutorTest {
         coExcludeRecords {
             campaignExecutor.abort(any(), any(), any(), any())
             campaignExecutor.abortAlreadyStartedCampaign(any(), any(), any(), any())
+            campaignExecutor.abortFromState(any(), any(), any(), any(), any())
         }
         coVerifyOrder {
             campaignService.retrieve("my-tenant", "first_campaign")
@@ -1071,6 +1076,37 @@ internal class RedisCampaignExecutorTest {
         confirmVerified(campaignService, campaignReportStateKeeper, headChannel)
     }
 
+
+    @Test
+    internal fun `should not abort a campaign that is shutting down on timeout`() = testDispatcherProvider.run {
+        //given
+        val campaignExecutor = redisCampaignExecutor(this)
+        val completedState = mockk<CompletionState> {
+            every { isEmittedByCampaignFactory(any()) } returns true
+            every { isCompleted } returns false
+        }
+        coEvery { campaignExecutor.get("my-tenant", "first_campaign") } returns completedState
+        val timeoutFeedback = CampaignTimeoutFeedback(
+            campaignKey = "first_campaign",
+            hard = true,
+            status = FeedbackStatus.FAILED,
+            errorMessage = "Running campaign timed out",
+        ).apply {
+            tenant = "my-tenant"
+        }
+
+        // when
+        campaignExecutor.notify(timeoutFeedback)
+
+        // then
+        coExcludeRecords {
+            campaignExecutor.notify(any())
+        }
+        coVerifyOrder {
+            campaignExecutor.get("my-tenant", "first_campaign")
+        }
+        confirmVerified(campaignService, campaignReportStateKeeper, headChannel)
+    }
     @Test
     internal fun `should abort the campaign softly when a CampaignTimeoutFeedback with hard equals false is received`() =
         testDispatcherProvider.runTest {
