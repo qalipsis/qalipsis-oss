@@ -26,8 +26,11 @@ import io.qalipsis.api.report.DataField
 import io.qalipsis.api.report.EventMetadataProvider
 import io.qalipsis.api.report.MeterMetadataProvider
 import io.qalipsis.core.head.jdbc.entity.Defaults
+import io.qalipsis.core.head.jdbc.repository.CampaignRepository
 import jakarta.annotation.Nullable
 import jakarta.inject.Singleton
+import java.time.Duration
+import java.time.Instant
 
 /**
  * Default implementation of [DataProvider].
@@ -37,7 +40,8 @@ import jakarta.inject.Singleton
 @Singleton
 class DefaultDataProvider(
     @Nullable private val eventProvider: EventMetadataProvider?,
-    @Nullable private val meterProvider: MeterMetadataProvider?
+    @Nullable private val meterProvider: MeterMetadataProvider?,
+    @Nullable private val campaignRepository: CampaignRepository?
 ) : DataProvider {
 
     override suspend fun searchNames(
@@ -47,9 +51,20 @@ class DefaultDataProvider(
         filters: Collection<String>,
         size: Int
     ): Collection<String> {
-        return when (dataType) {
-            DataType.EVENTS -> eventProvider?.searchNames(tenant, campaignKey, filters, size)
-            DataType.METERS -> meterProvider?.searchNames(tenant, campaignKey, filters, size)
+        val campaign = campaignKey?.let { campaignRepository?.findByTenantAndKey(tenant, it) }
+        return if (campaign != null) {
+            // The search is restricted to the period of the campaign, so that the data of the other ones is not scanned.
+            val start = campaign.creation - DATA_TIME_MARGIN
+            val end = (campaign.end ?: Instant.now()) + DATA_TIME_MARGIN
+            when (dataType) {
+                DataType.EVENTS -> eventProvider?.searchNames(tenant, campaign.key, start, end, filters, size)
+                DataType.METERS -> meterProvider?.searchNames(tenant, campaign.key, start, end, filters, size)
+            }
+        } else {
+            when (dataType) {
+                DataType.EVENTS -> eventProvider?.searchNames(tenant, campaignKey, filters, size)
+                DataType.METERS -> meterProvider?.searchNames(tenant, campaignKey, filters, size)
+            }
         }.orEmpty()
     }
 
@@ -78,5 +93,13 @@ class DefaultDataProvider(
             DataType.EVENTS -> eventProvider?.createQuery(tenant.takeUnless { it == Defaults.TENANT }, query)
             DataType.METERS -> meterProvider?.createQuery(tenant.takeUnless { it == Defaults.TENANT }, query)
         }.orEmpty()
+    }
+
+    private companion object {
+
+        /**
+         * Margin around the period of a campaign, for the data recorded with clocks slightly out of sync.
+         */
+        val DATA_TIME_MARGIN: Duration = Duration.ofMinutes(1)
     }
 }
