@@ -255,6 +255,13 @@ onMounted(async () => {
       : {campaign: campaignDetails.value?.key}
   const withoutMinionsCount = (dataSeries: DataSeries[]) =>
       dataSeries.filter((d) => d.reference !== SeriesDetailsConfig.MINIONS_COUNT_DATA_SERIES_REFERENCE)
+  name.value = campaignDetails.value?.name ?? ''
+  scenarioNames.value = campaignDetails.value?.scenarios?.map((s) => s.name) ?? []
+
+  // The campaign is rendered while its data series load: their search can be long on large databases.
+  isUpdatingChart.value = true
+  isPageReady.value = true
+
   const allCampaignDataSeries = withoutMinionsCount(await getCachedDataSeries(dataSeriesQuery))
   hasDataSeries.value = allCampaignDataSeries.length > 0
   hasOtherDataSeries.value = !hasDataSeries.value && 'campaign' in dataSeriesQuery
@@ -265,12 +272,6 @@ onMounted(async () => {
     const selectedDataSeries = allCampaignDataSeries.filter((d) => dataSeriesReferences.includes(d.reference))
     campaignDetailsStore.$patch({ selectedDataSeries })
   }
-
-  name.value = campaignDetails.value?.name ?? ''
-  scenarioNames.value = campaignDetails.value?.scenarios?.map((s) => s.name) ?? []
-
-  isUpdatingChart.value = true
-  isPageReady.value = true
 
   _runPollingCycle()
   _setZoneKeyToModel()

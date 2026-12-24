@@ -21,6 +21,7 @@ package io.qalipsis.api.report
 import io.micronaut.context.annotation.Requires
 import io.micronaut.validation.Validated
 import io.qalipsis.api.query.QueryDescription
+import java.time.Instant
 import javax.validation.constraints.Max
 import javax.validation.constraints.Positive
 
@@ -47,6 +48,28 @@ interface EventMetadataProvider {
         filters: Collection<String>,
         @Positive @Max(100) size: Int
     ): Collection<String>
+
+    /**
+     * Searches names of events recorded by a campaign, matching the filters if specified.
+     *
+     * The data of the campaign is recorded between [start] and [end]: the implementations should restrict their search
+     * to that period, to avoid scanning the data of all the other campaigns. The default implementation ignores it.
+     *
+     * @param tenant the reference of the tenant owning the data
+     * @param campaignKey the key of the campaign that recorded the data
+     * @param start the earliest instant of the data of the campaign
+     * @param end the latest instant of the data of the campaign
+     * @param filters the different filters (potentially with wildcard *) the names should match
+     * @param size the maximum count of results to return
+     */
+    suspend fun searchNames(
+        tenant: String,
+        campaignKey: String,
+        start: Instant,
+        end: Instant,
+        filters: Collection<String>,
+        @Positive size: Int
+    ): Collection<String> = searchNames(tenant, campaignKey, filters, size)
 
     /**
      * List all the fields that can be used for aggregation of data on events.
