@@ -25,6 +25,7 @@ import assertk.assertThat
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.confirmVerified
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
@@ -33,11 +34,13 @@ import io.qalipsis.api.report.DataField
 import io.qalipsis.api.report.DataFieldType
 import io.qalipsis.api.report.EventMetadataProvider
 import io.qalipsis.api.report.MeterMetadataProvider
+import io.qalipsis.core.head.jdbc.repository.CampaignRepository
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyOnce
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
+import java.time.Instant
 
 @WithMockk
 internal class DefaultDataProviderTest {
@@ -51,10 +54,13 @@ internal class DefaultDataProviderTest {
     @MockK
     private lateinit var meterProvider: MeterMetadataProvider
 
+    @MockK
+    private lateinit var campaignRepository: CampaignRepository
+
     @Test
     internal fun `should return empty lists and maps when no event provider is set`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(null, meterProvider)
+        val dataProvider = DefaultDataProvider(null, meterProvider, null)
         val queryDescription = mockk<QueryDescription>()
 
         // then
@@ -69,9 +75,10 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return names of events`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val names = listOf("1", "2")
         val campaign = "my-campaign"
+        coEvery { campaignRepository.findByTenantAndKey(any(), any()) } returns null
         coEvery { eventProvider.searchNames(any(), any(), any(), any()) } returns names
         val filters = listOf("filter-1", "filter-2")
 
@@ -83,9 +90,41 @@ internal class DefaultDataProviderTest {
     }
 
     @Test
+    internal fun `should return names of events in the period of the campaign`() = testDispatcherProvider.runTest {
+        // given
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
+        val names = listOf("1", "2")
+        val creation = Instant.parse("2026-12-20T10:00:00Z")
+        val end = Instant.parse("2026-12-20T11:00:00Z")
+        coEvery { campaignRepository.findByTenantAndKey(any(), any()) } returns mockk {
+            every { key } returns "my-campaign"
+            every { this@mockk.creation } returns creation
+            every { this@mockk.end } returns end
+        }
+        coEvery { eventProvider.searchNames(any(), any(), any(), any(), any(), any()) } returns names
+        val filters = listOf("filter-1", "filter-2")
+
+        // then
+        assertThat(dataProvider.searchNames("my-tenant", DataType.EVENTS, "my-campaign", filters, 10)).isEqualTo(names)
+        coVerifyOnce {
+            campaignRepository.findByTenantAndKey("my-tenant", "my-campaign")
+            eventProvider.searchNames(
+                "my-tenant",
+                "my-campaign",
+                Instant.parse("2026-12-20T09:59:00Z"),
+                Instant.parse("2026-12-20T11:01:00Z"),
+                refEq(filters),
+                10
+            )
+        }
+
+        confirmVerified(eventProvider, meterProvider, campaignRepository)
+    }
+
+    @Test
     internal fun `should return fields names of events`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val eventName = "my-event"
         val fields = listOf(DataField("1", DataFieldType.NUMBER), DataField("2", DataFieldType.NUMBER, "SECONDS"))
         coEvery { eventProvider.listFields(any(), any()) } returns fields
@@ -100,7 +139,7 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return tags names and values of events`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val eventName = "my-event"
         val tagsAndValues = mapOf("1" to listOf("val-1", "val-2"), "2" to listOf("val-3", "val-4"))
         coEvery { eventProvider.searchTagsAndValues(any(), any(), any(), any()) } returns tagsAndValues
@@ -118,7 +157,7 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return query for events`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val queryDescription = mockk<QueryDescription>()
         val query = "the query"
         coEvery { eventProvider.createQuery(any(), any()) } returns query
@@ -133,7 +172,7 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return query for events when default tenant is passed in`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val queryDescription = mockk<QueryDescription>()
         val query = "the query"
         coEvery { eventProvider.createQuery(any(), any()) } returns query
@@ -148,7 +187,7 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return empty lists and maps when no meter provider is set`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, null)
+        val dataProvider = DefaultDataProvider(eventProvider, null, null)
         val queryDescription = mockk<QueryDescription>()
 
         // then
@@ -163,9 +202,10 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return names of meters`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val campaign = "my-campaign"
         val names = listOf("1", "2")
+        coEvery { campaignRepository.findByTenantAndKey(any(), any()) } returns null
         coEvery { meterProvider.searchNames(any(), any(), any(), any()) } returns names
         val filters = listOf("filter-1", "filter-2")
 
@@ -177,9 +217,41 @@ internal class DefaultDataProviderTest {
     }
 
     @Test
+    internal fun `should return names of meters in the period of the campaign`() = testDispatcherProvider.runTest {
+        // given
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
+        val names = listOf("1", "2")
+        val creation = Instant.parse("2026-12-20T10:00:00Z")
+        val end = Instant.parse("2026-12-20T11:00:00Z")
+        coEvery { campaignRepository.findByTenantAndKey(any(), any()) } returns mockk {
+            every { key } returns "my-campaign"
+            every { this@mockk.creation } returns creation
+            every { this@mockk.end } returns end
+        }
+        coEvery { meterProvider.searchNames(any(), any(), any(), any(), any(), any()) } returns names
+        val filters = listOf("filter-1", "filter-2")
+
+        // then
+        assertThat(dataProvider.searchNames("my-tenant", DataType.METERS, "my-campaign", filters, 10)).isEqualTo(names)
+        coVerifyOnce {
+            campaignRepository.findByTenantAndKey("my-tenant", "my-campaign")
+            meterProvider.searchNames(
+                "my-tenant",
+                "my-campaign",
+                Instant.parse("2026-12-20T09:59:00Z"),
+                Instant.parse("2026-12-20T11:01:00Z"),
+                refEq(filters),
+                10
+            )
+        }
+
+        confirmVerified(eventProvider, meterProvider, campaignRepository)
+    }
+
+    @Test
     internal fun `should return fields names of meters`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val meterName = "my-meter"
         val fields = listOf(DataField("1", DataFieldType.NUMBER), DataField("2", DataFieldType.NUMBER, "SECONDS"))
         coEvery { meterProvider.listFields(any(), any()) } returns fields
@@ -195,7 +267,7 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return tags names and values of meters`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val meterName = "my-meter"
         val tagsAndValues = mapOf("1" to listOf("val-1", "val-2"), "2" to listOf("val-3", "val-4"))
         coEvery { meterProvider.searchTagsAndValues(any(), any(), any(), any()) } returns tagsAndValues
@@ -213,7 +285,7 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return query for meters`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val queryDescription = mockk<QueryDescription>()
         val query = "the query"
         coEvery { meterProvider.createQuery(any(), any()) } returns query
@@ -228,7 +300,7 @@ internal class DefaultDataProviderTest {
     @Test
     internal fun `should return query for meter when default tenant is passed in`() = testDispatcherProvider.runTest {
         // given
-        val dataProvider = DefaultDataProvider(eventProvider, meterProvider)
+        val dataProvider = DefaultDataProvider(eventProvider, meterProvider, campaignRepository)
         val queryDescription = mockk<QueryDescription>()
         val query = "the query"
         coEvery { meterProvider.createQuery(any(), any()) } returns query

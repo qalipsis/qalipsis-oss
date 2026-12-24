@@ -1,5 +1,8 @@
 let _allDataSeries: DataSeries[] = []
-const _campaignDataSeriesCache = new Map<string, DataSeries[]>()
+/**
+ * Data series by query params. The pending requests are cached too, so that the components of a page share them.
+ */
+const _campaignDataSeriesCache = new Map<string, Promise<DataSeries[]>>()
 /**
  * Units of the fields of the meters, by meter name, cached since they do not change.
  */
@@ -41,13 +44,14 @@ export const useDataSeriesApi = () => {
    * @param params The query params (supports optional campaign key).
    * @returns All matching data series.
    */
-  const getCachedDataSeries = async (params: DataSeriesPageQueryParams): Promise<DataSeries[]> => {
+  const getCachedDataSeries = (params: DataSeriesPageQueryParams): Promise<DataSeries[]> => {
     const cacheKey = JSON.stringify(params)
-    if (_campaignDataSeriesCache.has(cacheKey)) {
-      return _campaignDataSeriesCache.get(cacheKey)!
+    let result = _campaignDataSeriesCache.get(cacheKey)
+    if (!result) {
+      result = _fetchAllDataSeriesRecursively({ page: 0, size: 100, ...params }, [])
+      result.catch(() => _campaignDataSeriesCache.delete(cacheKey))
+      _campaignDataSeriesCache.set(cacheKey, result)
     }
-    const result = await _fetchAllDataSeriesRecursively({ page: 0, size: 100, ...params }, [])
-    _campaignDataSeriesCache.set(cacheKey, result)
 
     return result
   }
