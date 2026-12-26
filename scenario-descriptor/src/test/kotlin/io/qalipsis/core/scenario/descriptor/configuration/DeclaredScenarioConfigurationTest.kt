@@ -25,6 +25,9 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import io.micronaut.context.ApplicationContext
+import io.mockk.every
+import io.mockk.mockk
+import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.scenario.descriptor.configuration.Secret
 import io.qalipsis.api.scenario.descriptor.configuration.SecretResolver
@@ -151,6 +154,31 @@ internal class DeclaredScenarioConfigurationTest {
         assertThat(SecretRedactor.redact("from-file, from-properties")).isEqualTo("******, ******")
     }
 
+    @Test
+    internal fun `should only read the properties, secrets and environment variables visible to the injector`() {
+        context = ApplicationContext.run(
+            mapOf(
+                "target.url" to "http://factory", "qalipsis.secrets.api-token" to "factory-token",
+                "property-tenant-1.target.url" to "http://tenant", "property-tenant-1.qalipsis.secrets.api-token" to "tenant-token"
+            )
+        )
+        // Same restriction as the injector of the factories of the commercial edition: the properties of the tenant only.
+        val injector = mockk<Injector> {
+            every { getProperty(any<String>(), String::class.java) } answers {
+                context.getProperty("property-tenant-1.${firstArg<String>()}", String::class.java)
+            }
+            every { getEnvironmentVariable("TARGET_URL") } returns "http://tenant-environment"
+            every { getEnvironmentVariable("PATH") } returns null
+        }
+        val configuration = DeclaredScenarioConfiguration(injector, listOf(PropertySecretResolver(injector)), emptyMap())
+
+        assertThat(configuration.property("target.url")).isEqualTo("http://tenant")
+        assertThat(configuration.secret("api-token")).isEqualTo(Secret("tenant-token"))
+        assertThat(configuration.property("datasource.password")).isNull()
+        assertThat(configuration.environmentVariable("TARGET_URL")).isEqualTo("http://tenant-environment")
+        assertThat(configuration.environmentVariable("PATH")).isNull()
+    }
+
     /**
      * Creates the configuration from its declaration in YAML and the properties set in the environment.
      */
@@ -162,8 +190,8 @@ internal class DeclaredScenarioConfigurationTest {
         context = ApplicationContext.run(mapOf(*properties))
         val declarations = DescriptorParser.parse("test.yaml", source.trimIndent()).single().asObject()
         return DeclaredScenarioConfiguration(
-            context.environment, context.getBeansOfType(SecretResolver::class.java), ConfigurationDeclaration.parse(declarations),
-            overrides
+            context.getBean(Injector::class.java), context.getBeansOfType(SecretResolver::class.java),
+            ConfigurationDeclaration.parse(declarations), overrides
         )
     }
 }

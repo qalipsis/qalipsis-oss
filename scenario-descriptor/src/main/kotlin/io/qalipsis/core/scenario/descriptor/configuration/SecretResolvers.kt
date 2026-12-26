@@ -22,7 +22,7 @@
 package io.qalipsis.core.scenario.descriptor.configuration
 
 import io.micronaut.context.annotation.Value
-import io.micronaut.core.value.PropertyResolver
+import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.descriptor.configuration.Secret
 import io.qalipsis.api.scenario.descriptor.configuration.SecretResolver
 import jakarta.inject.Singleton
@@ -32,9 +32,10 @@ import java.nio.file.Path
 /**
  * Reads the secrets from the configuration of QALIPSIS, with the prefix `qalipsis.secrets`. This supports any source of
  * configuration: files, environment variables (`QALIPSIS_SECRETS_DB_PASSWORD`), and the vaults supported by Micronaut.
+ * They are read with the [Injector] of the factory, which restricts the properties a scenario can read.
  */
 @Singleton
-internal class PropertySecretResolver(private val properties: PropertyResolver) : SecretResolver {
+internal class PropertySecretResolver(private val properties: Injector) : SecretResolver {
 
     override fun getOrder() = 0
 
