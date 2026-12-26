@@ -69,15 +69,20 @@ internal class InMemoryCumulativeThroughput(
 
     private val stepThroughput = StepThroughput(id, meterReporter, unit, percentiles, ::aggregate)
 
-    override fun total(): Double {
-        return stepThroughput.total()
-    }
+    /**
+     * Total of the hits over the whole campaign: the past periods and the current one, like the other cumulative
+     * meters and the throughput shared by several factories.
+     */
+    override fun total(): Double = total.sum() + stepThroughput.total()
 
     override fun current(): Double {
         return current.get()
     }
 
-    override fun max(): Double = stepThroughput.max()
+    /**
+     * Highest hits of a time slot over the whole campaign.
+     */
+    override fun max(): Double = max.get().coerceAtLeast(stepThroughput.max())
 
     override fun mean(): Double {
         return if (intervalCount == 0) {

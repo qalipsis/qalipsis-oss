@@ -25,6 +25,7 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.type.Argument
@@ -49,9 +50,11 @@ import io.qalipsis.api.report.TimeSeriesValues
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.head.jdbc.entity.Defaults
 import io.qalipsis.core.head.report.AggregationQueryExecutionRequest
+import io.qalipsis.core.head.report.AppliedTimeWindow
 import io.qalipsis.core.head.report.CampaignSummaryResult
 import io.qalipsis.core.head.report.DataRetrievalQueryExecutionRequest
 import io.qalipsis.core.head.report.TimeSeriesDataQueryService
+import io.qalipsis.core.head.report.TimeSeriesQueryResult
 import io.qalipsis.core.head.report.WidgetService
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyNever
@@ -131,7 +134,10 @@ internal class TimeSeriesControllerIntegrationTest {
                 ),
             )
         ).mapValues { TimeSeriesValues(values = it.value) }
-        coEvery { timeSeriesDataQueryService.render(any(), any(), any(), any()) } returns aggregationResult
+        coEvery { timeSeriesDataQueryService.render(any(), any(), any(), any()) } returns TimeSeriesQueryResult(
+            aggregationResult,
+            AppliedTimeWindow(start.minusSeconds(5), end.plusSeconds(5), Duration.ofSeconds(30))
+        )
 
         val request =
             HttpRequest.GET<Unit>(
@@ -148,6 +154,13 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isEqualTo(aggregationResult)
+            transform("applied from") {
+                it.header(TimeSeriesController.APPLIED_FROM_HEADER)
+            }.isEqualTo("${start.minusSeconds(5)}")
+            transform("applied until") {
+                it.header(TimeSeriesController.APPLIED_UNTIL_HEADER)
+            }.isEqualTo("${end.plusSeconds(5)}")
+            transform("applied timeframe") { it.header(TimeSeriesController.APPLIED_TIMEFRAME_HEADER) }.isEqualTo("PT30S")
         }
 
         coVerifyOnce {
@@ -205,7 +218,7 @@ internal class TimeSeriesControllerIntegrationTest {
                 ),
             )
         ).mapValues { TimeSeriesValues(values = it.value) }
-        coEvery { timeSeriesDataQueryService.render(any(), any(), any(), any()) } returns aggregationResult
+        coEvery { timeSeriesDataQueryService.render(any(), any(), any(), any()) } returns TimeSeriesQueryResult(aggregationResult)
 
         val request =
             HttpRequest.GET<Unit>(
@@ -222,6 +235,9 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isEqualTo(aggregationResult)
+            transform("applied from") { it.header(TimeSeriesController.APPLIED_FROM_HEADER) }.isNull()
+            transform("applied until") { it.header(TimeSeriesController.APPLIED_UNTIL_HEADER) }.isNull()
+            transform("applied timeframe") { it.header(TimeSeriesController.APPLIED_TIMEFRAME_HEADER) }.isNull()
         }
 
         coVerifyOnce {
@@ -374,11 +390,14 @@ internal class TimeSeriesControllerIntegrationTest {
                 )
             )
         )
-        coEvery { timeSeriesDataQueryService.search(any(), any(), any(), any()) } returns searchResult
+        coEvery { timeSeriesDataQueryService.search(any(), any(), any(), any()) } returns TimeSeriesQueryResult(
+            searchResult,
+            AppliedTimeWindow(start.minusSeconds(5), end.plusSeconds(5), Duration.ofSeconds(30))
+        )
 
         val request =
             HttpRequest.GET<Unit>(
-                "/time-series/search?series=ser-1,ser-2&campaigns=camp-1,camp2&scenarios=scen-1,scen-2&zones=zone-1,zone-2&from=$start&until=$end&timeframe=PT10S&page=3&size=256"
+                "/time-series/search?series=ser-1,ser-2&campaigns=camp-1,camp2&scenarios=scen-1,scen-2&zones=zone-1,zone-2&from=$start&until=$end&timeframe=PT10S&page=3&size=256&sort=Asc"
             )
 
         // when
@@ -391,6 +410,13 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isEqualTo(searchResult)
+            transform("applied from") {
+                it.header(TimeSeriesController.APPLIED_FROM_HEADER)
+            }.isEqualTo("${start.minusSeconds(5)}")
+            transform("applied until") {
+                it.header(TimeSeriesController.APPLIED_UNTIL_HEADER)
+            }.isEqualTo("${end.plusSeconds(5)}")
+            transform("applied timeframe") { it.header(TimeSeriesController.APPLIED_TIMEFRAME_HEADER) }.isEqualTo("PT30S")
         }
 
         coVerifyOnce {
@@ -406,7 +432,8 @@ internal class TimeSeriesControllerIntegrationTest {
                     until = start.plusSeconds(15),
                     aggregationTimeframe = Duration.ofSeconds(10),
                     page = 3,
-                    size = 256
+                    size = 256,
+                    sort = "Asc"
                 ),
                 username = Defaults.USERNAME
             )
@@ -441,7 +468,7 @@ internal class TimeSeriesControllerIntegrationTest {
                 )
             )
         )
-        coEvery { timeSeriesDataQueryService.search(any(), any(), any(), any()) } returns searchResult
+        coEvery { timeSeriesDataQueryService.search(any(), any(), any(), any()) } returns TimeSeriesQueryResult(searchResult)
 
         val request =
             HttpRequest.GET<Unit>(
@@ -458,6 +485,9 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isEqualTo(searchResult)
+            transform("applied from") { it.header(TimeSeriesController.APPLIED_FROM_HEADER) }.isNull()
+            transform("applied until") { it.header(TimeSeriesController.APPLIED_UNTIL_HEADER) }.isNull()
+            transform("applied timeframe") { it.header(TimeSeriesController.APPLIED_TIMEFRAME_HEADER) }.isNull()
         }
 
         coVerifyOnce {
@@ -690,6 +720,36 @@ internal class TimeSeriesControllerIntegrationTest {
             transform("body") {
                 it.getBody(String::class.java).get()
             }.isEqualTo("""{"errors":[{"property":"size","message":"must be less than or equal to 10000"}]}""")
+        }
+        confirmVerified(timeSeriesDataQueryService)
+    }
+
+    @Test
+    internal fun `should not retrieve the time-series data when the sort direction is invalid`() {
+        // given
+        val start = Instant.now().truncatedTo(ChronoUnit.SECONDS).minusSeconds(3600)
+        val end = start.plusSeconds(15)
+
+        val request =
+            HttpRequest.GET<Unit>("/time-series/search?series=ser-1,ser-2&campaigns=camp-1,camp2&from=$start&until=$end&sort=timestamp")
+
+        // when
+        val response = assertThrows<HttpClientResponseException> {
+            httpClient.toBlocking().exchange(
+                request,
+                Argument.mapOf(
+                    Argument.of(String::class.java),
+                    Argument.of(Page::class.java, TimeSeriesRecord::class.java)
+                )
+            )
+        }.response
+
+        // then
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
+            transform("body") {
+                it.getBody(String::class.java).get()
+            }.isEqualTo("""{"errors":[{"property":"sort","message":"must match \"(?i)asc|desc\""}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
     }

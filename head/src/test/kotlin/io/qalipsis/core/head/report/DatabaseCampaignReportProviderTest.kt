@@ -284,7 +284,7 @@ internal class DatabaseCampaignReportProviderTest {
             coEvery { campaignService.retrieveConfiguration("my-tenant", "key-1") } throws RuntimeException("no config")
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("key-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("key-1"))
             } returns mapOf("key-1" to emptyDistribution())
 
             // when
@@ -301,7 +301,7 @@ internal class DatabaseCampaignReportProviderTest {
             // Report repo called only for completed campaign; scenario repo for the running one.
             coVerify { campaignReportRepository.findByCampaignIdIn(listOf(1L)) }
             coVerify { campaignScenarioRepository.findByCampaignIdIn(listOf(2L)) }
-            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("key-1"), listOf("sc-1")) }
+            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("key-1")) }
         }
 
     @Test
@@ -373,7 +373,7 @@ internal class DatabaseCampaignReportProviderTest {
             coVerify(exactly = 0) { scenarioReportMessageRepository.findByScenarioReportIdInOrderById(any()) }
             coVerify(exactly = 0) { stepReportRepository.findByScenarioReportIdIn(any()) }
             coVerify(exactly = 0) { campaignService.retrieveConfiguration(any(), any()) }
-            coVerify(exactly = 0) { campaignMeterEnricher.distribute(any(), any(), any()) }
+            coVerify(exactly = 0) { campaignMeterEnricher.distribute(any(), any()) }
             confirmVerified(
                 campaignReportRepository,
                 scenarioReportRepository,
@@ -430,7 +430,7 @@ internal class DatabaseCampaignReportProviderTest {
             coEvery { campaignService.retrieveConfiguration("my-tenant", "key-2") } throws RuntimeException("no config")
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("key-1", "key-2"), listOf("sc-1", "sc-2"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("key-1", "key-2"))
             } returns mapOf("key-1" to emptyDistribution(), "key-2" to emptyDistribution())
 
             // when
@@ -550,7 +550,7 @@ internal class DatabaseCampaignReportProviderTest {
             coEvery { campaignReportRepository.findByCampaignIdIn(listOf(42L)) } returns emptyList()
             coEvery { campaignScenarioRepository.findByCampaignIdIn(listOf(42L)) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), emptyList())
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
@@ -574,7 +574,7 @@ internal class DatabaseCampaignReportProviderTest {
                 campaignConverter.convertToModel(campaignEntity)
                 campaignReportRepository.findByCampaignIdIn(listOf(42L))
                 campaignScenarioRepository.findByCampaignIdIn(listOf(42L))
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), emptyList())
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
                 zoneService.resolve("my-tenant", emptySet())
                 campaignService.retrieveConfiguration("my-tenant", "camp-1")
             }
@@ -616,7 +616,7 @@ internal class DatabaseCampaignReportProviderTest {
                 )
             )
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), emptyList())
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
@@ -660,7 +660,7 @@ internal class DatabaseCampaignReportProviderTest {
             } returns emptyList()
             coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(1L)) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
@@ -679,7 +679,7 @@ internal class DatabaseCampaignReportProviderTest {
                 campaignReportRepository.findByCampaignIdIn(listOf(10L))
                 scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(1L))
                 stepReportRepository.findByScenarioReportIdIn(listOf(1L))
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
                 zoneService.resolve("my-tenant", emptySet())
                 campaignService.retrieveConfiguration("my-tenant", "camp-1")
             }
@@ -728,7 +728,7 @@ internal class DatabaseCampaignReportProviderTest {
             } returns emptyList()
             coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(50L)) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-fallback"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
@@ -748,7 +748,7 @@ internal class DatabaseCampaignReportProviderTest {
                 scenarioReportRepository.findByCampaignReportIdIn(listOf(200L))
                 scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(50L))
                 stepReportRepository.findByScenarioReportIdIn(listOf(50L))
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-fallback"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
                 zoneService.resolve("my-tenant", emptySet())
                 campaignService.retrieveConfiguration("my-tenant", "camp-1")
             }
@@ -792,7 +792,7 @@ internal class DatabaseCampaignReportProviderTest {
         } returns messages
         coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(10L)) } returns listOf(step)
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to emptyDistribution())
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery {
@@ -948,7 +948,7 @@ internal class DatabaseCampaignReportProviderTest {
             } returns emptyList()
             coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(11L)) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { zoneService.resolve("my-tenant", setOf("fr", "de")) } returns emptyList()
             coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } returns campaignConfig
@@ -965,7 +965,7 @@ internal class DatabaseCampaignReportProviderTest {
                 campaignReportRepository.findByCampaignIdIn(listOf(5L))
                 scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(11L))
                 stepReportRepository.findByScenarioReportIdIn(listOf(11L))
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
                 zoneService.resolve("my-tenant", setOf("fr", "de"))
                 campaignService.retrieveConfiguration("my-tenant", "camp-1")
             }
@@ -1011,7 +1011,7 @@ internal class DatabaseCampaignReportProviderTest {
             } returns emptyList()
             coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(12L)) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
@@ -1030,7 +1030,7 @@ internal class DatabaseCampaignReportProviderTest {
                 campaignReportRepository.findByCampaignIdIn(listOf(6L))
                 scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(12L))
                 stepReportRepository.findByScenarioReportIdIn(listOf(12L))
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
                 zoneService.resolve("my-tenant", emptySet())
                 campaignService.retrieveConfiguration("my-tenant", "camp-1")
             }
@@ -1071,7 +1071,7 @@ internal class DatabaseCampaignReportProviderTest {
         coEvery { scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(13L)) } returns emptyList()
         coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(13L)) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to emptyDistribution())
         coEvery { zoneService.resolve("my-tenant", setOf("fr", "de")) } returns listOf(zoneFr, zoneDe)
         coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } returns campaignConfig
@@ -1087,7 +1087,7 @@ internal class DatabaseCampaignReportProviderTest {
             campaignReportRepository.findByCampaignIdIn(listOf(8L))
             scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(13L))
             stepReportRepository.findByScenarioReportIdIn(listOf(13L))
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             zoneService.resolve("my-tenant", setOf("fr", "de"))
             campaignService.retrieveConfiguration("my-tenant", "camp-1")
         }
@@ -1121,7 +1121,7 @@ internal class DatabaseCampaignReportProviderTest {
         coEvery { scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(14L)) } returns emptyList()
         coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(14L)) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to distribution)
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } throws RuntimeException("no config")
@@ -1137,7 +1137,7 @@ internal class DatabaseCampaignReportProviderTest {
             campaignReportRepository.findByCampaignIdIn(listOf(9L))
             scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(14L))
             stepReportRepository.findByScenarioReportIdIn(listOf(14L))
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             zoneService.resolve("my-tenant", emptySet())
             campaignService.retrieveConfiguration("my-tenant", "camp-1")
         }
@@ -1174,7 +1174,7 @@ internal class DatabaseCampaignReportProviderTest {
         coEvery { scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(15L)) } returns emptyList()
         coEvery { stepReportRepository.findByScenarioReportIdIn(listOf(15L)) } returns listOf(stepEntity)
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to distribution)
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } throws RuntimeException("no config")
@@ -1190,7 +1190,7 @@ internal class DatabaseCampaignReportProviderTest {
             campaignReportRepository.findByCampaignIdIn(listOf(10L))
             scenarioReportMessageRepository.findByScenarioReportIdInOrderById(listOf(15L))
             stepReportRepository.findByScenarioReportIdIn(listOf(15L))
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             zoneService.resolve("my-tenant", emptySet())
             campaignService.retrieveConfiguration("my-tenant", "camp-1")
         }
@@ -1219,7 +1219,7 @@ internal class DatabaseCampaignReportProviderTest {
         coEvery { campaignReportRepository.findByCampaignIdIn(listOf(7L)) } returns emptyList()
         coEvery { campaignScenarioRepository.findByCampaignIdIn(listOf(7L)) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), emptyList())
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to distribution)
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } throws RuntimeException("no config")
@@ -1234,7 +1234,7 @@ internal class DatabaseCampaignReportProviderTest {
             campaignConverter.convertToModel(campaignEntity)
             campaignReportRepository.findByCampaignIdIn(listOf(7L))
             campaignScenarioRepository.findByCampaignIdIn(listOf(7L))
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), emptyList())
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             zoneService.resolve("my-tenant", emptySet())
             campaignService.retrieveConfiguration("my-tenant", "camp-1")
         }

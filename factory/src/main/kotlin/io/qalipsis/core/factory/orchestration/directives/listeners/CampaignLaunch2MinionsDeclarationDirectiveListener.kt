@@ -27,6 +27,7 @@ import io.qalipsis.api.context.MinionId
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.lang.IdGenerator
 import io.qalipsis.api.logging.LoggerHelper.logger
+import io.qalipsis.api.runtime.DirectedAcyclicGraph
 import io.qalipsis.api.runtime.Scenario
 import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.annotations.LogInputAndOutput
@@ -102,21 +103,21 @@ class CampaignLaunch2MinionsDeclarationDirectiveListener(
         val dagsUnderLoad = mutableListOf<DirectedAcyclicGraphName>()
         log.trace { "Registering the singleton minions to assign" }
         scenario.dags.forEach { dag ->
-            val minions = mutableListOf<MinionId>()
             if (dag.isSingleton || !dag.isUnderLoad) {
-                // DAGs not under load receive a unique minion.
-                val minion = scenario.name + "-lonely-" + idGenerator.short()
-                minions.add(minion)
-                minionAssignmentKeeper.registerMinionsToAssign(
-                    directive.campaignKey,
-                    directive.scenarioName,
-                    listOf(dag.name),
-                    listOf(minion),
-                    false
-                )
+                // DAGs not under load receive a unique minion, which also executes the DAGs that its records
+                // reach off load: they are only complete once all these DAGs are complete.
+                if (!continuesOffLoad(scenario, dag)) {
+                    val minion = scenario.name + "-lonely-" + idGenerator.short()
+                    minionAssignmentKeeper.registerMinionsToAssign(
+                        directive.campaignKey,
+                        directive.scenarioName,
+                        listOf(dag.name) + offLoadContinuations(scenario, dag),
+                        listOf(minion),
+                        false
+                    )
+                }
             } else {
                 dagsUnderLoad += dag.name
-                minions += minionsUnderLoad
             }
         }
         log.trace { "Registering the minions under load to assign" }
@@ -137,6 +138,22 @@ class CampaignLaunch2MinionsDeclarationDirectiveListener(
         )
         factoryChannel.publishDirective(minionsAssignmentDirective)
     }
+
+    /**
+     * Verifies whether [dag] receives its records off load from its parent, with the minion of the parent.
+     * Singleton DAGs receive their records from a topic, with their own minion.
+     */
+    private fun continuesOffLoad(scenario: Scenario, dag: DirectedAcyclicGraph): Boolean =
+        isOffLoadAndNotSingleton(dag) && dag.parent?.let(scenario::get)?.let(::isOffLoadAndNotSingleton) == true
+
+    private fun isOffLoadAndNotSingleton(dag: DirectedAcyclicGraph) = !dag.isUnderLoad && !dag.isSingleton
+
+    /**
+     * Lists all the DAGs that continue [dag] off load, directly or not.
+     */
+    private fun offLoadContinuations(scenario: Scenario, dag: DirectedAcyclicGraph): List<DirectedAcyclicGraphName> =
+        scenario.dags.filter { it.parent == dag.name && continuesOffLoad(scenario, it) }
+            .flatMap { listOf(it.name) + offLoadContinuations(scenario, it) }
 
     private fun generateMinionId(scenarioName: ScenarioName): MinionId {
         return scenarioName + "-" + idGenerator.short()

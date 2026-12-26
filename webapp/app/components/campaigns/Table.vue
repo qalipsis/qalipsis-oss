@@ -28,6 +28,7 @@
         </template>
         <template v-if="column.key === 'result'">
           <BaseTag
+            data-testid="campaign-status"
             :text="record.statusTag.text"
             :text-css-class="record.statusTag.textCssClass"
             :background-css-class="record.statusTag.backgroundCssClass"
@@ -40,8 +41,11 @@
           class="cursor-pointer"
         >
           <Popover class="relative">
-            <PopoverButton class="outline-none">
-              <div class="flex items-center invisible group-hover:visible">
+            <PopoverButton
+              class="outline-none opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100"
+              :aria-label="`Actions of ${record.name}`"
+            >
+              <div class="flex items-center">
                 <BaseIcon
                   icon="qls-icon-menu"
                   class="text-2xl hover:text-primary-500 text-gray-700 dark:text-gray-200"

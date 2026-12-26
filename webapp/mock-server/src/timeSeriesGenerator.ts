@@ -1,5 +1,5 @@
 import { DateTime, Duration } from 'luxon'
-import type { TimeSeriesAggregationResult } from '@webapp-types/time-series'
+import type { TimeSeriesAggregationResult, TimeSeriesValues } from '@webapp-types/time-series'
 
 const hashString = (s: string): number => {
   let h = 2166136261
@@ -29,17 +29,40 @@ export interface AggregationArgs {
   timeframe?: string
 }
 
-export const generateAggregation = (args: AggregationArgs): Record<string, TimeSeriesAggregationResult[]> => {
+/**
+ * Window and size of the time-buckets actually applied to an aggregation, as reported by the Head in the headers
+ * X-Applied-From, X-Applied-Until and X-Applied-Timeframe.
+ */
+export interface AppliedTimeWindow {
+  from: DateTime
+  until: DateTime
+  timeframe: Duration
+}
+
+/**
+ * Resolves the window and timeframe of an aggregation from the request, or returns undefined when they are invalid.
+ */
+export const resolveAppliedWindow = (args: AggregationArgs): AppliedTimeWindow | undefined => {
   const until = args.until ? DateTime.fromISO(args.until) : DateTime.utc()
   const from = args.from ? DateTime.fromISO(args.from) : until.minus({ hours: 1 })
-  const bucket = args.timeframe ? Duration.fromISO(args.timeframe) : Duration.fromObject({ seconds: 30 })
-  const bucketMs = bucket.as('milliseconds')
+  const timeframe = args.timeframe ? Duration.fromISO(args.timeframe) : Duration.fromObject({ seconds: 30 })
 
-  if (bucketMs <= 0 || !from.isValid || !until.isValid || until <= from) {
-    return Object.fromEntries(args.series.map((s) => [s, []]))
+  return timeframe.as('milliseconds') > 0 && from.isValid && until.isValid && until > from
+    ? { from, until, timeframe }
+    : undefined
+}
+
+export const generateAggregation = (
+  args: AggregationArgs,
+  window: AppliedTimeWindow | undefined = resolveAppliedWindow(args),
+): Record<string, TimeSeriesValues> => {
+  if (!window) {
+    return Object.fromEntries(args.series.map((s) => [s, { values: [] }]))
   }
+  const { from, until } = window
+  const bucketMs = window.timeframe.as('milliseconds')
 
-  const result: Record<string, TimeSeriesAggregationResult[]> = {}
+  const result: Record<string, TimeSeriesValues> = {}
 
   for (const seriesRef of args.series) {
     const { base, amplitude, periodMs, jitterScale } = seriesParams(seriesRef)
@@ -65,7 +88,7 @@ export const generateAggregation = (args: AggregationArgs): Record<string, TimeS
         i++
       }
     }
-    result[seriesRef] = points
+    result[seriesRef] = { values: points }
   }
 
   return result

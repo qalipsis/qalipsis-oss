@@ -68,6 +68,9 @@ micronaut:
         default:
           exposed-headers:
             - Content-Disposition
+            - X-Applied-From
+            - X-Applied-Until
+            - X-Applied-Timeframe
   session:
     http:
       cookie: false

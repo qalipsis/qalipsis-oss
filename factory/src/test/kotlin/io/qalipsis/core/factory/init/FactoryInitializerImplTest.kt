@@ -62,7 +62,6 @@ import io.qalipsis.api.steps.StepSpecificationDecoratorConverter
 import io.qalipsis.api.sync.Latch
 import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.configuration.FactoryConfiguration
-import io.qalipsis.core.factory.init.catadioptre.addMissingStepName
 import io.qalipsis.core.factory.init.catadioptre.convertScenario
 import io.qalipsis.core.factory.init.catadioptre.decorateStep
 import io.qalipsis.core.factory.init.catadioptre.injectDependencies
@@ -77,7 +76,6 @@ import io.qalipsis.core.factory.steps.PipeStep
 import io.qalipsis.core.factory.testScenario
 import io.qalipsis.core.lifetime.ExitStatusException
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.qalipsis.test.lang.TestIdGenerator
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyExactly
 import io.qalipsis.test.mockk.coVerifyNever
@@ -134,7 +132,6 @@ internal class FactoryInitializerImplTest {
     private lateinit var minionsKeeper: MinionsKeeper
 
     @SpyK
-    private var idGenerator = TestIdGenerator
 
     @RelaxedMockK
     private lateinit var dagTransitionStepFactory: DagTransitionStepFactory
@@ -166,7 +163,6 @@ internal class FactoryInitializerImplTest {
                 listOf(stepDecorator1, stepDecorator2),
                 runner,
                 minionsKeeper,
-                idGenerator,
                 dagTransitionStepFactory,
                 factoryChannel,
                 factoryConfiguration,
@@ -298,7 +294,6 @@ internal class FactoryInitializerImplTest {
         coVerifyOnce {
             (stepConverter1).support(refEq(stepSpecification))
             (stepConverter2).support(refEq(stepSpecification))
-            factoryInitializer.addMissingStepName(refEq(stepSpecification))
             (stepConverter2).convert<Any?, Any?>(refEq(context))
         }
         coVerifyNever {
@@ -826,51 +821,6 @@ internal class FactoryInitializerImplTest {
         assertThrows<InvalidSpecificationException> {
             factoryInitializer.convertScenario("my-scenario", scenarioSpecification)
         }
-    }
-
-    @Test
-    internal fun `should add step name when empty`() {
-        // given
-        val stepSpecification: StepSpecification<Any?, Any?, *> = PipeStepSpecification<Any?>().also {
-            it.scenario = relaxedMockk()
-            it.name = ""
-        }
-
-        // when
-        factoryInitializer.addMissingStepName(stepSpecification)
-
-        // then
-        assertThat(stepSpecification.name.trim()).isNotEmpty()
-    }
-
-    @Test
-    internal fun `should add step name when blank`() {
-        // given
-        val stepSpecification: StepSpecification<Any?, Any?, *> = PipeStepSpecification<Any?>().also {
-            it.scenario = relaxedMockk()
-            it.name = "     "
-        }
-
-        // when
-        factoryInitializer.addMissingStepName(stepSpecification)
-
-        // then
-        assertThat(stepSpecification.name.trim()).isNotEmpty()
-    }
-
-    @Test
-    internal fun `should not overwrite step name when not blank`() {
-        // given
-        val stepSpecification: StepSpecification<Any?, Any?, *> = PipeStepSpecification<Any?>().also {
-            it.scenario = relaxedMockk()
-            it.name = "   a step for my name   "
-        }
-
-        // when
-        factoryInitializer.addMissingStepName(stepSpecification)
-
-        // then
-        assertThat(stepSpecification.name).isEqualTo("   a step for my name   ")
     }
 
 }

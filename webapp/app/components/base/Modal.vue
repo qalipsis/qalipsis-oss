@@ -20,12 +20,20 @@
     >
       <div
         v-if="open"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="titleId"
         class="fixed top-20 left-0 right-0 bottom-0 z-10 w-fit max-w-[600px] transform-none bg-white dark:bg-gray-950 rounded-md shadow-lg px-6 py-5 h-fit mx-auto"
       >
         <header class="relative w-full flex items-center justify-center p-5">
-          <BaseTitle :content="title" />
-          <div
+          <BaseTitle
+            :content="title"
+            :id="titleId"
+          />
+          <button
             v-if="closable"
+            type="button"
+            aria-label="Close"
             class="absolute right-0 cursor-pointer"
             @click="closeModal"
           >
@@ -33,7 +41,7 @@
               icon="qls-icon-close"
               class="text-2xl hover:text-primary-500"
             ></BaseIcon>
-          </div>
+          </button>
         </header>
         <div class="flex center p-4">
           <slot></slot>
@@ -96,6 +104,9 @@ const props = defineProps<{
    */
   footerHidden?: boolean
 }>()
+
+const titleId = useId()
+
 const emit = defineEmits<{
   /**
    * Confirm button click event emitter.

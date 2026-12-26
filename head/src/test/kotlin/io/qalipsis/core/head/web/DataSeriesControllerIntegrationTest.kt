@@ -31,6 +31,7 @@ import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.type.Argument
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
+import io.micronaut.http.MediaType
 import io.micronaut.http.client.HttpClient
 import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientResponseException
@@ -55,6 +56,7 @@ import io.qalipsis.core.head.model.DataSeries
 import io.qalipsis.core.head.model.DataSeriesCreationRequest
 import io.qalipsis.core.head.model.DataSeriesFilter
 import io.qalipsis.core.head.model.DataSeriesPatch
+import io.qalipsis.core.head.model.FiltersDataSeriesPatch
 import io.qalipsis.core.head.report.DataProvider
 import io.qalipsis.core.head.report.DataSeriesService
 import io.qalipsis.core.head.report.DataType
@@ -141,6 +143,49 @@ internal class DataSeriesControllerIntegrationTest {
     }
 
     @Test
+    fun `given a creation request without sharing mode when creating a data series then the request is accepted without sharing mode`() {
+        // given
+        val requestBody = """{"displayName":"Time to response","dataType":"EVENTS","valueName":"my-event","filters":[]}"""
+        val createdDataSeries = DataSeries(
+            displayName = "Time to response",
+            dataType = EVENTS,
+            valueName = "my-event"
+        ).copy(reference = "qoi78qwedqwiz")
+        coEvery { dataSeriesService.create(any(), any(), any()) } returns createdDataSeries
+
+        // when
+        val response = httpClient.toBlocking().exchange(
+            HttpRequest.POST("/", requestBody).contentType(MediaType.APPLICATION_JSON_TYPE),
+            DataSeries::class.java
+        )
+
+        // then
+        coVerifyOnce {
+            dataSeriesService.create(
+                tenant = Defaults.TENANT,
+                creator = Defaults.USERNAME,
+                dataSeries = DataSeriesCreationRequest(
+                    displayName = "Time to response",
+                    sharingMode = null,
+                    dataType = EVENTS,
+                    valueName = "my-event",
+                    color = null,
+                    filters = emptySet(),
+                    fieldName = null,
+                    aggregationOperation = null,
+                    timeframeUnit = null,
+                    displayFormat = null
+                )
+            )
+        }
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
+            transform("body") { it.body() }.isDataClassEqualTo(createdDataSeries)
+        }
+        confirmVerified(dataSeriesService)
+    }
+
+    @Test
     fun `should fail when creating an invalid data series`() {
         // given
         val dataSeries = DataSeries(displayName = "", dataType = EVENTS, valueName = "my-event")
@@ -159,6 +204,36 @@ internal class DataSeriesControllerIntegrationTest {
             }.all {
                 contains("""{"property":"dataSeries.displayName","message":"must not be blank"}""")
                 contains("""{"property":"dataSeries.displayName","message":"size must be between 3 and 200"}""")
+            }
+        }
+        confirmVerified(dataSeriesService)
+    }
+
+    @Test
+    fun `should fail when creating a data series with an invalid filter name`() {
+        // given
+        val dataSeries = DataSeries(
+            displayName = "my-series",
+            dataType = EVENTS,
+            valueName = "my-event",
+            filters = setOf(
+                DataSeriesFilter("x' IS NULL OR events.tenant<>'' OR events.tags->>'x", IS, "a"),
+                DataSeriesFilter("a".repeat(61), IS, "a")
+            )
+        )
+        val createDataSeriesRequest = HttpRequest.POST("/", dataSeries)
+
+        // when
+        val response = assertThrows<HttpClientResponseException> {
+            httpClient.toBlocking().exchange(createDataSeriesRequest, DataSeries::class.java)
+        }
+
+        // then
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
+            transform("body") { it.response.getBody(String::class.java).get() }.all {
+                contains("must not contain quotes, backslashes, semicolons or control characters")
+                contains("size must be between 1 and 60")
             }
         }
         confirmVerified(dataSeriesService)
@@ -244,7 +319,7 @@ internal class DataSeriesControllerIntegrationTest {
                 DataSeriesFilter("name", QueryClauseOperator.IS, "value")
             )
         )
-        val dataSeriesPatch = ColorDataSeriesPatch("the-color")
+        val dataSeriesPatch = ColorDataSeriesPatch("#FF761C")
         val updateDataSeriesRequest = HttpRequest.PATCH<List<DataSeriesPatch>>("/q7232x", listOf(dataSeriesPatch))
         coEvery {
             dataSeriesService.update(
@@ -271,6 +346,26 @@ internal class DataSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isEqualTo(updatedDataSeries)
+        }
+        confirmVerified(dataSeriesService)
+    }
+
+    @Test
+    fun `should fail when updating a data series with an invalid filter name`() {
+        // given
+        val dataSeriesPatch = FiltersDataSeriesPatch(setOf(DataSeriesFilter("x' OR 'a", QueryClauseOperator.IS, "value")))
+        val updateDataSeriesRequest = HttpRequest.PATCH<List<DataSeriesPatch>>("/q7232x", listOf(dataSeriesPatch))
+
+        // when
+        val response = assertThrows<HttpClientResponseException> {
+            httpClient.toBlocking().exchange(updateDataSeriesRequest, DataSeries::class.java)
+        }
+
+        // then
+        assertThat(response).all {
+            transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
+            transform("body") { it.response.getBody(String::class.java).get() }
+                .contains("must not contain quotes, backslashes, semicolons or control characters")
         }
         confirmVerified(dataSeriesService)
     }

@@ -1,6 +1,9 @@
 <template>
   <BaseTooltip :text="failureReason">
-    <div class="cursor-pointer">
+    <div
+      class="cursor-pointer"
+      data-testid="scenario-status"
+    >
       <BaseTag
           :text="tag.text"
           :backgroundCssClass="tag.backgroundCssClass"

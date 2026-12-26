@@ -1,12 +1,18 @@
 <template>
-  <section class="group mb-4">
-    <div class="flex justify-end mb-2 invisible transition-all ease-in-out duration-300 group-hover:visible">
-      <BaseButton
-        icon="qls-icon-delete"
-        text="Delete"
-        btn-style="outlined"
-        @click="handleDeleteBtnClick"
-      />
+  <section
+    class="group mb-4"
+    data-testid="report-table"
+  >
+    <div class="flex items-center justify-between mb-2">
+      <TimeSeriesBucketSize :applied-window="appliedWindow" />
+      <div class="ml-auto opacity-0 transition-all ease-in-out duration-300 group-hover:opacity-100 group-focus-within:opacity-100">
+        <BaseButton
+          icon="qls-icon-delete"
+          text="Delete"
+          btn-style="outlined"
+          @click="handleDeleteBtnClick"
+        />
+      </div>
     </div>
     <div class="flex">
       <BaseTable
@@ -45,6 +51,7 @@ const toastStore = useToastStore()
 const tableData = ref<ReportDetailsTableData[]>([])
 const preselectedDataSeriesReferences = ref<string[]>([])
 const currentPageIndex = ref<number>(0)
+const appliedWindow = ref<AppliedTimeWindow>()
 
 let selectedDataSeriesOptions: DataSeriesOption[] = []
 
@@ -91,10 +98,11 @@ const _updateTableData = async (dataSeriesOptions: DataSeriesOption[]) => {
   })
 
   try {
-    const timeSeriesAggregationResult = await fetchTimeSeriesAggregation(queryParam)
+    const timeSeriesAggregation = await fetchTimeSeriesAggregation(queryParam)
+    appliedWindow.value = timeSeriesAggregation.appliedWindow
     const dataSeriesWithUnits = await withFieldUnits(dataSeriesOptions)
     tableData.value = ReportHelper.toReportDetailsTableData(
-      timeSeriesAggregationResult,
+      timeSeriesAggregation.values,
       dataSeriesWithUnits,
       reportDetailsStore.activeCampaignOptions,
     )

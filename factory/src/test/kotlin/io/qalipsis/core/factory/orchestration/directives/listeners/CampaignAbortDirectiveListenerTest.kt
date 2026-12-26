@@ -32,6 +32,8 @@ import io.qalipsis.core.directives.CampaignAbortDirective
 import io.qalipsis.core.directives.TestDescriptiveDirective
 import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.orchestration.FactoryCampaignManager
+import io.qalipsis.core.factory.orchestration.MinionsKeeper
+import io.qalipsis.core.factory.orchestration.Runner
 import io.qalipsis.core.feedbacks.CampaignAbortFeedback
 import io.qalipsis.core.feedbacks.FeedbackStatus
 import io.qalipsis.test.coroutines.TestDispatcherProvider
@@ -52,6 +54,12 @@ internal class CampaignAbortDirectiveListenerTest {
 
     @RelaxedMockK
     private lateinit var factoryChannel: FactoryChannel
+
+    @RelaxedMockK
+    private lateinit var minionsKeeper: MinionsKeeper
+
+    @RelaxedMockK
+    private lateinit var runner: Runner
 
     @InjectMockKs
     private lateinit var listener: CampaignAbortDirectiveListener
@@ -91,38 +99,75 @@ internal class CampaignAbortDirectiveListenerTest {
     }
 
     @Test
-    fun `should process the directive and confirm when all is right`() = testCoroutineDispatcher.runTest {
-        val directive = CampaignAbortDirective(
-            campaignKey = "my-campaign",
-            channel = "broadcast",
-            scenarioNames = listOf("my-scenario-1", "my-scenario-2"),
-            abortRunningCampaign = AbortRunningCampaign()
-        )
-
-        // when
-        listener.notify(directive)
-
-        // then
-        coVerifyOrder {
-            factoryChannel.publishFeedback(
-                CampaignAbortFeedback(
-                    campaignKey = "my-campaign",
-                    status = FeedbackStatus.IN_PROGRESS,
-                    scenarioNames = listOf("my-scenario-1", "my-scenario-2")
-                )
+    fun `given a hard abort when processing the directive then the minions are interrupted with failures and it is confirmed`() =
+        testCoroutineDispatcher.runTest {
+            val directive = CampaignAbortDirective(
+                campaignKey = "my-campaign",
+                channel = "broadcast",
+                scenarioNames = listOf("my-scenario-1", "my-scenario-2"),
+                abortRunningCampaign = AbortRunningCampaign()
             )
-            factoryCampaignManager.shutdownScenario("my-campaign", "my-scenario-1")
-            factoryCampaignManager.shutdownScenario("my-campaign", "my-scenario-2")
-            factoryChannel.publishFeedback(
-                CampaignAbortFeedback(
-                    campaignKey = "my-campaign",
-                    status = FeedbackStatus.COMPLETED,
-                    scenarioNames = listOf("my-scenario-1", "my-scenario-2")
+
+            // when
+            listener.notify(directive)
+
+            // then
+            coVerifyOrder {
+                factoryChannel.publishFeedback(
+                    CampaignAbortFeedback(
+                        campaignKey = "my-campaign",
+                        status = FeedbackStatus.IN_PROGRESS,
+                        scenarioNames = listOf("my-scenario-1", "my-scenario-2")
+                    )
                 )
-            )
+                runner.failRecordsOfInterruptedMinions()
+                minionsKeeper.shutdownAll()
+                factoryCampaignManager.shutdownScenario("my-campaign", "my-scenario-1")
+                factoryCampaignManager.shutdownScenario("my-campaign", "my-scenario-2")
+                factoryChannel.publishFeedback(
+                    CampaignAbortFeedback(
+                        campaignKey = "my-campaign",
+                        status = FeedbackStatus.COMPLETED,
+                        scenarioNames = listOf("my-scenario-1", "my-scenario-2")
+                    )
+                )
+            }
+            confirmVerified(factoryCampaignManager, factoryChannel, runner, minionsKeeper)
         }
-        confirmVerified(factoryCampaignManager, factoryChannel)
-    }
+
+    @Test
+    fun `given a soft abort when processing the directive then the minions are left running and it is confirmed`() =
+        testCoroutineDispatcher.runTest {
+            val directive = CampaignAbortDirective(
+                campaignKey = "my-campaign",
+                channel = "broadcast",
+                scenarioNames = listOf("my-scenario-1"),
+                abortRunningCampaign = AbortRunningCampaign(hard = false)
+            )
+
+            // when
+            listener.notify(directive)
+
+            // then
+            coVerifyOrder {
+                factoryChannel.publishFeedback(
+                    CampaignAbortFeedback(
+                        campaignKey = "my-campaign",
+                        status = FeedbackStatus.IN_PROGRESS,
+                        scenarioNames = listOf("my-scenario-1")
+                    )
+                )
+                factoryCampaignManager.shutdownScenario("my-campaign", "my-scenario-1")
+                factoryChannel.publishFeedback(
+                    CampaignAbortFeedback(
+                        campaignKey = "my-campaign",
+                        status = FeedbackStatus.COMPLETED,
+                        scenarioNames = listOf("my-scenario-1")
+                    )
+                )
+            }
+            confirmVerified(factoryCampaignManager, factoryChannel, runner, minionsKeeper)
+        }
 
     @Test
     fun `should process the directive and fail when there is an exception`() = testCoroutineDispatcher.runTest {
@@ -146,6 +191,8 @@ internal class CampaignAbortDirectiveListenerTest {
                     scenarioNames = listOf("my-scenario-1", "my-scenario-2")
                 )
             )
+            runner.failRecordsOfInterruptedMinions()
+            minionsKeeper.shutdownAll()
             factoryCampaignManager.shutdownScenario("my-campaign", "my-scenario-1")
             factoryChannel.publishFeedback(
                 CampaignAbortFeedback(

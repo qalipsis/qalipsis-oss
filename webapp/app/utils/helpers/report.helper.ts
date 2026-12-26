@@ -91,41 +91,34 @@ export const ReportHelper = {
     })
   },
 
+  /**
+   * Converts the aggregation result into table rows, restricted to the data series selected for the table:
+   * the result may contain other series, such as the minions count, which are always requested.
+   */
   toReportDetailsTableData(
-      timeSeriesAggregationResult: { [seriesReference: string]: TimeSeriesValues },
+    timeSeriesAggregationResult: { [seriesReference: string]: TimeSeriesValues },
     dataSeries: DataSeries[],
     campaigns: CampaignOption[],
   ): ReportDetailsTableData[] {
-    const dataSeriesReferenceToDataSeries = keyBy(dataSeries, 'reference')
     const campaignKeyToName: Record<string, string> = Object.fromEntries(campaigns.map((c) => [c.key, c.name]))
 
-    return Object.keys(timeSeriesAggregationResult).reduce<ReportDetailsTableData[]>((acc, cur) => {
-      const reportTableDataComponents: ReportDetailsTableData[] = timeSeriesAggregationResult[
-        cur
-          ]!.values.map<ReportDetailsTableData>((res) => {
-        const formattedAggregatedValue = TimeSeriesHelper.toComposedValue(
-          dataSeriesReferenceToDataSeries[cur]!,
-          res.value,
-        )
-        const reportTableData: ReportDetailsTableData = {
-          id: `${res.campaign}_${cur}`,
-          seriesReference: cur,
-          seriesName: dataSeriesReferenceToDataSeries[cur]!.displayName,
+    return dataSeries.flatMap((series) =>
+      (timeSeriesAggregationResult[series.reference]?.values ?? []).map<ReportDetailsTableData>((res) => {
+        const elapsed = TimeframeHelper.isoStringToTargetTimeframeUnit(res.elapsed, 'SEC')
+        return {
+          id: `${res.campaign}_${series.reference}`,
+          seriesReference: series.reference,
+          seriesName: series.displayName,
           campaignKey: res.campaign,
           campaignName: campaignKeyToName[res.campaign]!,
-            start: res.start,
-          elapsed: TimeframeHelper.isoStringToTargetTimeframeUnit(res.elapsed, 'SEC'),
-          elapsedText: `${TimeframeHelper.isoStringToTargetTimeframeUnit(res.elapsed, 'SEC')} s`,
+          start: res.start,
+          elapsed,
+          elapsedText: `${elapsed} s`,
           value: res.value,
-            startText: TimeframeHelper.toSpecificFormat(new Date(res.start), 'dd/MM/yyyy, HH:mm:ss'),
-          valueDisplayText: formattedAggregatedValue.formattedText,
+          startText: TimeframeHelper.toSpecificFormat(new Date(res.start), 'dd/MM/yyyy, HH:mm:ss'),
+          valueDisplayText: TimeSeriesHelper.toComposedValue(series, res.value).formattedText,
         }
-
-        return reportTableData
-      })
-      acc.push(...reportTableDataComponents)
-
-      return acc
-    }, [])
+      }),
+    )
   },
 }

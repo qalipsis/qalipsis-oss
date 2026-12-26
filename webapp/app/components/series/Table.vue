@@ -39,8 +39,11 @@
       >
         <BasePermission :permissions="[PermissionConstant.WRITE_SERIES]">
           <Popover class="relative">
-            <PopoverButton class="outline-none">
-              <div class="flex items-center invisible group-hover:visible">
+            <PopoverButton
+              class="outline-none opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100"
+              :aria-label="`Actions of ${record.displayName}`"
+            >
+              <div class="flex items-center">
                 <BaseIcon
                   icon="qls-icon-menu"
                   class="text-2xl hover:text-primary-500 text-gray-700 dark:text-gray-200"
@@ -52,7 +55,9 @@
                 v-if="!record.disabled"
                 :class="TailwindClassConfig.menuWrapperBaseClass"
               >
-                <div
+                <button
+                  type="button"
+                  class="w-full"
                   :class="TailwindClassConfig.menuItemBaseClass"
                   @click="handleDeleteBtnClick(record as DataSeriesTableData)"
                 >
@@ -61,13 +66,15 @@
                     class="text-xl"
                   />
                   <span class="pl-2"> Delete </span>
-                </div>
+                </button>
               </div>
               <div
                 v-if="!record.disabled"
                 :class="TailwindClassConfig.menuWrapperBaseClass"
               >
-                <div
+                <button
+                  type="button"
+                  class="w-full"
                   :class="TailwindClassConfig.menuItemBaseClass"
                   @click="handleEditBtnClick(record as DataSeriesTableData)"
                 >
@@ -76,10 +83,12 @@
                     class="text-xl"
                   />
                   <span class="pl-2"> Edit </span>
-                </div>
+                </button>
               </div>
               <div :class="TailwindClassConfig.menuWrapperBaseClass">
-                <div
+                <button
+                  type="button"
+                  class="w-full"
                   :class="TailwindClassConfig.menuItemBaseClass"
                   @click="handleDuplicateBtnClick(record as DataSeriesTableData)"
                 >
@@ -88,7 +97,7 @@
                     class="text-xl"
                   />
                   <span class="pl-2"> Duplicate </span>
-                </div>
+                </button>
               </div>
             </PopoverPanel>
           </Popover>

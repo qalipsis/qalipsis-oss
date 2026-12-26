@@ -27,7 +27,10 @@ import assertk.assertions.any
 import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.prop
 import io.micronaut.data.model.Page
@@ -274,6 +277,23 @@ internal class PersistentCampaignServiceTest {
             campaignPreparator
         )
     }
+
+    @Test
+    internal fun `given a campaign with a message when it is closed as successful then no failure is reported`() =
+        testDispatcherProvider.run {
+            // given
+            coEvery { campaignConverter.convertToModel(any()) } returns relaxedMockk {
+                every { status } returns ExecutionStatus.SUCCESSFUL
+                every { failureReason } returns "Aborting campaign"
+            }
+            coEvery { campaignRepository.findByTenantAndKey("my-tenant", "my-campaign") } returns relaxedMockk()
+
+            // when
+            persistentCampaignService.close("my-tenant", "my-campaign", ExecutionStatus.SUCCESSFUL, null)
+
+            // then
+            coVerifyOnce { campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.SUCCESSFUL, null) }
+        }
 
     @Test
     internal fun `should returns the searched campaigns from the repository with default sorting`() =
@@ -537,6 +557,7 @@ internal class PersistentCampaignServiceTest {
                     prop(CampaignEntity::configurer).isEqualTo(199)
                     prop(CampaignEntity::aborter).isEqualTo(111)
                     prop(CampaignEntity::result).isEqualTo(ExecutionStatus.ABORTED)
+                    prop(CampaignEntity::end).isNull()
                 }
             }
         }
@@ -567,6 +588,7 @@ internal class PersistentCampaignServiceTest {
         coEvery { userProvider.findIdByUsername("my-aborter") } returns 111
         coEvery { campaignRepository.update(any()) } returnsArgument 0
         coEvery { scheduledCampaignsRegistry.cancelSchedule(any()) } returnsArgument 0
+        val beforeAbort = Instant.now()
 
         // when
         persistentCampaignService.abort("my-tenant", "my-aborter", "my-campaign")
@@ -590,6 +612,7 @@ internal class PersistentCampaignServiceTest {
                     prop(CampaignEntity::configurer).isEqualTo(199)
                     prop(CampaignEntity::aborter).isEqualTo(111)
                     prop(CampaignEntity::result).isEqualTo(ExecutionStatus.ABORTED)
+                    prop(CampaignEntity::end).isNotNull().isGreaterThanOrEqualTo(beforeAbort)
                 }
             }
         }

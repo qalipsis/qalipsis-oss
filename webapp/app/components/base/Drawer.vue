@@ -21,13 +21,21 @@
   >
     <div
       v-if="open"
+      role="dialog"
+      aria-modal="true"
+      :aria-labelledby="titleId"
       class="fixed top-0 right-0 z-20 p-6 h-full bg-white dark:bg-gray-900 shadow-lg translate-none"
       :style="{ width: drawerWidth }"
     >
       <section class="flex flex-col h-full">
         <header class="flex justify-between mb-2">
-          <BaseTitle :content="title" />
-          <div
+          <BaseTitle
+            :content="title"
+            :id="titleId"
+          />
+          <button
+            type="button"
+            aria-label="Close"
             class="w-10 h-10 cursor-pointer flex items-center justify-center"
             @click="handleCancelBtnClick"
           >
@@ -35,7 +43,7 @@
               icon="qls-icon-close"
               class="text-2xl hover:text-primary-500"
             ></BaseIcon>
-          </div>
+          </button>
         </header>
         <div class="flex-grow h-full overflow-auto">
           <slot></slot>
@@ -109,6 +117,9 @@ const props = defineProps<{
    */
   width?: number
 }>()
+
+const titleId = useId()
+
 const emit = defineEmits<{
   /**
    * Confirm button click event emitter.

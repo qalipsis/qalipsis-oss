@@ -127,13 +127,15 @@ class QalipsisBootstrap : Callable<Unit> {
         val applicationContextBuilder = contextInitializer.build()
         val appContext = QalipsisApplicationContext(contextInitializer.role)
 
-        exitCode = try {
+        var interruptionHook: ProcessInterruptionHook? = null
+        try {
             // Refer to Micronaut.start() for reference.
             // We use the direct builder of the application context here in order to better manage the
             // components to start (server or not) and when/how the application should exit.
             applicationContext = applicationContextBuilder.start()
             log.trace { "QALIPSIS context started" }
-            applicationContext.use {
+            interruptionHook = ProcessInterruptionHook(applicationContext).apply { register() }
+            exitCode = applicationContext.use {
                 log.trace { "Executing QALIPSIS" }
                 appContext.execute(it)
             }
@@ -142,6 +144,7 @@ class QalipsisBootstrap : Callable<Unit> {
             throw e
         } finally {
             appContext.shutdown()
+            interruptionHook?.complete(exitCode)
         }
     }
 

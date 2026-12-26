@@ -31,7 +31,6 @@ import io.qalipsis.api.constraints.PositiveDuration
 import io.qalipsis.api.context.DirectedAcyclicGraphName
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.api.exceptions.InvalidSpecificationException
-import io.qalipsis.api.lang.IdGenerator
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.retry.NoRetryPolicy
 import io.qalipsis.api.runtime.DirectedAcyclicGraph
@@ -44,6 +43,7 @@ import io.qalipsis.api.steps.ErrorProcessingStep
 import io.qalipsis.api.steps.SingletonStepSpecification
 import io.qalipsis.api.steps.Step
 import io.qalipsis.api.steps.StepCreationContextImpl
+import io.qalipsis.api.steps.StepNames
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.api.steps.StepSpecificationConverter
 import io.qalipsis.api.steps.StepSpecificationDecoratorConverter
@@ -57,7 +57,6 @@ import io.qalipsis.core.factory.orchestration.MinionsKeeper
 import io.qalipsis.core.factory.orchestration.Runner
 import io.qalipsis.core.factory.orchestration.ScenarioImpl
 import io.qalipsis.core.factory.orchestration.ScenarioRegistry
-import io.qalipsis.core.factory.orchestration.StepUtils.type
 import io.qalipsis.core.factory.steps.MinionsKeeperAware
 import io.qalipsis.core.factory.steps.PipeStep
 import io.qalipsis.core.factory.steps.RunnerAware
@@ -94,7 +93,6 @@ class FactoryInitializerImpl(
     stepSpecificationDecoratorConverters: List<StepSpecificationDecoratorConverter<*>>,
     private val runner: Runner,
     private val minionsKeeper: MinionsKeeper,
-    private val idGenerator: IdGenerator,
     private val dagTransitionStepFactory: DagTransitionStepFactory,
     private val factoryChannel: FactoryChannel,
     private val factoryConfiguration: FactoryConfiguration,
@@ -213,6 +211,7 @@ class FactoryInitializerImpl(
             factoryChannel = factoryChannel,
             localAssignmentStore = localAssignmentStore
         )
+        StepSpecificationNames.resolve(scenarioName, scenarioSpecification.rootSteps)
         scenarioRegistry.add(scenario)
 
         runBlocking(coroutineDispatcher) {
@@ -265,13 +264,16 @@ class FactoryInitializerImpl(
         if (parentDag != null && parentStep != null && stepsSpecifications.isEmpty()) {
             // Adds a PipeStep for security of concurrency between the executed steps and the completion of the DAG.
             // TODO This workaround should be removed in a later version.
-            val pipeStep = PipeStep<Any?>("__${buildNewStepName()}")
+            val pipeStep = PipeStep<Any?>(StepNames.technical("dag-end-pipe", parentDag.name, parentStep.name))
             parentDag.addStep(pipeStep)
             parentStep.addNext(pipeStep)
 
             // Adds a DeadEndStep step at the end of a DAG to notify that there is nothing after.
             val deadEndStep =
-                dagTransitionStepFactory.createDeadEnd("__${buildNewStepName()}" + "_dead-end", parentDag.name)
+                dagTransitionStepFactory.createDeadEnd(
+                    StepNames.technical("dead-end", parentDag.name, parentStep.name),
+                    parentDag.name
+                )
             parentDag.addStep(deadEndStep)
             pipeStep.addNext(deadEndStep)
         }
@@ -296,13 +298,17 @@ class FactoryInitializerImpl(
             ) {
                 // Adds a PipeStep for security of concurrency between the executed steps and the completion of the DAG.
                 // TODO This workaround should be removed in a later version.
-                val pipeStep = PipeStep<Any?>("__${buildNewStepName()}_pre-dag-transition")
+                val pipeStep = PipeStep<Any?>(
+                    StepNames.technical("pre-dag-transition", parentDag.name, parentStep.name, stepSpecification.name)
+                )
                 parentDag.addStep(pipeStep)
                 parentStep.addNext(pipeStep)
 
                 // Adds a DagTransitionStep step at the end of a DAG to notify the change to a new DAG.
                 val dagTransitionStep = dagTransitionStepFactory.createTransition(
-                    stepName = "__${buildNewStepName()}_transition",
+                    stepName = StepNames.technical(
+                        "dag-transition", parentDag.name, parentStep.name, stepSpecification.name
+                    ),
                     sourceDagId = parentDag.name,
                     targetDagId = stepSpecification.directedAcyclicGraphName,
                     notifyDagCompletion = notifyPotentialDagCompletion
@@ -366,7 +372,8 @@ class FactoryInitializerImpl(
             isRoot = isRoot,
             isSingleton = isSingleton,
             isUnderLoad = isUnderLoad,
-            tags = stepSpecification.tags
+            tags = stepSpecification.tags,
+            parent = parentDag?.name
         )
     }
 
@@ -393,27 +400,10 @@ class FactoryInitializerImpl(
                     false
                 }
             }?.let { converter ->
-                addMissingStepName(context.stepSpecification)
                 @Suppress("UNCHECKED_CAST")
                 (converter as StepSpecificationConverter<StepSpecification<Any?, Any?, *>>).convert<Any?, Any?>(context)
             }
     }
-
-    /**
-     * Adds a random name to the step if none was specified.
-     */
-    @KTestable
-    private fun addMissingStepName(spec: StepSpecification<Any?, Any?, *>) {
-        if (spec.name.isBlank()) {
-            // Generates a name with an underscore to specify an anonymous one.
-            spec.name = "_${spec.type}-${buildNewStepName()}"
-        } else if (spec.name == "__") {
-            // If the user specified a hidden name, the hidden aspect is kept.
-            spec.name = "__${spec.type}-${buildNewStepName()}"
-        }
-    }
-
-    private fun buildNewStepName() = idGenerator.short()
 
     @KTestable
     private suspend fun decorateStep(context: StepCreationContextImpl<StepSpecification<Any?, Any?, *>>) {

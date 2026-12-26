@@ -3,6 +3,14 @@ hazelcast:
     - hazelcast-default.yaml
 
   serialization:
+    # The heads only exchange String values and IdentifiedDataSerializable instances, created by the factories below:
+    # Java serialization is restricted to Hazelcast and the JDK, the classes of the default allow list. The default
+    # deny list of the known gadget classes is kept.
+    java-serialization-filter:
+      defaults-disabled: false
+      whitelist:
+        prefix:
+          - com.hazelcast.
     data-serializable-factories:
       - factory-id: 1
         class-name: io.qalipsis.core.head.campaign.states.DistributedDelayedFeedbackManager$DelayedFeedbackTaskFactory

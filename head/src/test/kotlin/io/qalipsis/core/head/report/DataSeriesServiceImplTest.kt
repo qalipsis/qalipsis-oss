@@ -49,6 +49,8 @@ import io.qalipsis.api.query.QueryAggregationOperator
 import io.qalipsis.api.query.QueryClause
 import io.qalipsis.api.query.QueryClauseOperator
 import io.qalipsis.api.query.QueryDescription
+import io.qalipsis.api.report.DataField
+import io.qalipsis.api.report.DataFieldType
 import io.qalipsis.core.head.jdbc.entity.DataSeriesEntity
 import io.qalipsis.core.head.jdbc.entity.DataSeriesFilterEntity
 import io.qalipsis.core.head.jdbc.repository.DataSeriesRepository
@@ -114,6 +116,7 @@ internal class DataSeriesServiceImplTest {
             coEvery { userProvider.findIdByUsername("my-user") } returns 456L
             coEvery { idGenerator.short() } returns "the-reference"
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
 
             val dataSeries = DataSeriesCreationRequest(
                 displayName = "the-name",
@@ -214,8 +217,10 @@ internal class DataSeriesServiceImplTest {
             coEvery { userProvider.findIdByUsername("my-user") } returns 456L
             coEvery { idGenerator.short() } returns "the-reference"
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             val dataSeries = DataSeriesCreationRequest(
                 displayName = "the-name",
+                sharingMode = SharingMode.WRITE,
                 dataType = DataType.EVENTS,
                 valueName = "my-event",
                 color = "#ff761c",
@@ -234,7 +239,7 @@ internal class DataSeriesServiceImplTest {
                 prop(DataSeries::reference).isEqualTo("the-reference")
                 prop(DataSeries::creator).isEqualTo("my-user")
                 prop(DataSeries::displayName).isEqualTo("the-name")
-                prop(DataSeries::sharingMode).isEqualTo(SharingMode.READONLY)
+                prop(DataSeries::sharingMode).isEqualTo(SharingMode.WRITE)
                 prop(DataSeries::dataType).isEqualTo(DataType.EVENTS)
                 prop(DataSeries::valueName).isEqualTo("my-event")
                 prop(DataSeries::valueName).isEqualTo("my-event")
@@ -276,7 +281,7 @@ internal class DataSeriesServiceImplTest {
                         prop(DataSeriesEntity::tenantId).isEqualTo(123L)
                         prop(DataSeriesEntity::creatorId).isEqualTo(456L)
                         prop(DataSeriesEntity::displayName).isEqualTo("the-name")
-                        prop(DataSeriesEntity::sharingMode).isEqualTo(SharingMode.READONLY)
+                        prop(DataSeriesEntity::sharingMode).isEqualTo(SharingMode.WRITE)
                         prop(DataSeriesEntity::dataType).isEqualTo(DataType.EVENTS)
                         prop(DataSeriesEntity::valueName).isEqualTo("my-event")
                         prop(DataSeriesEntity::color).isEqualTo("#FF761C")
@@ -294,6 +299,86 @@ internal class DataSeriesServiceImplTest {
                         prop(DataSeriesEntity::query).isEqualTo("the-query")
                         prop(DataSeriesEntity::colorOpacity).isNull()
                     }
+                })
+            }
+        }
+
+    @Test
+    internal fun `given filters on fields and tags when creating a data series then fields are kept and tags are prefixed once`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { dataSeriesRepository.existsByTenantReferenceAndDisplayNameAndIdNot(any(), any(), any()) } returns false
+            coEvery { dataSeriesRepository.save(any()) } returnsArgument 0
+            coEvery { tenantProvider.findIdByReference("my-tenant") } returns 123L
+            coEvery { userProvider.findIdByUsername("my-user") } returns 456L
+            coEvery { idGenerator.short() } returns "the-reference"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
+            coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-query"
+            val dataSeries = DataSeriesCreationRequest(
+                displayName = "the-name",
+                dataType = DataType.EVENTS,
+                valueName = "my-event",
+                color = null,
+                filters = setOf(
+                    DataSeriesFilter("number", QueryClauseOperator.IS_GREATER_THAN, "12"),
+                    DataSeriesFilter("tag.step", QueryClauseOperator.IS, "the-step"),
+                    DataSeriesFilter("tags.zone", QueryClauseOperator.IS, "the-zone"),
+                    DataSeriesFilter("status", QueryClauseOperator.IS_NOT, "ok")
+                ),
+                fieldName = null,
+                aggregationOperation = null,
+                timeframeUnit = null,
+                displayFormat = null
+            )
+
+            // when
+            dataSeriesService.create(creator = "my-user", tenant = "my-tenant", dataSeries = dataSeries)
+
+            // then
+            coVerifyOrder {
+                dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event")
+                dataProvider.createQuery("my-tenant", DataType.EVENTS, withArg {
+                    assertThat(it.filters.toList()).containsExactly(
+                        QueryClause("number", QueryClauseOperator.IS_GREATER_THAN, "12"),
+                        QueryClause("tag.step", QueryClauseOperator.IS, "the-step"),
+                        QueryClause("tags.zone", QueryClauseOperator.IS, "the-zone"),
+                        QueryClause("tag.status", QueryClauseOperator.IS_NOT, "ok"),
+                        QueryClause("name", QueryClauseOperator.IS, "my-event")
+                    )
+                })
+            }
+        }
+
+    @Test
+    internal fun `given no filter when creating a data series then the fields are not listed`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { dataSeriesRepository.existsByTenantReferenceAndDisplayNameAndIdNot(any(), any(), any()) } returns false
+            coEvery { dataSeriesRepository.save(any()) } returnsArgument 0
+            coEvery { tenantProvider.findIdByReference("my-tenant") } returns 123L
+            coEvery { userProvider.findIdByUsername("my-user") } returns 456L
+            coEvery { idGenerator.short() } returns "the-reference"
+            coEvery { dataProvider.createQuery("my-tenant", DataType.METERS, any()) } returns "the-query"
+            val dataSeries = DataSeriesCreationRequest(
+                displayName = "the-name",
+                dataType = DataType.METERS,
+                valueName = "my-meter",
+                color = null,
+                filters = emptySet(),
+                fieldName = "count",
+                aggregationOperation = null,
+                timeframeUnit = null,
+                displayFormat = null
+            )
+
+            // when
+            dataSeriesService.create(creator = "my-user", tenant = "my-tenant", dataSeries = dataSeries)
+
+            // then
+            coVerifyNever { dataProvider.listFields(any(), any(), any()) }
+            coVerifyOnce {
+                dataProvider.createQuery("my-tenant", DataType.METERS, withArg {
+                    assertThat(it.filters.toList()).containsExactly(QueryClause("name", QueryClauseOperator.IS, "my-meter"))
                 })
             }
         }
@@ -510,6 +595,7 @@ internal class DataSeriesServiceImplTest {
                 )
             } returns false
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the new query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             coEvery { dataSeriesRepository.update(any()) } returnsArgument 0
             val entity = DataSeriesEntity(
                 id = 6432,
@@ -670,6 +756,7 @@ internal class DataSeriesServiceImplTest {
             } returns false
             coEvery { dataSeriesRepository.update(any()) } returnsArgument 0
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the new query"
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             val entity = DataSeriesEntity(
                 id = 6432,
                 version = Instant.now(),
@@ -1742,7 +1829,10 @@ internal class DataSeriesServiceImplTest {
                 valueName = "my-meter",
                 sharingMode = SharingMode.READONLY,
                 color = "#FF761C",
-                filters = setOf(DataSeriesFilterEntity("field-1", QueryClauseOperator.IS_IN, "A,B")),
+                filters = setOf(
+                    DataSeriesFilterEntity("field-1", QueryClauseOperator.IS_IN, "A,B"),
+                    DataSeriesFilterEntity("count", QueryClauseOperator.IS_GREATER_THAN, "10")
+                ),
                 fieldName = "the field",
                 aggregationOperation = QueryAggregationOperator.COUNT,
                 timeframeUnitMs = 2_000,
@@ -1774,12 +1864,12 @@ internal class DataSeriesServiceImplTest {
                 pageable,
                 2
             )
-            coEvery { dataSeriesRepository.saveAll(any<Iterable<DataSeriesEntity>>()) } answers {
-                flowOf(*firstArg<Iterable<DataSeriesEntity>>().toList().toTypedArray())
-            }
+            coEvery { dataSeriesRepository.update(any<DataSeriesEntity>()) } answers { firstArg() }
             coEvery { tenantProvider.findReferenceById(any()) } returns "my-tenant"
             coEvery { dataProvider.createQuery("my-tenant", DataType.METERS, any()) } returns "the-updated-query-1"
             coEvery { dataProvider.createQuery("my-tenant", DataType.EVENTS, any()) } returns "the-updated-query-2"
+            coEvery { dataProvider.listFields("my-tenant", DataType.METERS, "my-meter") } returns METER_FIELDS
+            coEvery { dataProvider.listFields("my-tenant", DataType.EVENTS, "my-event") } returns EVENT_FIELDS
             excludeRecords { dataProvider.toString() }
 
             // when
@@ -1793,6 +1883,7 @@ internal class DataSeriesServiceImplTest {
                         QueryDescription(
                             filters = listOf(
                                 QueryClause("tag.field-1", QueryClauseOperator.IS_IN, "A,B"),
+                                QueryClause("count", QueryClauseOperator.IS_GREATER_THAN, "10"),
                                 QueryClause("name", QueryClauseOperator.IS, "my-meter")
                             ),
                             fieldName = "the field",
@@ -1814,12 +1905,68 @@ internal class DataSeriesServiceImplTest {
                         )
                     )
                 })
-                dataSeriesRepository.saveAll(
-                    listOf(
-                        dataSeriesEntity1.copy(query = "the-updated-query-1"),
-                        dataSeriesEntity2.copy(query = "the-updated-query-2")
-                    )
-                )
+                dataSeriesRepository.update(dataSeriesEntity1.copy(query = "the-updated-query-1"))
+                dataSeriesRepository.update(dataSeriesEntity2.copy(query = "the-updated-query-2"))
+            }
+        }
+
+    @Test
+    internal fun `should remove the query of a data series that cannot be refreshed and refresh the others`() =
+        testDispatcherProvider.runTest {
+            // given
+            val dataSeriesServiceImpl = DataSeriesServiceImpl(
+                dataSeriesRepository,
+                tenantProvider,
+                userProvider,
+                idGenerator,
+                dataProvider,
+                this
+            )
+            val dataSeriesEntity1 = DataSeriesEntity(
+                id = -1,
+                version = Instant.now(),
+                reference = "my-data-series-1",
+                tenantId = -1,
+                creatorId = 3912L,
+                displayName = "the-name-1",
+                dataType = DataType.METERS,
+                valueName = "my-meter",
+                color = null,
+                filters = emptySet(),
+                fieldName = "percentile_1'",
+                aggregationOperation = QueryAggregationOperator.AVERAGE,
+                timeframeUnitMs = null,
+                displayFormat = null,
+                query = "the former query"
+            )
+            val dataSeriesEntity2 = dataSeriesEntity1.copy(
+                id = -2,
+                reference = "my-data-series-2",
+                displayName = "the-name-2",
+                fieldName = "value"
+            )
+            coEvery { dataSeriesRepository.findAll(any()) } returns Page.of(
+                listOf(dataSeriesEntity1, dataSeriesEntity2),
+                Pageable.from(0, 10),
+                2
+            )
+            coEvery { dataSeriesRepository.update(any<DataSeriesEntity>()) } answers { firstArg() }
+            coEvery { tenantProvider.findReferenceById(any()) } returns "my-tenant"
+            coEvery { dataProvider.listFields("my-tenant", DataType.METERS, "my-meter") } returns METER_FIELDS
+            coEvery {
+                dataProvider.createQuery("my-tenant", DataType.METERS, match { it.fieldName == "percentile_1'" })
+            } throws IllegalArgumentException("Invalid field")
+            coEvery {
+                dataProvider.createQuery("my-tenant", DataType.METERS, match { it.fieldName == "value" })
+            } returns "the-updated-query-2"
+
+            // when
+            dataSeriesServiceImpl.refresh()
+
+            // then
+            coVerify {
+                dataSeriesRepository.update(dataSeriesEntity1.copy(query = null))
+                dataSeriesRepository.update(dataSeriesEntity2.copy(query = "the-updated-query-2"))
             }
         }
 
@@ -1893,4 +2040,10 @@ internal class DataSeriesServiceImplTest {
         }
     }
 
+    private companion object {
+
+        val EVENT_FIELDS = listOf(DataField("number", DataFieldType.NUMBER), DataField("duration_nano", DataFieldType.NUMBER))
+
+        val METER_FIELDS = listOf(DataField("count", DataFieldType.NUMBER), DataField("value", DataFieldType.NUMBER))
+    }
 }

@@ -114,6 +114,10 @@ dependencies {
 }
 
 tasks {
+    withType<Test> {
+        systemProperty("qalipsis.expected-version", project.version.toString())
+    }
+
     register<JavaExec>("runQalipsis") {
         group = "application"
         description = "Starts QALIPSIS standalone, for PostgreSQL"

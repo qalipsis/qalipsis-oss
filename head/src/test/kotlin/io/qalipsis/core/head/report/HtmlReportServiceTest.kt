@@ -31,6 +31,7 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.slot
 import io.mockk.verify
 import io.qalipsis.api.report.ExecutionStatus
+import io.qalipsis.api.report.TimeSeriesMeter
 import io.qalipsis.core.head.model.CampaignExecutionDetails
 import io.qalipsis.core.head.model.ScenarioExecutionDetails
 import io.qalipsis.core.head.model.Zone
@@ -82,6 +83,7 @@ internal class HtmlReportServiceTest {
         assertThat(ctx.getVariable("title")).isEqualTo("My Title")
         assertThat(ctx.getVariable("campaigns")).isEqualTo(campaigns)
         assertThat(ctx.getVariable("version")).isEqualTo("2.5.1")
+        assertThat(ctx.getVariable("meterRows")).isEqualTo(HtmlReportMeterRows)
         val generatedTime = (ctx.getVariable("generatedTime") as ZonedDateTime).toInstant()
         assertThat(generatedTime).isNotNull()
         // generatedTime should be between beforeCall and afterCall
@@ -174,13 +176,42 @@ internal class HtmlReportServiceTest {
         assertThat(result).contains("40%")
     }
 
+    @Test
+    internal fun `should render the meters grouped by name and ordered by zone`() {
+        // given — real Thymeleaf engine, no mocks
+        val realEngine = TemplateBeanFactory().templateEngine()
+        val service = HtmlReportService(realEngine, "1.5.0")
+        val now = Instant.now()
+        val campaign = minimalDetails(
+            key = "camp-meters",
+            meters = listOf(
+                TimeSeriesMeter(name = "step-execution", timestamp = now, type = "timer", count = 3000, tags = mapOf("status" to "completed")),
+                TimeSeriesMeter(name = "step-execution", timestamp = now, type = "timer", count = 0, tags = mapOf("status" to "failed")),
+                TimeSeriesMeter(name = "requests", timestamp = now, type = "counter", count = 5, tags = mapOf("zone" to "eu")),
+                TimeSeriesMeter(name = "requests", timestamp = now, type = "counter", count = 5),
+            )
+        )
+
+        // when
+        val result = service.render("My Report", listOf(campaign))
+
+        // then the name is displayed once per name, the tags once per group and the zone on its row.
+        assertThat(Regex(">step-execution<").findAll(result).count()).isEqualTo(1)
+        assertThat(result).contains(">status=completed<")
+        assertThat(result).contains(">status=failed<")
+        assertThat(result).contains("mtt-subgroup")
+        assertThat(Regex(">requests<").findAll(result).count()).isEqualTo(1)
+        assertThat(result).contains(">zone=eu<")
+    }
+
     // ---------------------------------------------------------------------------
     // Helper
     // ---------------------------------------------------------------------------
 
     private fun minimalDetails(
         key: String,
-        scenarios: List<ScenarioExecutionDetails> = emptyList()
+        scenarios: List<ScenarioExecutionDetails> = emptyList(),
+        meters: List<TimeSeriesMeter> = emptyList(),
     ): CampaignExecutionDetails = CampaignExecutionDetails(
         version = Instant.now(),
         key = key,
@@ -197,7 +228,7 @@ internal class HtmlReportServiceTest {
         successfulExecutions = null,
         failedExecutions = null,
         scenarios = scenarios,
-        meters = emptyList()
+        meters = meters
     )
 
     private fun scenarioWithZoneDistribution(zoneDistribution: Map<String, Int>) = ScenarioExecutionDetails(

@@ -265,8 +265,8 @@ internal class ReportFileBuilderTest {
             maxEnd = Instant.parse("2023-05-18T16:31:47.445312Z"),
             maxDurationSec = 42L
         )
-        coEvery { timeSeriesDataQueryService.render(any(), any(), any()) } returns aggregationResult
-        coEvery { timeSeriesDataQueryService.search(any(), any(), any()) } returns tableData
+        coEvery { timeSeriesDataQueryService.render(any(), any(), any()) } returns TimeSeriesQueryResult(aggregationResult)
+        coEvery { timeSeriesDataQueryService.search(any(), any(), any()) } returns TimeSeriesQueryResult(tableData)
         coEvery { zoneRepository.findAll() } returns zones
         coEvery { campaignRepository.findInstantsAndDuration(any(), any()) } returns campaignsInstantsAndDuration
 
@@ -335,8 +335,8 @@ internal class ReportFileBuilderTest {
             maxEnd = Instant.parse("2023-05-18T16:31:47.445312Z"),
             maxDurationSec = 42L
         )
-        coEvery { timeSeriesDataQueryService.render(any(), any(), any()) } returns emptyMap()
-        coEvery { timeSeriesDataQueryService.search(any(), any(), any()) } returns emptyMap()
+        coEvery { timeSeriesDataQueryService.render(any(), any(), any()) } returns TimeSeriesQueryResult(emptyMap())
+        coEvery { timeSeriesDataQueryService.search(any(), any(), any()) } returns TimeSeriesQueryResult(emptyMap())
         val campaignInFrance = CampaignReportData(
             name = "campaign-1",
             result = ExecutionStatus.SUCCESSFUL,

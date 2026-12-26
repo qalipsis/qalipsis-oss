@@ -59,6 +59,17 @@ interface StepSpecificationRegistry : ScenarioSpecification {
     fun buildDagId(parent: DirectedAcyclicGraphName? = null): DirectedAcyclicGraphName
 
     /**
+     * Generates a name for a step that has to be referenced by its name while the scenario is described, but was not
+     * named by the user.
+     *
+     * The name only depends on the scenario and on the order of the generations, so it is the same at each load of
+     * the scenario, whatever the JVM.
+     *
+     * @param role short description of the step, used in the generated name
+     */
+    fun generateStepName(role: String): StepName
+
+    /**
      * Adds the step as root of the scenario and assign a relevant [StepSpecification.directedAcyclicGraphName].
      */
     fun add(step: StepSpecification<*, *, *>)

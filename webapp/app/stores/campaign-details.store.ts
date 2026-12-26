@@ -10,6 +10,7 @@ interface CampaignDetailsStoreState {
   }
   chartOptions: ApexOptions | null
   chartDataSeries: ApexAxisChartSeries
+  appliedWindow?: AppliedTimeWindow
   isLoadingChart: boolean
 }
 
@@ -25,6 +26,7 @@ export const useCampaignDetailsStore = defineStore('CampaignDetails', {
       },
       chartOptions: null,
       chartDataSeries: [],
+      appliedWindow: undefined,
       isLoadingChart: false,
     }
   },
@@ -51,13 +53,13 @@ export const useCampaignDetailsStore = defineStore('CampaignDetails', {
       this.isLoadingChart = true
       const { fetchTimeSeriesAggregation } = useTimeSeriesApi()
       const { withFieldUnits } = useDataSeriesApi()
-      const [aggregationResult, dataSeries] = await Promise.all([
+      const [aggregation, dataSeries] = await Promise.all([
         fetchTimeSeriesAggregation(queryParams),
         withFieldUnits(this.selectedDataSeries),
       ])
 
       // Converts the aggregation result to the chart data.
-      const chartData = CampaignHelper.toChartData(aggregationResult, dataSeries, campaignDetails)
+      const chartData = CampaignHelper.toChartData(aggregation.values, dataSeries, campaignDetails)
 
       // Updates the x axis range if the time range min and max are defined
       if (this.timeRange.min) {
@@ -70,6 +72,7 @@ export const useCampaignDetailsStore = defineStore('CampaignDetails', {
 
       this.chartDataSeries = chartData.chartDataSeries
       this.chartOptions = chartData.chartOptions
+      this.appliedWindow = aggregation.appliedWindow
       this.isLoadingChart = false
     },
   },

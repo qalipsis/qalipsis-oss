@@ -94,6 +94,12 @@ class StepContextImpl<IN, OUT>(
         }
     }
 
+    /**
+     * Count of records generated in the output and not consumed yet.
+     */
+    val pendingOutputRecordsCount: Long
+        get() = bufferedOutputRecords?.get() ?: 0L
+
     suspend fun consume(block: suspend (StepContext.StepOutputRecord<OUT>) -> Unit) {
         for (outputRecord in output as Channel<StepContext.StepOutputRecord<OUT>>) {
             try {

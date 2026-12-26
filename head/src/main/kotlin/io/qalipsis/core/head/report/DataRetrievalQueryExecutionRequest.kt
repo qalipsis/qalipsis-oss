@@ -36,6 +36,7 @@ import java.time.Instant
  * @property aggregationTimeframe duration of the time-buckets to perform the corresponding aggregations, in order to select rounded ranges that match the aggregation buckets
  * @property page 0-based index of the page of records to retrieve
  * @property size maximum count of records to retrieve in the current page, defaults to 500
+ * @property sort direction of the sorting of the records by time (asc or desc, case-insensitive), defaults to the order of the [io.qalipsis.api.report.TimeSeriesDataProvider]
  *
  * @author Eric Jessé
  */

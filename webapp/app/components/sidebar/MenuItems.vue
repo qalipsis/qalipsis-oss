@@ -1,9 +1,10 @@
 <template>
   <section>
-    <div
+    <NuxtLink
+      to="/"
+      aria-label="Home"
       class="flex items-center pl-3 h-28 cursor-pointer w-full"
       @mouseenter="hoveredMenuItemId = ''"
-      @click="handleMenuItemClick('', '')"
     >
       <div class="w-12 h-12 flex items-center pl-2">
         <BaseIcon
@@ -17,7 +18,7 @@
       >
         QALIPSIS
       </div>
-    </div>
+    </NuxtLink>
     <ul class="relative">
       <template v-for="menuItem in menuItems">
         <div
@@ -31,10 +32,13 @@
           <li
             class="relative"
             @mouseenter="hoveredMenuItemId = menuItem.id"
+            @focusin="hoveredMenuItemId = menuItem.id"
           >
-            <div
-              class="peer relative hover:bg-primary-50 dark:hover:bg-gray-800"
-              @click="!menuItem.subMenuItems && handleMenuItemClick(menuItem.id, menuItem.path)"
+            <component
+              :is="menuItem.subMenuItems ? 'button' : NuxtLink"
+              v-bind="entryAttributes(menuItem)"
+              class="peer relative block w-full text-left hover:bg-primary-50 dark:hover:bg-gray-800"
+              @click="menuItem.subMenuItems && (hoveredMenuItemId = menuItem.id)"
             >
               <div
                 class="flex items-center h-16 cursor-pointer pl-4 hover:text-primary-500"
@@ -53,7 +57,7 @@
                   {{ menuItem.text }}
                 </div>
               </div>
-            </div>
+            </component>
             <div
               v-if="collapsed && !menuItem.subMenuItems"
               class="hidden absolute top-2 h-12 peer-hover:flex items-center px-4 w-fit left-20 z-20 text-primary-50 bg-primary-950/80 shadow-xl rounded-lg"
@@ -73,16 +77,20 @@
             >
               <template v-for="subMenuItem in menuItem.subMenuItems">
                 <BasePermission :permissions="subMenuItem.permissions">
-                  <li
-                    class="h-14 flex items-center justify-center cursor-pointer rounded-lg px-4 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-gray-800"
-                    :class="{
-                      'bg-primary-50 text-primary-500 dark:bg-gray-800': subMenuItem.id === activeSubMenuItemId,
-                    }"
-                    @click="handleSubMenuItemClick(menuItem.id, subMenuItem.id, subMenuItem.path)"
-                  >
-                    <div class="min-w-32">
-                      {{ subMenuItem.text }}
-                    </div>
+                  <li>
+                    <NuxtLink
+                      :to="`/${subMenuItem.path}`"
+                      :aria-current="subMenuItem.id === activeSubMenuItemId ? 'page' : undefined"
+                      class="h-14 flex items-center justify-center cursor-pointer rounded-lg px-4 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-gray-800"
+                      :class="{
+                        'bg-primary-50 text-primary-500 dark:bg-gray-800': subMenuItem.id === activeSubMenuItemId,
+                      }"
+                      @click="hoveredMenuItemId = ''"
+                    >
+                      <div class="min-w-32">
+                        {{ subMenuItem.text }}
+                      </div>
+                    </NuxtLink>
                   </li>
                 </BasePermission>
               </template>
@@ -95,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-const router = useRouter()
+const route = useRoute()
 
 const props = defineProps<{
   /**
@@ -109,40 +117,40 @@ const props = defineProps<{
   collapsed: boolean
 }>()
 
-const activeMenuItemId = ref('')
-const activeSubMenuItemId = ref('')
 const hoveredMenuItemId = ref('')
 
-onMounted(() => {
-  const activeMenuItem = props.menuItems.find((menuItem) => {
-    const routePath = router.currentRoute.value.fullPath
-    return (
-      routePath.includes(menuItem.path) ||
-      menuItem.subMenuItems?.some((subMenuItem) => routePath.includes(subMenuItem.path))
-    )
-  })
+const isOnPage = (path: string) => route.fullPath.includes(path)
 
-  if (activeMenuItem) {
-    activeMenuItemId.value = activeMenuItem.id
-  }
-})
+// Derived from the route, so that the active entry follows any navigation, not only the clicks in the menu.
+const activeMenuItem = computed(() =>
+  props.menuItems.find(
+    (menuItem) => isOnPage(menuItem.path) || menuItem.subMenuItems?.some((subMenuItem) => isOnPage(subMenuItem.path)),
+  ),
+)
+const activeMenuItemId = computed(() => activeMenuItem.value?.id ?? '')
+const activeSubMenuItemId = computed(
+  () => activeMenuItem.value?.subMenuItems?.find((subMenuItem) => isOnPage(subMenuItem.path))?.id ?? '',
+)
+
+const NuxtLink = resolveComponent('NuxtLink')
 
 /**
- * Navigates to the page when clicking the button.
- *
- * @param path The path url to be navigated
+ * Attributes of a menu entry: a link to its page, or a button opening its sub-menu.
+ * The text is the accessible name when the sidebar is collapsed and only the icon is visible.
  */
-const handleMenuItemClick = (menuItemId: string, path: string) => {
-  activeMenuItemId.value = menuItemId
-  activeSubMenuItemId.value = ''
-  navigateTo(`/${path}`)
-}
-
-const handleSubMenuItemClick = (menuItemId: string, subMenuItemId: string, path: string) => {
-  activeMenuItemId.value = menuItemId
-  activeSubMenuItemId.value = subMenuItemId
-  // Sets the hover item id to be empty to hide the sub menu.
-  hoveredMenuItemId.value = ''
-  navigateTo(`/${path}`)
+const entryAttributes = (menuItem: SidebarMenuItem) => {
+  const ariaLabel = props.collapsed ? menuItem.text : undefined
+  return menuItem.subMenuItems
+    ? {
+        type: 'button',
+        'aria-label': ariaLabel,
+        'aria-haspopup': 'true',
+        'aria-expanded': hoveredMenuItemId.value === menuItem.id,
+      }
+    : {
+        to: `/${menuItem.path}`,
+        'aria-label': ariaLabel,
+        'aria-current': activeMenuItemId.value === menuItem.id ? 'page' : undefined,
+      }
 }
 </script>

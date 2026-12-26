@@ -6,6 +6,8 @@
         :checked="darkThemeEnabled"
         v-model="darkThemeEnabled"
         type="checkbox"
+        role="switch"
+        aria-label="Dark mode"
         class="peer appearance-none w-11 h-6 rounded-full bg-primary-200 checked:bg-gray-600 cursor-pointer transition-colors duration-300"
         @change="toggleTheme"
       />

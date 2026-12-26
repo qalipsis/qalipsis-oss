@@ -56,6 +56,7 @@ class HtmlReportService(
             setVariable("generatedTime", Instant.now().atZone(ZoneOffset.UTC))
             setVariable("UTC", ZoneOffset.UTC)
             setVariable("version", version)
+            setVariable("meterRows", HtmlReportMeterRows)
         }
         return templateEngine.process(TEMPLATE_NAME, context)
     }

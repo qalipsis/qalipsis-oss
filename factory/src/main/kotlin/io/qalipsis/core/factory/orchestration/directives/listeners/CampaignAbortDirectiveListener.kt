@@ -31,6 +31,8 @@ import io.qalipsis.core.directives.Directive
 import io.qalipsis.core.factory.communication.DirectiveListener
 import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.orchestration.FactoryCampaignManager
+import io.qalipsis.core.factory.orchestration.MinionsKeeper
+import io.qalipsis.core.factory.orchestration.Runner
 import io.qalipsis.core.feedbacks.CampaignAbortFeedback
 import io.qalipsis.core.feedbacks.FeedbackStatus
 import jakarta.inject.Singleton
@@ -45,7 +47,9 @@ import org.slf4j.event.Level
 @Requires(env = [ExecutionEnvironments.FACTORY, ExecutionEnvironments.STANDALONE])
 class CampaignAbortDirectiveListener(
     private val factoryCampaignManager: FactoryCampaignManager,
-    private val factoryChannel: FactoryChannel
+    private val factoryChannel: FactoryChannel,
+    private val minionsKeeper: MinionsKeeper,
+    private val runner: Runner
 ) : DirectiveListener<CampaignAbortDirective> {
 
     @LogInputAndOutput(level = Level.DEBUG)
@@ -64,6 +68,11 @@ class CampaignAbortDirectiveListener(
         factoryChannel.publishFeedback(feedback)
 
         try {
+            if (directive.abortRunningCampaign.hard) {
+                // The records the minions cannot process any longer are failures of the campaign.
+                runner.failRecordsOfInterruptedMinions()
+                minionsKeeper.shutdownAll()
+            }
             directive.scenarioNames.forEach {
                 factoryCampaignManager.shutdownScenario(directive.campaignKey, it)
             }

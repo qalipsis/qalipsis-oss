@@ -22,17 +22,19 @@
 package io.qalipsis.core.head.report
 
 import io.qalipsis.api.context.CampaignKey
+import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.report.TimeSeriesDataProvider
 import io.qalipsis.api.report.TimeSeriesMeter
 import jakarta.annotation.Nullable
 import jakarta.inject.Singleton
+import kotlinx.coroutines.CancellationException
 
 /**
  * Helper that fetches all campaign meters from an available [TimeSeriesDataProvider] and distributes
  * them by scenario and step so that each level of the execution report receives only the relevant subset.
  *
  * When no [TimeSeriesDataProvider] is present in the context (e.g., transient standalone mode without
- * H2 or PostgreSQL), the result contains only empty lists.
+ * H2 or PostgreSQL) or when it fails, the result contains only empty lists.
  *
  * @author Eric Jessé
  */
@@ -42,19 +44,20 @@ class CampaignMeterEnricher(@Nullable private val timeSeriesDataProvider: TimeSe
     /**
      * Loads all meters for the given campaigns and partitions them by campaign, then by scenario and step.
      *
+     * The meters are not restricted to the scenarios of the campaigns, so that the meters without scenario
+     * are kept for the campaign level. A meter without scenario (or with a blank one) is a campaign meter,
+     * a meter of a scenario without step (or with a blank one) is a scenario meter.
+     *
      * @param tenant the reference of the tenant owning the data.
      * @param campaignKeys the unique keys of the campaigns; must not be empty.
-     * @param scenarioNames names of the scenarios executed during the campaigns.
      * @return a map from campaign key to [MeterDistribution] ready to be applied to each campaign's report.
      */
     suspend fun distribute(
         tenant: String,
-        campaignKeys: Collection<CampaignKey>,
-        scenarioNames: Collection<String>
+        campaignKeys: Collection<CampaignKey>
     ): Map<CampaignKey, MeterDistribution> {
         if (campaignKeys.isEmpty()) return emptyMap()
-        val all = timeSeriesDataProvider
-            ?.retrieveCampaignMeters(tenant, campaignKeys, scenarioNames)
+        val all = retrieveMeters(tenant, campaignKeys)
             ?: return campaignKeys.associateWith { MeterDistribution(emptyList(), emptyMap(), emptyMap()) }
 
         val byCampaign = all.groupBy { it.campaign }
@@ -64,8 +67,8 @@ class CampaignMeterEnricher(@Nullable private val timeSeriesDataProvider: TimeSe
             val byScenario = mutableMapOf<String, MutableList<TimeSeriesMeter>>()
             val byScenarioAndStep = mutableMapOf<String, MutableMap<String, MutableList<TimeSeriesMeter>>>()
             byCampaign[campaignKey]?.forEach { meter ->
-                val scenario = meter.scenario
-                val step = meter.tags?.get(TAG_STEP)
+                val scenario = meter.scenario?.takeIf(String::isNotBlank)
+                val step = meter.tags?.get(TAG_STEP)?.takeIf(String::isNotBlank)
                 when {
                     scenario == null -> campaignMeters += meter
                     step == null -> byScenario.getOrPut(scenario) { mutableListOf() } += meter
@@ -78,8 +81,26 @@ class CampaignMeterEnricher(@Nullable private val timeSeriesDataProvider: TimeSe
         }
     }
 
+    /**
+     * Retrieves the meters from the [TimeSeriesDataProvider], if any. A failure of the storage behind the provider
+     * must not prevent the campaign details from being returned, so it is logged and the meters are left out.
+     */
+    private suspend fun retrieveMeters(
+        tenant: String,
+        campaignKeys: Collection<CampaignKey>
+    ): List<TimeSeriesMeter>? = try {
+        timeSeriesDataProvider?.retrieveCampaignMeters(tenant, campaignKeys)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        log.error(e) { "The meters of the campaigns $campaignKeys could not be retrieved, they are omitted: ${e.message}" }
+        null
+    }
+
     private companion object {
         const val TAG_STEP = "step"
+
+        val log = logger()
     }
 }
 

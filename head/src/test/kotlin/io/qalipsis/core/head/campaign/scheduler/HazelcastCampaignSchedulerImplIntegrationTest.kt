@@ -32,9 +32,11 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Integration tests for [HazelcastCampaignSchedulerImpl].
@@ -138,6 +140,33 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
     }
 
     @Test
+    internal fun `should execute more campaigns over time than the capacity of the scheduled executor`() =
+        testDispatcherProvider.runTest {
+            // given
+            val hazelcastInstance = buildHazelcastInstance(schedulerCapacity = SCHEDULER_CAPACITY)
+            val scheduler = createScheduler(hazelcastInstance, CoroutineScope(Dispatchers.Default))
+            scheduler.setup()
+            val executedCampaigns = CopyOnWriteArrayList<String>()
+            val latch = AtomicReference(CountDownLatch(1))
+            coEvery { scheduler.executeCampaign(any()) } answers {
+                executedCampaigns += firstArg<String>()
+                latch.get().countDown()
+            }
+
+            // when
+            val campaignKeys = (1..3 * SCHEDULER_CAPACITY).map { "campaign-$it" }
+            campaignKeys.forEach { campaignKey ->
+                latch.set(CountDownLatch(1))
+                scheduler.schedule(campaignKey, Instant.now())
+                assertThat(latch.get().await(10, TimeUnit.SECONDS)).isTrue()
+            }
+
+            // then
+            assertThat(executedCampaigns).isEqualTo(campaignKeys)
+            assertThat(hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP).isEmpty()).isTrue()
+        }
+
+    @Test
     @Timeout(60)
     internal fun `should execute campaign only once when multiple nodes receive the topic message`() =
         testDispatcherProvider.runTest {
@@ -204,7 +233,8 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
         }
 
     private fun buildHazelcastInstance(
-        clusterName: String = "test-${UUID.randomUUID()}"
+        clusterName: String = "test-${UUID.randomUUID()}",
+        schedulerCapacity: Int? = null
     ): HazelcastInstance {
         val config = YamlConfigBuilder(
             this::class.java.classLoader.getResourceAsStream("hazelcast-qalipsis.yml")
@@ -214,6 +244,7 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
             networkConfig.join.autoDetectionConfig.isEnabled = false
             networkConfig.join.multicastConfig.isEnabled = false
             networkConfig.join.tcpIpConfig.isEnabled = false
+            schedulerCapacity?.let { getScheduledExecutorConfig("default").capacity = it }
         }
         return Hazelcast.newHazelcastInstance(config)
     }
@@ -288,5 +319,7 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
 
     private companion object {
         const val SCHEDULE_HANDLERS_MAP = "campaign-schedule-handlers"
+
+        const val SCHEDULER_CAPACITY = 2
     }
 }

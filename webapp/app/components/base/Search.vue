@@ -7,11 +7,14 @@
       class="h-9 border-none outline-none transition-width duration-300 rounded-md bg-white dark:bg-gray-900"
       :class="collapsable ? (active ? 'w-40 px-2' : 'w-0 p-0') : 'w-full px-2'"
       type="text"
+      :aria-label="placeholder"
       v-model="searchTerm"
       :placeholder="placeholder"
       @input="handleTextInputChange"
     />
-    <div
+    <button
+      type="button"
+      aria-label="Search"
       class="w-9 h-9 flex flex-shrink-0 items-center justify-center cursor-pointer"
       @click="handleSearchIconClick"
     >
@@ -19,7 +22,7 @@
         icon="qls-icon-search"
         class="text-xl text-gray-500 dark:text-gray-100"
       />
-    </div>
+    </button>
   </div>
 </template>
 

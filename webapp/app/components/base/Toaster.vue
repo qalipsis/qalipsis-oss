@@ -17,6 +17,7 @@
           leave-to-class="translate-x-full"
         >
           <div
+            :role="toast.status === 'error' ? 'alert' : 'status'"
             class="relative flex items-center p-4 w-80 rounded-md shadow-2xl translate-none"
             :class="ToastConfig.toastStatusToTailwindClass[toast.status]"
           >
@@ -28,7 +29,9 @@
             <span>
               {{ toast.text }}
             </span>
-            <div
+            <button
+              type="button"
+              aria-label="Close the notification"
               class="absolute top-2 right-2 cursor-pointer"
               @click="handleCloseButtonClick(toast.id)"
             >
@@ -37,7 +40,7 @@
                 class="text-base text-gray-700 hover:text-gray-900 dark:text-white dark:hover:text-gray-200"
               >
               </BaseIcon>
-            </div>
+            </button>
           </div>
         </transition>
       </li>

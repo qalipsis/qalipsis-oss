@@ -22,6 +22,7 @@ import assertk.assertThat
 import assertk.assertions.hasMessage
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.isNull
 import assertk.assertions.isSameAs
 import assertk.assertions.prop
 import io.qalipsis.api.context.StepContext
@@ -47,19 +48,25 @@ internal class EvolutionVerificationStepSpecificationTest {
                 prop(EvolutionVerificationStepSpecificationImpl<*, *>::keyExtractor).isSameAs(keyExtractor)
                 prop(EvolutionVerificationStepSpecificationImpl<*, *>::valueExtractor).isSameAs(valueExtractor)
                 prop(EvolutionVerificationStepSpecificationImpl<*, *>::expectedPercentile).isEqualTo(100.0)
+                prop(EvolutionVerificationStepSpecificationImpl<*, *>::orderExtractor).isNull()
             }
     }
 
     @Test
-    fun `given an expectation when adding a decreasing verification then the percentile is kept`() {
+    fun `given an order and an expectation when adding a decreasing verification then they are kept`() {
         val previousStep = DummyStepSpecification()
 
-        previousStep.verifyDecreasing("my-step", keyExtractor, valueExtractor).shouldSatisfy { percentile(99.5) }
+        val orderExtractor: (Int) -> Int? = { input -> input }
+
+        previousStep.verifyDecreasing("my-step", keyExtractor, valueExtractor)
+            .orderedBy(orderExtractor)
+            .shouldSatisfy { percentile(99.5) }
 
         assertThat(previousStep.nextSteps.single())
             .isInstanceOf(EvolutionVerificationStepSpecificationImpl::class).all {
                 prop(EvolutionVerificationStepSpecificationImpl<*, *>::direction).isEqualTo(EvolutionDirection.DECREASING)
                 prop(EvolutionVerificationStepSpecificationImpl<*, *>::expectedPercentile).isEqualTo(99.5)
+                prop(EvolutionVerificationStepSpecificationImpl<*, *>::orderExtractor).isSameAs(orderExtractor)
             }
     }
 

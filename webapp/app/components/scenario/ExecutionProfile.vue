@@ -39,7 +39,9 @@
             :select-disabled="disabled"
           />
         </div>
-        <div
+        <button
+          type="button"
+          aria-label="Delete the stage"
           v-if="!deleteHidden && !disabled"
           class="flex-shrink-0 flex items-center pt-8 px-2 cursor-pointer hover:text-primary-500 text-gray-600"
           @click="handleDeleteBtnClick"
@@ -48,7 +50,7 @@
             class="text-xl"
             icon="qls-icon-delete"
           />
-        </div>
+        </button>
       </div>
     </div>
   </div>
@@ -111,12 +113,19 @@ const executionProfileSchema = computed(() => {
 
   const startUnit = (fields.value[props.index]?.value?.rampUpDurationUnit ?? TimeframeUnitConstant.SEC) as TimeframeUnit
   const durUnit = (fields.value[props.index]?.value?.durationUnit ?? TimeframeUnitConstant.SEC) as TimeframeUnit
+  // The minions of a stage start by groups, one per resolution period: a ramp-up shorter than the resolution
+  // would start no minion, and a ramp-up equal to the resolution starts all of them at once.
+  const resolutionInMilliSeconds = +(fields.value[props.index]?.value?.resolution ?? 0)
+  const minRampUpInMilliSeconds = Math.max(
+    minStartDurationInMilliSeconds,
+    isNaN(resolutionInMilliSeconds) ? 0 : resolutionInMilliSeconds,
+  )
 
   return {
     minionsCount: toTypedSchema(_getNumberValidationSchema(minMinionsCount, maxMinionsCount)),
     rampUpDuration: toTypedSchema(
       _getNumberValidationSchema(
-        TimeframeHelper.fromMs(minStartDurationInMilliSeconds, startUnit),
+        TimeframeHelper.fromMs(minRampUpInMilliSeconds, startUnit),
         TimeframeHelper.fromMs(maxStartDurationInMilliSeconds, startUnit),
       ),
     ),

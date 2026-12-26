@@ -20,10 +20,10 @@ package io.qalipsis.api.events
 
 import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.inject.Singleton
-import org.apache.commons.text.StringEscapeUtils
 import java.io.IOException
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -54,12 +54,12 @@ class EventJsonConverter : EventConverter<String> {
      */
     override fun convert(event: Event): String {
         val timestamp = event.timestamp.truncatedTo(ChronoUnit.MILLIS).toEpochMilli()
-        val name = StringEscapeUtils.escapeJson(event.name)
+        val name = event.name.escapeJson()
         val level = event.level.toString().lowercase()
         val sb = StringBuilder("""{"@timestamp":$timestamp,"name":"$name","level":"$level"""")
         if (event.tags.isNotEmpty()) {
             event.tags.joinToString(",") { tag ->
-                """"${StringEscapeUtils.escapeJson(tag.key)}":"${StringEscapeUtils.escapeJson(tag.value)}""""
+                """"${tag.key.escapeJson()}":"${tag.value.escapeJson()}""""
             }.let {
                 sb.append(""","tags":{$it}""")
             }
@@ -75,14 +75,14 @@ class EventJsonConverter : EventConverter<String> {
     private fun addValue(value: Any, sb: StringBuilder) {
         when {
             value is String -> {
-                sb.append(""","message":"""").append(StringEscapeUtils.escapeJson(value)).append('"')
+                sb.append(""","message":"""").append(value.escapeJson()).append('"')
             }
 
             value is Boolean -> {
                 sb.append(""","boolean":""").append(value)
             }
 
-            value is Double && !value.isFinite() -> {
+            value is Double && !value.isFinite() || value is Float && !value.isFinite() -> {
                 sb.append(""","non-finite-decimal":"""").append(value.toString()).append('"')
             }
 
@@ -101,13 +101,13 @@ class EventJsonConverter : EventConverter<String> {
             }
 
             value is Throwable -> {
-                sb.append(""","error":"""").append(StringEscapeUtils.escapeJson(value.message)).append('"')
-                    .append(""","stack-trace":"""").append(StringEscapeUtils.escapeJson(stackTraceToString(value)))
+                sb.append(""","error":"""").append(value.message?.escapeJson()).append('"')
+                    .append(""","stack-trace":"""").append(stackTraceToString(value).escapeJson())
                     .append('"')
             }
 
             value is Duration -> {
-                sb.append(""","duration":${value.seconds}.${value.nano}""")
+                sb.append(""","duration":""").append(toDecimalSeconds(value).toPlainString())
             }
 
             value is EventGeoPoint -> {
@@ -153,6 +153,12 @@ class EventJsonConverter : EventConverter<String> {
     }
 
     /**
+     * Converts a [Duration] into seconds with nanosecond precision, the sign applying to the whole value.
+     */
+    private fun toDecimalSeconds(duration: Duration): BigDecimal =
+        BigDecimal.valueOf(duration.seconds).add(BigDecimal.valueOf(duration.nano.toLong(), NANOSECONDS_SCALE))
+
+    /**
      * Converts the stack trace of a [Throwable] into a [String].
      */
     private fun stackTraceToString(throwable: Throwable): String {
@@ -191,6 +197,11 @@ class EventJsonConverter : EventConverter<String> {
             Throwable::class to "error",
             EventRange::class to "numeric-range"
         )
+
+        /**
+         * Number of decimals of a duration in seconds to keep the nanoseconds.
+         */
+        private const val NANOSECONDS_SCALE = 9
 
         @JvmStatic
         private val TIMESTAMP_FORMATTER = DateTimeFormatter.ISO_INSTANT

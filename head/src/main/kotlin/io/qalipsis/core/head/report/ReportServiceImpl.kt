@@ -116,7 +116,7 @@ class ReportServiceImpl(
         ) {
             "A report named ${reportCreationAndUpdateRequest.displayName} already exists in your organization"
         }
-        if (reportCreationAndUpdateRequest.campaignKeys.isNotEmpty()) {
+        if (!reportCreationAndUpdateRequest.campaignKeys.isNullOrEmpty()) {
             val existingCampaignKeys =
                 campaignRepository.findKeyByTenantAndKeyIn(tenant, reportCreationAndUpdateRequest.campaignKeys)
             require(existingCampaignKeys == reportCreationAndUpdateRequest.campaignKeys.toSet()) {
@@ -124,7 +124,7 @@ class ReportServiceImpl(
             }
         }
         val creatorId = requireNotNull(userProvider.findIdByUsername(creator))
-        checkDataSeriesInDataComponents(tenant, creatorId, reportCreationAndUpdateRequest.dataComponents)
+        checkDataSeriesInDataComponents(tenant, creatorId, reportCreationAndUpdateRequest.dataComponents.orEmpty())
         var createdReport = reportRepository.save(
             ReportEntity(
                 reference = idGenerator.short(),
@@ -132,13 +132,13 @@ class ReportServiceImpl(
                 creatorId = creatorId,
                 displayName = reportCreationAndUpdateRequest.displayName,
                 description = reportCreationAndUpdateRequest.description,
-                sharingMode = reportCreationAndUpdateRequest.sharingMode,
-                campaignKeys = reportCreationAndUpdateRequest.campaignKeys,
-                campaignNamesPatterns = reportCreationAndUpdateRequest.campaignNamesPatterns,
-                scenarioNamesPatterns = reportCreationAndUpdateRequest.scenarioNamesPatterns
+                sharingMode = reportCreationAndUpdateRequest.sharingMode ?: SharingMode.READONLY,
+                campaignKeys = reportCreationAndUpdateRequest.campaignKeys.orEmpty(),
+                campaignNamesPatterns = reportCreationAndUpdateRequest.campaignNamesPatterns.orEmpty(),
+                scenarioNamesPatterns = reportCreationAndUpdateRequest.scenarioNamesPatterns.orEmpty()
             )
         )
-        if (reportCreationAndUpdateRequest.dataComponents.isNotEmpty()) {
+        if (!reportCreationAndUpdateRequest.dataComponents.isNullOrEmpty()) {
             createdReport = createdReport.let { saved ->
                 saved.copy(
                     dataComponents = reportDataComponentRepository.saveAll(
@@ -178,7 +178,7 @@ class ReportServiceImpl(
             "A report named ${reportCreationAndUpdateRequest.displayName} already exists in your organization"
         }
 
-        if (reportCreationAndUpdateRequest.campaignKeys.isNotEmpty()) {
+        if (!reportCreationAndUpdateRequest.campaignKeys.isNullOrEmpty()) {
             val existingCampaignKeys =
                 campaignRepository.findKeyByTenantAndKeyIn(tenant, reportCreationAndUpdateRequest.campaignKeys)
             require(existingCampaignKeys == reportCreationAndUpdateRequest.campaignKeys.toSet()) {
@@ -186,21 +186,21 @@ class ReportServiceImpl(
             }
         }
         return if (isUpdateRequired(reportCreationAndUpdateRequest, reportEntity)) {
-            checkDataSeriesInDataComponents(tenant, currentUserId, reportCreationAndUpdateRequest.dataComponents)
+            checkDataSeriesInDataComponents(tenant, currentUserId, reportCreationAndUpdateRequest.dataComponents.orEmpty())
             reportDataComponentRepository.deleteByReportId(reportEntity.id)
             var updatedReport = reportRepository.update(
                 reportEntity.copy(
                     tenantId = reportEntity.tenantId,
                     displayName = reportCreationAndUpdateRequest.displayName,
                     description = reportCreationAndUpdateRequest.description,
-                    sharingMode = reportCreationAndUpdateRequest.sharingMode,
-                    campaignKeys = reportCreationAndUpdateRequest.campaignKeys,
-                    campaignNamesPatterns = reportCreationAndUpdateRequest.campaignNamesPatterns,
-                    scenarioNamesPatterns = reportCreationAndUpdateRequest.scenarioNamesPatterns,
+                    sharingMode = reportCreationAndUpdateRequest.sharingMode ?: reportEntity.sharingMode,
+                    campaignKeys = reportCreationAndUpdateRequest.campaignKeys.orEmpty(),
+                    campaignNamesPatterns = reportCreationAndUpdateRequest.campaignNamesPatterns.orEmpty(),
+                    scenarioNamesPatterns = reportCreationAndUpdateRequest.scenarioNamesPatterns.orEmpty(),
                     dataComponents = emptyList()
                 )
             )
-            if (reportCreationAndUpdateRequest.dataComponents.isNotEmpty()) {
+            if (!reportCreationAndUpdateRequest.dataComponents.isNullOrEmpty()) {
                 updatedReport = updatedReport.let { updated ->
                     val reportDataComponentEntities = reportCreationAndUpdateRequest.dataComponents.map {
                         toEntity(reportId = updated.id, tenant = tenant, dataComponentCreationAndUpdateRequest = it)
@@ -352,7 +352,13 @@ class ReportServiceImpl(
             campaignNamesPatterns = reportEntity.campaignNamesPatterns.toList(),
             scenarioNamesPatterns = reportEntity.scenarioNamesPatterns.toList(),
             dataComponents = reportEntity.dataComponents.map { toUpdateRequest(it) }
-        ) != updateRequest
+        ) != updateRequest.copy(
+            sharingMode = updateRequest.sharingMode ?: reportEntity.sharingMode,
+            campaignKeys = updateRequest.campaignKeys.orEmpty(),
+            campaignNamesPatterns = updateRequest.campaignNamesPatterns.orEmpty(),
+            scenarioNamesPatterns = updateRequest.scenarioNamesPatterns.orEmpty(),
+            dataComponents = updateRequest.dataComponents.orEmpty()
+        )
     }
 
     /**

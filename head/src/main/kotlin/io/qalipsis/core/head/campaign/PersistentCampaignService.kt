@@ -134,7 +134,12 @@ class PersistentCampaignService(
         campaignRepository.complete(tenant, campaignKey, result, failureReason)
         val campaign = retrieve(tenant, campaignKey)
         // Use the actual persisted status, which may differ if the campaign was already closed.
-        campaignReportStateKeeper.complete(campaignKey, campaign.status, campaign.failureReason ?: failureReason)
+        campaignReportStateKeeper.complete(
+            campaignKey,
+            campaign.status,
+            // The message of a campaign that did not fail should not be reported as an error.
+            (campaign.failureReason ?: failureReason).takeIf { campaign.status in CampaignService.FORCED_STATUSES }
+        )
         return campaign
     }
 
@@ -178,14 +183,17 @@ class PersistentCampaignService(
     @LogInput
     override suspend fun abort(tenant: String, aborter: String?, campaignKey: String) {
         campaignRepository.findByTenantAndKey(tenant, campaignKey)?.let { campaign ->
+            val scheduled = campaign.result == ExecutionStatus.SCHEDULED
             campaignRepository.update(
                 campaign.copy(
                     aborter = aborter?.let { userProvider.findIdByUsername(it) },
-                    result = ExecutionStatus.ABORTED
+                    result = ExecutionStatus.ABORTED,
+                    // A scheduled campaign never runs, so nothing else will end it.
+                    end = if (scheduled) Instant.now() else campaign.end
                 )
             )
             //Cancels the job that handles campaign scheduling.
-            if (campaign.result == ExecutionStatus.SCHEDULED) {
+            if (scheduled) {
                 scheduledCampaignsRegistry.cancelSchedule(campaignKey)
             }
         }

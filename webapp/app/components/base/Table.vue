@@ -11,6 +11,7 @@
               <BaseTableCheckbox
                 v-if="rowAllSelectionEnabled"
                 value="selectAll"
+                aria-label="Select all the rows"
                 v-model="rowAllSelectionChecked"
                 @update:model-value="handleRowAllSelectionChange"
                 :disabled="isAllSelectionDisabled"
@@ -52,7 +53,9 @@
             v-if="!refreshHidden || $slots.actionCell"
             class="w-12 px-2"
           >
-            <div
+            <button
+              type="button"
+              aria-label="Refresh"
               class="flex items-center cursor-pointer"
               @click="emit('refresh')"
             >
@@ -62,7 +65,7 @@
                   class="text-2xl text-primary-900 dark:text-gray-100 hover:text-primary-500"
                 />
               </BaseTooltip>
-            </div>
+            </button>
           </th>
         </tr>
       </thead>
@@ -71,6 +74,8 @@
           v-for="record in dataSource"
           class="hover:bg-gray-50 dark:hover:bg-gray-800"
           :key="record[rowKey]"
+          :data-row-key="record[rowKey]"
+          :data-testid="`row-${record[rowKey]}`"
           :class="[
             currentPageSelectedRowKeys.includes(record[rowKey]) ? 'bg-primary-50 dark:bg-gray-800' : '',
             rowClickEnabled ? 'cursor-pointer' : '',
@@ -86,6 +91,7 @@
               <BaseTableCheckbox
                 v-model="currentPageSelectedRowKeys"
                 :value="record[rowKey]"
+                :aria-label="`Select the row ${record[rowKey]}`"
                 :disabled="isRowDisabled(record)"
                 @update:model-value="handleRowSelectionChange(record[rowKey])"
               ></BaseTableCheckbox>

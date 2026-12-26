@@ -32,9 +32,13 @@ import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import io.qalipsis.api.report.CampaignReport
+import io.qalipsis.api.report.ExecutionStatus
 import io.qalipsis.core.directives.CompleteCampaignDirective
+import io.qalipsis.test.mockk.coVerifyNever
+import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 internal class DisabledStateTest : AbstractStateTest() {
 
@@ -47,7 +51,7 @@ internal class DisabledStateTest : AbstractStateTest() {
     internal fun `should return CompleteCampaignDirective with success on init and publish with all publishers despite error`() =
         testDispatcherProvider.runTest {
             // when
-            val report = relaxedMockk<CampaignReport>()
+            val report = relaxedMockk<CampaignReport> { every { status } returns ExecutionStatus.FAILED }
             coEvery { campaignReportStateKeeper.generateReport(any()) } returns report
             coEvery { reportPublisher1.publish(any(), any(), any()) } throws RuntimeException()
             every { campaign.tenant } returns "my-tenant"
@@ -77,6 +81,7 @@ internal class DisabledStateTest : AbstractStateTest() {
                 campaignReportStateKeeper.generateReport("my-campaign")
                 reportPublisher1.publish("my-tenant", "my-campaign", refEq(report))
                 reportPublisher2.publish("my-tenant", "my-campaign", refEq(report))
+                campaignService.close("my-tenant", "my-campaign", ExecutionStatus.FAILED)
                 campaignHook1.afterStop("my-campaign")
                 campaignHook2.afterStop("my-campaign")
                 campaignAutoStarter.completeCampaign(refEq(directives.first() as CompleteCampaignDirective))
@@ -121,6 +126,84 @@ internal class DisabledStateTest : AbstractStateTest() {
                 campaignHook2.afterStop("my-campaign")
                 campaignAutoStarter.completeCampaign(refEq(directives.first() as CompleteCampaignDirective))
             }
+            coVerifyNever { campaignService.close(any(), any(), any(), any()) }
             confirmVerified(factoryService, campaignReportStateKeeper, campaignAutoStarter)
         }
+
+    @Test
+    internal fun `given a successful report when init then the campaign is closed as successful`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { campaignReportStateKeeper.generateReport(any()) } returns relaxedMockk {
+                every { status } returns ExecutionStatus.SUCCESSFUL
+            }
+
+            // when
+            initDisabledState()
+
+            // then
+            coVerifyOnce { campaignService.close("my-tenant", "my-campaign", ExecutionStatus.SUCCESSFUL) }
+        }
+
+    @Test
+    internal fun `given a report that cannot be generated when init then the campaign is closed as failed`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { campaignReportStateKeeper.generateReport(any()) } throws NoSuchElementException()
+            coEvery { campaignService.retrieve("my-tenant", "my-campaign") } returns relaxedMockk {
+                every { status } returns ExecutionStatus.IN_PROGRESS
+            }
+
+            // when
+            initDisabledState()
+
+            // then
+            coVerifyOnce {
+                campaignService.close(
+                    "my-tenant",
+                    "my-campaign",
+                    ExecutionStatus.FAILED,
+                    "The report of the campaign could not be generated"
+                )
+                campaignHook1.afterStop("my-campaign")
+            }
+            coVerifyNever { reportPublisher1.publish(any(), any(), any()) }
+        }
+
+    @Test
+    internal fun `given an aborted campaign without report when init then the campaign is closed as aborted`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { campaignReportStateKeeper.generateReport(any()) } throws NoSuchElementException()
+            coEvery { campaignService.retrieve("my-tenant", "my-campaign") } returns relaxedMockk {
+                every { status } returns ExecutionStatus.ABORTED
+            }
+
+            // when
+            initDisabledState()
+
+            // then
+            coVerifyOnce { campaignService.close("my-tenant", "my-campaign", ExecutionStatus.ABORTED) }
+        }
+
+    @Test
+    internal fun `given resources that cannot be released when init then the campaign is closed`() =
+        testDispatcherProvider.runTest {
+            // given
+            coEvery { factoryService.releaseFactories(any(), any()) } throws IllegalStateException("Not released")
+            coEvery { campaignReportStateKeeper.generateReport(any()) } returns relaxedMockk {
+                every { status } returns ExecutionStatus.WARNING
+            }
+
+            // when
+            assertThrows<IllegalStateException> { initDisabledState() }
+
+            // then
+            coVerifyOnce { campaignService.close("my-tenant", "my-campaign", ExecutionStatus.WARNING) }
+        }
+
+    private suspend fun initDisabledState() = DisabledState(campaign, true).run {
+        inject(campaignExecutionContext)
+        init()
+    }
 }

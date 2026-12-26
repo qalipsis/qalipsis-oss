@@ -88,3 +88,32 @@ export interface CampaignSummaryResultQueryParams {
    */
   timeframe?: string
 }
+
+/**
+ * Window and size of the time-buckets the Head actually applied to a time-series query, read from the response
+ * headers X-Applied-From, X-Applied-Until and X-Applied-Timeframe.
+ */
+export interface AppliedTimeWindow {
+  /**
+   * Start of the applied window, as ISO-8601 instant.
+   */
+  from: string
+
+  /**
+   * End of the applied window, as ISO-8601 instant.
+   */
+  until: string
+
+  /**
+   * Size of the applied time-buckets, as ISO-8601 duration.
+   */
+  timeframe: string
+}
+
+/**
+ * Result of a time-series aggregation: the values by data-series reference and the applied window, when known.
+ */
+export interface TimeSeriesAggregation {
+  values: { [key: string]: TimeSeriesValues }
+  appliedWindow?: AppliedTimeWindow
+}

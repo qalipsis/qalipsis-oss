@@ -38,11 +38,7 @@ open class CompletionState(
     override suspend fun doInit(): List<Directive> {
         return if (campaign.factories.isEmpty()) {
             // There is no factory left to acknowledge the shutdown, hence the campaign is terminated right away.
-            terminateCampaign(
-                campaign = campaign,
-                status = ExecutionStatus.SUCCESSFUL,
-                disabledState = successfulDisabledState(campaign)
-            )
+            initialize(complete())
         } else {
             listOf(
                 CampaignShutdownDirective(
@@ -51,6 +47,15 @@ open class CompletionState(
                 )
             )
         }
+    }
+
+    /**
+     * Completes the report of the campaign. The campaign itself is only closed by the [DisabledState], with the status
+     * resolved from the report: the completion of all the scenarios does not mean that they are successful.
+     */
+    protected suspend fun complete(): CampaignExecutionState<CampaignExecutionContext> {
+        context.campaignReportStateKeeper.complete(campaignKey, ExecutionStatus.SUCCESSFUL)
+        return successfulDisabledState(campaign)
     }
 
     /**
@@ -64,9 +69,7 @@ open class CompletionState(
         return if (feedback is CampaignShutdownFeedback && feedback.status.isDone) {
             expectedFeedbacks -= feedback.nodeId
             if (expectedFeedbacks.isEmpty()) {
-                context.campaignReportStateKeeper.complete(campaignKey, ExecutionStatus.SUCCESSFUL)
-                context.campaignService.close(campaign.tenant, campaignKey, ExecutionStatus.SUCCESSFUL)
-                DisabledState(campaign)
+                complete()
             } else {
                 this
             }

@@ -24,8 +24,8 @@ package io.qalipsis.core.head.report
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.containsExactlyInAnyOrder
-import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import assertk.assertions.prop
 import io.mockk.coEvery
@@ -53,6 +53,7 @@ import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyOnce
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -97,7 +98,10 @@ internal class TimeSeriesDataQueryServiceImplTest {
         val result = timeSeriesDataQueryService.render("my-tenant", setOf("ds-1", "ds-2"), mockk())
 
         // then
-        assertThat(result).isEmpty()
+        assertThat(result).all {
+            prop(TimeSeriesQueryResult<*>::data).isEqualTo(emptyMap<String, Any>())
+            prop(TimeSeriesQueryResult<*>::appliedWindow).isNull()
+        }
         coVerifyOnce { dataSeriesRepository.findAllByTenantAndReferences("my-tenant", setOf("ds-1", "ds-2")) }
         confirmVerified(dataSeriesRepository, campaignRepository, timeSeriesDataProvider)
     }
@@ -127,7 +131,10 @@ internal class TimeSeriesDataQueryServiceImplTest {
             })
 
             // then
-            assertThat(result).isEmpty()
+            assertThat(result).all {
+                prop(TimeSeriesQueryResult<*>::data).isEqualTo(emptyMap<String, Any>())
+                prop(TimeSeriesQueryResult<*>::appliedWindow).isNull()
+            }
             coVerifyOrder {
                 dataSeriesRepository.findAllByTenantAndReferences("my-tenant", setOf("ds-1", "ds-2"))
                 campaignRepository.findInstantsAndDuration("my-tenant", setOf("camp-1", "camp-2"))
@@ -168,7 +175,13 @@ internal class TimeSeriesDataQueryServiceImplTest {
             val providedRequest = mockk<AggregationQueryExecutionRequest> {
                 every { campaignsReferences } returns setOf("camp-1", "camp-2")
             }
-            val sanitizedAggregationContext = mockk<AggregationQueryExecutionContext>()
+            val appliedFrom = Instant.now() - Duration.ofMinutes(2)
+            val appliedUntil = Instant.now() - Duration.ofMinutes(1)
+            val sanitizedAggregationContext = mockk<AggregationQueryExecutionContext> {
+                every { from } returns appliedFrom
+                every { until } returns appliedUntil
+                every { aggregationTimeframe } returns Duration.ofSeconds(30)
+            }
             coEvery {
                 timeSeriesDataQueryService["sanitizeAggregationRequest"](
                     refEq(providedRequest),
@@ -180,7 +193,12 @@ internal class TimeSeriesDataQueryServiceImplTest {
             val result = timeSeriesDataQueryService.render("my-tenant", setOf("ds-1", "ds-2"), providedRequest)
 
             // then
-            assertThat(result).isSameInstanceAs(aggregationResult)
+            assertThat(result).all {
+                prop(TimeSeriesQueryResult<*>::data).isSameInstanceAs(aggregationResult)
+                prop(TimeSeriesQueryResult<*>::appliedWindow).isEqualTo(
+                    AppliedTimeWindow(appliedFrom, appliedUntil, Duration.ofSeconds(30))
+                )
+            }
             coVerifyOrder {
                 dataSeriesRepository.findAllByTenantAndReferences("my-tenant", setOf("ds-1", "ds-2"))
                 campaignRepository.findInstantsAndDuration("my-tenant", setOf("camp-1", "camp-2"))
@@ -381,7 +399,10 @@ internal class TimeSeriesDataQueryServiceImplTest {
         val result = timeSeriesDataQueryService.search("my-tenant", setOf("ds-1", "ds-2"), mockk())
 
         // then
-        assertThat(result).isEmpty()
+        assertThat(result).all {
+            prop(TimeSeriesQueryResult<*>::data).isEqualTo(emptyMap<String, Any>())
+            prop(TimeSeriesQueryResult<*>::appliedWindow).isNull()
+        }
         coVerifyOnce { dataSeriesRepository.findAllByTenantAndReferences("my-tenant", setOf("ds-1", "ds-2")) }
         confirmVerified(dataSeriesRepository, campaignRepository, timeSeriesDataProvider)
     }
@@ -411,7 +432,10 @@ internal class TimeSeriesDataQueryServiceImplTest {
             })
 
             // then
-            assertThat(result).isEmpty()
+            assertThat(result).all {
+                prop(TimeSeriesQueryResult<*>::data).isEqualTo(emptyMap<String, Any>())
+                prop(TimeSeriesQueryResult<*>::appliedWindow).isNull()
+            }
             coVerifyOrder {
                 dataSeriesRepository.findAllByTenantAndReferences("my-tenant", setOf("ds-1", "ds-2"))
                 campaignRepository.findInstantsAndDuration("my-tenant", setOf("camp-1", "camp-2"))
@@ -452,7 +476,13 @@ internal class TimeSeriesDataQueryServiceImplTest {
             val providedRequest = mockk<DataRetrievalQueryExecutionRequest> {
                 every { campaignsReferences } returns setOf("camp-1", "camp-2")
             }
-            val sanitizedRetrievalContext = mockk<DataRetrievalQueryExecutionContext>()
+            val appliedFrom = Instant.now() - Duration.ofMinutes(2)
+            val appliedUntil = Instant.now() - Duration.ofMinutes(1)
+            val sanitizedRetrievalContext = mockk<DataRetrievalQueryExecutionContext> {
+                every { from } returns appliedFrom
+                every { until } returns appliedUntil
+                every { aggregationTimeframe } returns Duration.ofSeconds(30)
+            }
             coEvery {
                 timeSeriesDataQueryService["sanitizeRetrievalRequest"](
                     refEq(providedRequest),
@@ -464,7 +494,12 @@ internal class TimeSeriesDataQueryServiceImplTest {
             val result = timeSeriesDataQueryService.search("my-tenant", setOf("ds-1", "ds-2"), providedRequest)
 
             // then
-            assertThat(result).isSameInstanceAs(retrievalResult)
+            assertThat(result).all {
+                prop(TimeSeriesQueryResult<*>::data).isSameInstanceAs(retrievalResult)
+                prop(TimeSeriesQueryResult<*>::appliedWindow).isEqualTo(
+                    AppliedTimeWindow(appliedFrom, appliedUntil, Duration.ofSeconds(30))
+                )
+            }
             coVerifyOrder {
                 dataSeriesRepository.findAllByTenantAndReferences("my-tenant", setOf("ds-1", "ds-2"))
                 campaignRepository.findInstantsAndDuration("my-tenant", setOf("camp-1", "camp-2"))
@@ -668,6 +703,56 @@ internal class TimeSeriesDataQueryServiceImplTest {
             prop(DataRetrievalQueryExecutionContext::size).isEqualTo(165)
         }
     }
+
+    @ParameterizedTest(name = "should normalize the sort direction: ${ParameterizedTest.ARGUMENTS_PLACEHOLDER}")
+    @CsvSource("asc,ASC", "Asc,ASC", "DESC,DESC", "desc,DESC")
+    internal fun `given a valid sort direction when sanitizing the retrieval request then the normalized direction is kept`(
+        requestedSort: String,
+        expectedSort: String
+    ) {
+        // given
+        val request = retrievalRequest(sort = requestedSort)
+
+        // when
+        val result = timeSeriesDataQueryService.sanitizeRetrievalRequest(request, campaignsInstantsAndDurationFor(request))
+
+        // then
+        assertThat(result).prop(DataRetrievalQueryExecutionContext::sort).isEqualTo(expectedSort)
+    }
+
+    @Test
+    internal fun `given no sort direction when sanitizing the retrieval request then the provider default is kept`() {
+        // given
+        val request = retrievalRequest(sort = null)
+
+        // when
+        val result = timeSeriesDataQueryService.sanitizeRetrievalRequest(request, campaignsInstantsAndDurationFor(request))
+
+        // then
+        assertThat(result).prop(DataRetrievalQueryExecutionContext::sort).isNull()
+    }
+
+    @Test
+    internal fun `given an unsupported sort direction when sanitizing the retrieval request then it is refused`() {
+        // given
+        val request = retrievalRequest(sort = "timestamp; DROP TABLE meters")
+
+        // when + then
+        assertThrows<IllegalArgumentException> {
+            timeSeriesDataQueryService.sanitizeRetrievalRequest(request, campaignsInstantsAndDurationFor(request))
+        }
+    }
+
+    private fun retrievalRequest(sort: String?) = DataRetrievalQueryExecutionRequest(
+        tenant = "my-tenant",
+        campaignsReferences = setOf("camp-1"),
+        from = Instant.now() - Duration.ofMinutes(2),
+        until = Instant.now(),
+        sort = sort
+    )
+
+    private fun campaignsInstantsAndDurationFor(request: DataRetrievalQueryExecutionRequest) =
+        CampaignsInstantsAndDuration(minStart = request.from, maxEnd = request.until, maxDurationSec = 120)
 
     @ParameterizedTest(name = "should calculate the minimal aggregation stage: ${ParameterizedTest.ARGUMENTS_PLACEHOLDER}")
     @CsvSource(

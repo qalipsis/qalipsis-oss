@@ -20,7 +20,9 @@
       </template>
     </template>
     <template #actionCell="{ record }">
-      <div
+      <button
+        type="button"
+        :aria-label="`Configure ${record.name}`"
         class="flex items-center cursor-pointer h-8 relative"
         @click="handleConfigureBtnClick(record as ScenarioSummary)"
       >
@@ -47,7 +49,7 @@
             />
           </div>
         </div>
-      </div>
+      </button>
     </template>
   </BaseTable>
   <ScenarioConfigDrawer

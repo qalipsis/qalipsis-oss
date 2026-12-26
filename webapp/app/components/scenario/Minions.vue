@@ -7,6 +7,7 @@
     </template>
     <div
       class="flex items-center cursor-pointer gap-x-2"
+      data-testid="scenario-minions"
       @click="handleRowClick"
     >
       <BaseIcon

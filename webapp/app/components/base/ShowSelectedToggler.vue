@@ -1,6 +1,8 @@
 <template>
   <div class="flex items-center">
-    <div
+    <button
+      type="button"
+      :aria-pressed="showChecked"
       class="flex items-center cursor-pointer hover:text-primary-500"
       :class="[showChecked ? 'text-primary-500' : 'text-gray-500 dark:text-gray-100']"
       @click="handleClick"
@@ -10,7 +12,7 @@
         class="text-2xl"
       />
       <span class="text-sm">Show {{ numberOfSelectedItems }} selected items</span>
-    </div>
+    </button>
   </div>
 </template>
 

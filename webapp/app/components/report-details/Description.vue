@@ -4,14 +4,14 @@
         form-control-name="description"
         label="Description"
         placeholder="Add the description about the report..."
-        v-model="description"
-        @input="handleDescriptionValueChange"
+        :model-value="presetDescription"
+        @update:model-value="handleDescriptionValueChange"
     ></FormInput>
   </div>
 </template>
 
 <script setup lang="ts">
-const props = defineProps<{
+defineProps<{
   /**
    * The concatenated string of the preset campaign patterns
    */
@@ -26,17 +26,13 @@ const emit = defineEmits<{
 }>()
 
 /**
- * The value from the description text input.
- */
-const description = ref(props.presetDescription);
-
-/**
- * Prepares the campaign patterns by the pattern input value change event.
+ * Forwards the description as soon as the input publishes it: an additional delay would lose the text typed just
+ * before the report is created or saved.
  *
  * @param value The value from the text input.
  */
-const handleDescriptionValueChange = debounce(async () => {
-  emit('change', description.value ?? '');
-}, 500)
+const handleDescriptionValueChange = (value: string) => {
+  emit('change', value ?? '');
+}
 
 </script>

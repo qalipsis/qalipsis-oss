@@ -1,5 +1,7 @@
 <template>
   <button
+    type="button"
+    :aria-label="ariaLabel"
     class="w-8 h-8 rounded-md flex items-center justify-center enabled:hover:bg-gray-100 enabled:dark:hover:bg-gray-800"
     :disabled="disabled"
     @click="$emit('click')"
@@ -25,6 +27,15 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 defineEmits(['click'])
+
+const ariaLabels = {
+  first: 'First page',
+  prev: 'Previous page',
+  next: 'Next page',
+  last: 'Last page',
+}
+
+const ariaLabel = computed(() => ariaLabels[props.type])
 
 const arrowCount = computed(() => (props.type === 'first' || props.type === 'last' ? 2 : 1))
 

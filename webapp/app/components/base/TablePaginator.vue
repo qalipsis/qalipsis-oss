@@ -15,7 +15,10 @@
         v-for="page in pages"
         :key="page"
       >
-        <div
+        <button
+          type="button"
+          :aria-label="`Page ${1 + page}`"
+          :aria-current="page === currentPageIndex ? 'page' : undefined"
           class="w-8 h-8 flex items-center justify-center border border-solid rounded-md mr-2 last:mr-0 cursor-pointer"
           :class="{
             'text-primary-500 border-primary-500': page === currentPageIndex,
@@ -26,7 +29,7 @@
           <span>
             {{ 1 + page }}
           </span>
-        </div>
+        </button>
       </template>
       <BaseTablePaginatorArrow
         type="next"
@@ -42,9 +45,14 @@
         v-if="pages.length > 1"
         class="flex items-center mr-2"
       >
-        <span class="mx-1">Go to page</span>
+        <label
+          class="mx-1"
+          :for="goToPageInputId"
+          >Go to page</label
+        >
         <div>
           <input
+            :id="goToPageInputId"
             type="text"
             class="w-14 h-8 box-border px-2 outline-none border border-solid border-gray-200 rounded-md dark:bg-gray-900 dark:border-gray-700"
             v-model="targetPage"
@@ -75,6 +83,8 @@ const emit = defineEmits<{
 }>()
 
 const targetPage = ref('')
+
+const goToPageInputId = useId()
 
 /* total pages */
 const totalPages = computed(() => Math.ceil(props.totalElements / props.pageSize))

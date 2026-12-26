@@ -1055,6 +1055,46 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
 
     @Test
     @Timeout(10)
+    internal fun `given an error message only when the campaign completes successfully then the report is failed`() =
+        testDispatcherProvider.run {
+            // given
+            val campaignStateKeeper = StandaloneCampaignReportStateKeeperImpl(
+                idGenerator,
+                consoleReporter,
+                Duration.ofSeconds(5),
+                taskScheduler,
+                mockk {
+                    every { get() } returns campaignService
+                },
+                zoneService,
+                campaignMeterEnricher
+            )
+            campaignStateKeeper.start("the campaign", "the scenario")
+            campaignStateKeeper.recordSuccessfulStepExecution("the campaign", "the scenario", "the step", 12)
+            campaignStateKeeper.put(
+                "the campaign",
+                "the scenario",
+                "the step",
+                ReportMessageSeverity.ERROR,
+                "dropped-records-the step",
+                "1 record(s) could not be processed, because their minion completed before"
+            )
+            campaignStateKeeper.complete("the campaign", "the scenario")
+            campaignStateKeeper.complete("the campaign", ExecutionStatus.SUCCESSFUL, null)
+
+            // when
+            val report = campaignStateKeeper.generateReport("the campaign")
+
+            // then
+            assertThat(report).isNotNull().all {
+                prop(CampaignReport::status).isEqualTo(ExecutionStatus.FAILED)
+                prop(CampaignReport::successfulExecutions).isEqualTo(12)
+                prop(CampaignReport::failedExecutions).isEqualTo(0)
+            }
+        }
+
+    @Test
+    @Timeout(10)
     internal fun `should retrieve the report details for a unique campaign`() = testDispatcherProvider.run {
         // given
         val campaignReportProvider =
@@ -1101,7 +1141,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         coEvery { campaignService.retrieveConfiguration(any(), any()) } throws RuntimeException("no config")
         coEvery { campaignService.retrieve(any(), any()) } throws RuntimeException("no campaign")
         coEvery { zoneService.resolve(any(), any()) } returns emptyList()
-        coEvery { campaignMeterEnricher.distribute(any(), any<Collection<String>>(), any()) } returns emptyMap()
+        coEvery { campaignMeterEnricher.distribute(any(), any<Collection<String>>()) } returns emptyMap()
 
         // when
         val reports = campaignReportProvider.retrieveCampaignsReports("my-tenant", listOf("key-1"))
@@ -1210,7 +1250,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         coEvery { campaignService.retrieveConfiguration(any(), any()) } throws RuntimeException("no config")
         coEvery { campaignService.retrieve(any(), any()) } throws RuntimeException("no campaign")
         coEvery { zoneService.resolve(any(), any()) } returns emptyList()
-        coEvery { campaignMeterEnricher.distribute(any(), any<Collection<String>>(), any()) } returns emptyMap()
+        coEvery { campaignMeterEnricher.distribute(any(), any<Collection<String>>()) } returns emptyMap()
 
         // when
         val reports =
@@ -1339,7 +1379,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         coEvery { campaignService.retrieveConfiguration(any(), any()) } throws RuntimeException("no config")
         coEvery { campaignService.retrieve(any(), any()) } throws RuntimeException("no campaign")
         coEvery { zoneService.resolve(any(), any()) } returns emptyList()
-        coEvery { campaignMeterEnricher.distribute(any(), any<Collection<String>>(), any()) } returns emptyMap()
+        coEvery { campaignMeterEnricher.distribute(any(), any<Collection<String>>()) } returns emptyMap()
 
         // when
         val report = campaignReportProvider.retrieveCampaignsReports("my-tenant", listOf("keys-1", "key-3", "key-1"))
@@ -1476,7 +1516,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             } throws RuntimeException("no config")
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { campaignService.retrieve("my-tenant", "camp-1") } returns Campaign(
                 version = now,
@@ -1502,7 +1542,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             coVerify { campaignService.retrieveConfiguration("my-tenant", "camp-1") }
             coVerify { campaignService.retrieve("my-tenant", "camp-1") }
             coVerify { zoneService.resolve("my-tenant", emptySet()) }
-            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1")) }
             confirmVerified(campaignService, zoneService, campaignMeterEnricher)
         }
 
@@ -1535,7 +1575,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
                 zoneService.resolve("my-tenant", setOf("fr", "de"))
             } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { campaignService.retrieve("my-tenant", "camp-1") } returns Campaign(
                 version = now,
@@ -1559,7 +1599,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             coVerify { campaignService.retrieveConfiguration("my-tenant", "camp-1") }
             coVerify { campaignService.retrieve("my-tenant", "camp-1") }
             coVerify { zoneService.resolve("my-tenant", setOf("fr", "de")) }
-            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1")) }
             confirmVerified(campaignService, zoneService, campaignMeterEnricher)
         }
 
@@ -1581,7 +1621,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             } throws RuntimeException("no config")
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { campaignService.retrieve("my-tenant", "camp-1") } returns Campaign(
                 version = now,
@@ -1605,7 +1645,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             coVerify { campaignService.retrieveConfiguration("my-tenant", "camp-1") }
             coVerify { campaignService.retrieve("my-tenant", "camp-1") }
             coVerify { zoneService.resolve("my-tenant", emptySet()) }
-            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1")) }
             confirmVerified(campaignService, zoneService, campaignMeterEnricher)
         }
 
@@ -1631,7 +1671,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         } throws RuntimeException("no config")
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to emptyDistribution())
         coEvery { campaignService.retrieve("my-tenant", "camp-1") } returns Campaign(
             version = now,
@@ -1655,7 +1695,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         coVerify { campaignService.retrieveConfiguration("my-tenant", "camp-1") }
         coVerify { campaignService.retrieve("my-tenant", "camp-1") }
         coVerify { zoneService.resolve("my-tenant", emptySet()) }
-        coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+        coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1")) }
         confirmVerified(campaignService, zoneService, campaignMeterEnricher)
     }
 
@@ -1677,7 +1717,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             } throws RuntimeException("no config")
             coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { campaignService.retrieve("my-tenant", "camp-1") } throws RuntimeException("not found")
 
@@ -1689,7 +1729,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             coVerify { campaignService.retrieveConfiguration("my-tenant", "camp-1") }
             coVerify { campaignService.retrieve("my-tenant", "camp-1") }
             coVerify { zoneService.resolve("my-tenant", emptySet()) }
-            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1")) }
+            coVerify { campaignMeterEnricher.distribute("my-tenant", listOf("camp-1")) }
             confirmVerified(campaignService, zoneService, campaignMeterEnricher)
         }
 
@@ -1703,7 +1743,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         } throws RuntimeException("no config")
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to emptyDistribution())
         coEvery { campaignService.retrieve("my-tenant", "camp-1") } returns Campaign(
             version = now,
@@ -1909,7 +1949,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } returns campaignConfig
             coEvery { zoneService.resolve("my-tenant", setOf("fr", "de")) } returns listOf(zoneFr, zoneDe)
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { campaignService.retrieve("my-tenant", "camp-1") } throws RuntimeException("not found")
 
@@ -1946,7 +1986,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
             coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } returns campaignConfig
             coEvery { zoneService.resolve("my-tenant", setOf("fr", "de")) } returns emptyList()
             coEvery {
-                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+                campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
             } returns mapOf("camp-1" to emptyDistribution())
             coEvery { campaignService.retrieve("my-tenant", "camp-1") } throws RuntimeException("not found")
 
@@ -1978,7 +2018,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } throws RuntimeException("no config")
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to distribution)
         coEvery { campaignService.retrieve("my-tenant", "camp-1") } throws RuntimeException("not found")
 
@@ -2010,7 +2050,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } throws RuntimeException("no config")
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to distribution)
         coEvery { campaignService.retrieve("my-tenant", "camp-1") } throws RuntimeException("not found")
 
@@ -2043,7 +2083,7 @@ internal class StandaloneCampaignReportStateKeeperImplTest {
         coEvery { campaignService.retrieveConfiguration("my-tenant", "camp-1") } throws RuntimeException("no config")
         coEvery { zoneService.resolve("my-tenant", emptySet()) } returns emptyList()
         coEvery {
-            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"), listOf("sc-1"))
+            campaignMeterEnricher.distribute("my-tenant", listOf("camp-1"))
         } returns mapOf("camp-1" to distribution)
         coEvery { campaignService.retrieve("my-tenant", "camp-1") } throws RuntimeException("not found")
 

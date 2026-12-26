@@ -5,6 +5,13 @@ type DurationKey = 'years' | 'months' | 'weeks' | 'days' | 'hours' | 'minutes' |
 
 const UNIT_MAP = { MS: 1, SEC: 1_000, MIN: 60_000, HR: 3_600_000 } as const
 
+const UNIT_LABELS: Record<TimeframeUnit, string> = { MS: 'ms', SEC: 'sec', MIN: 'min', HR: 'hr' }
+
+/**
+ * Units to display a timeframe with, from the largest.
+ */
+const LABEL_UNITS: TimeframeUnit[] = ['HR', 'MIN', 'SEC', 'MS']
+
 export const TimeframeHelper = {
   /**
    * Returns number with ordinal number suffix.
@@ -49,6 +56,22 @@ export const TimeframeHelper = {
     return ms / UNIT_MAP[unit]
   },
 
+  /**
+   * Formats an ISO-8601 duration with the largest unit expressing it as a whole number.
+   *
+   * @param isoDuration The ISO-8601 duration, such as PT5M
+   * @returns The formatted duration, or undefined when the duration is invalid or not positive
+   *
+   * @example toTimeframeLabel('PT5M') returns '5 min', toTimeframeLabel('PT1M30S') returns '90 sec'
+   */
+  toTimeframeLabel(isoDuration: string): string | undefined {
+    const ms = Duration.fromISO(isoDuration).as('milliseconds')
+    if (!(ms > 0)) return undefined
+    const unit = LABEL_UNITS.find((u) => ms % UNIT_MAP[u] === 0) ?? 'MS'
+
+    return `${ms / UNIT_MAP[unit]} ${UNIT_LABELS[unit]}`
+  },
+
   getTimezoneOptions(): FormMenuOption[] {
     return Intl.supportedValuesOf('timeZone').map((timezone) => ({
       label: timezone,
@@ -58,10 +81,10 @@ export const TimeframeHelper = {
 
   getTimeframeUnitOptions(): FormMenuOption[] {
     return [
-      { value: TimeframeUnitConstant.MS, label: 'ms' },
-      { value: TimeframeUnitConstant.SEC, label: 'sec' },
-      { value: TimeframeUnitConstant.MIN, label: 'min' },
-      { value: TimeframeUnitConstant.HR, label: 'hr' },
+      { value: TimeframeUnitConstant.MS, label: UNIT_LABELS.MS },
+      { value: TimeframeUnitConstant.SEC, label: UNIT_LABELS.SEC },
+      { value: TimeframeUnitConstant.MIN, label: UNIT_LABELS.MIN },
+      { value: TimeframeUnitConstant.HR, label: UNIT_LABELS.HR },
     ]
   },
 

@@ -40,14 +40,15 @@ interface TimeSeriesDataQueryService {
      * @param queryExecutionRequest context of execution of the query
      * @param username when set, only the data series readable by this user are used
      *
-     * @return a map of [TimeSeriesValues] keyed by the corresponding item of [dataSeriesReferences].
+     * @return a map of [TimeSeriesValues] keyed by the corresponding item of [dataSeriesReferences], with the time window
+     * actually applied to the aggregation.
      */
     suspend fun render(
         tenant: String,
         dataSeriesReferences: Set<String>,
         queryExecutionRequest: AggregationQueryExecutionRequest,
         username: String? = null
-    ): Map<String, TimeSeriesValues>
+    ): TimeSeriesQueryResult<Map<String, TimeSeriesValues>>
 
     /**
      * Retrieve the time-series records to draw diagrams.
@@ -57,12 +58,13 @@ interface TimeSeriesDataQueryService {
      * @param queryExecutionRequest context of execution of the query
      * @param username when set, only the data series readable by this user are used
      *
-     * @return a map of pages of [TimeSeriesRecord], keyed by the corresponding item of [dataSeriesReferences].
+     * @return a map of pages of [TimeSeriesRecord], keyed by the corresponding item of [dataSeriesReferences], with the time
+     * window actually applied to the retrieval.
      */
     suspend fun search(
         tenant: String,
         dataSeriesReferences: Set<String>,
         queryExecutionRequest: DataRetrievalQueryExecutionRequest,
         username: String? = null
-    ): Map<String, Page<out TimeSeriesRecord>>
+    ): TimeSeriesQueryResult<Map<String, Page<out TimeSeriesRecord>>>
 }

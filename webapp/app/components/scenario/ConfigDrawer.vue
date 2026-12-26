@@ -139,7 +139,7 @@ const chartOptions = ref<ApexOptions | null>(null)
 const chartDataSeries = ref<ApexAxisChartSeries>([])
 const isConfirmBtnClicked = ref(false)
 
-const { handleSubmit, values, meta } = useForm<ScenarioConfigurationForm>({
+const { handleSubmit, values } = useForm<ScenarioConfigurationForm>({
   initialValues: {
     executionProfileStages: props.scenarioForm?.executionProfileStages ?? [
       {
@@ -266,20 +266,29 @@ onMounted(() => {
   _initZoneOptions()
 })
 
-const handleConfirmBtnClick = handleSubmit(async (values: ScenarioConfigurationForm) => {
-  isConfirmBtnClicked.value = true
+// handleSubmit only calls back once the current values are validated: the meta of the form is updated
+// asynchronously and may still describe the previous values, so it is not checked again.
+// The values given to the callback are rebuilt from the validated fields, which drops the falsy ones such as 0:
+// the values of the form are submitted instead.
+const submitConfiguration = handleSubmit(async () => {
   const hasValidFormInput =
-    meta.value.valid &&
     invalidExecutionProfileIndexes.value.length === 0 &&
     hasValidDurationSummary.value &&
     hasValidMinionsSummary.value &&
       hasValidZoneShareSummary.value &&
       hasValidZonesCount.value
   if (hasValidFormInput) {
-    emit('submit', values)
+    emit('submit', JSON.parse(JSON.stringify(values)) as ScenarioConfigurationForm)
     emit('update:open', false)
   }
 })
+
+// The violated rules are highlighted from the first attempt, even when a field is invalid and handleSubmit does not
+// call back (e.g. too many minions for the plan).
+const handleConfirmBtnClick = () => {
+  isConfirmBtnClicked.value = true
+  return submitConfiguration()
+}
 
 const _initZoneOptions = async () => {
   // Prepares the available zone options for configuring the scenario, sorted as they are displayed.

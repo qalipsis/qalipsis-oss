@@ -18,8 +18,11 @@
   >
     <template #actionCell="{ record }">
       <Popover class="relative">
-        <PopoverButton class="outline-none">
-          <div class="flex items-center invisible group-hover:visible">
+        <PopoverButton
+          class="outline-none opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100"
+          :aria-label="`Actions of ${record.displayName}`"
+        >
+          <div class="flex items-center">
             <BaseIcon
               icon="qls-icon-menu"
               class="text-2xl hover:text-primary-500 text-gray-700 dark:text-gray-200"

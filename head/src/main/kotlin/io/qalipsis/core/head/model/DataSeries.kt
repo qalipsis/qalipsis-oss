@@ -86,6 +86,7 @@ data class DataSeries(
         description = "Set of filters to apply to restrict the records eligible for the data series",
         required = false
     )
+    @field:Valid
     val filters: Set<@Valid DataSeriesFilter>,
 
     @field:Schema(
@@ -185,6 +186,7 @@ data class DataSeriesFilter(
     @field:Schema(description = "Name of the field to apply the filter", required = true)
     @field:NotBlank
     @field:Size(min = 1, max = 60)
+    @field:Pattern(regexp = FILTER_NAME_PATTERN, message = "must not contain quotes, backslashes, semicolons or control characters")
     val name: String,
 
     @field:Schema(description = "Operator to perform on the values to filter records", required = true)
@@ -203,3 +205,9 @@ data class DataSeriesFilter(
         )
     }
 }
+
+/**
+ * The name of a filter is used by the data providers to build their queries: the characters that delimit or escape
+ * strings and statements are denied.
+ */
+private const val FILTER_NAME_PATTERN = """^[^'"\\;\p{Cntrl}]*$"""

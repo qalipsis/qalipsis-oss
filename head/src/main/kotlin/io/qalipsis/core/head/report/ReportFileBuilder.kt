@@ -140,7 +140,7 @@ class ReportFileBuilder(
         )
         return timeSeriesDataQueryService
             .search(tenant, dataSeries, dataQueryExecutionRequest)
-            .values.flatMap { it.elements }
+            .data.values.flatMap { it.elements }
     }
 
     /**
@@ -161,6 +161,6 @@ class ReportFileBuilder(
             from = campaignRange.minStart,
             until = campaignRange.maxEnd,
         )
-        return timeSeriesDataQueryService.render(tenant, dataSeries, aggregationQueryRequest)
+        return timeSeriesDataQueryService.render(tenant, dataSeries, aggregationQueryRequest).data
     }
 }

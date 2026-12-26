@@ -37,7 +37,6 @@ import io.qalipsis.core.head.model.DataSeries
 import io.qalipsis.core.head.model.DataSeriesFilter
 import io.qalipsis.core.head.report.DataType
 import jakarta.inject.Inject
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -317,14 +316,13 @@ internal class DataSeriesValidationIntegrationTest {
     }
 
     @Test
-    @Disabled("FIXME: the @Valid annotation of the property filters is not applied, despite the Kotlin compiler option -Xemit-jvm-type-annotations")
     internal fun `should deny with an invalid filter`() {
         // given
         val dataSeries = DataSeries(
             displayName = "the-name",
             dataType = DataType.EVENTS,
             valueName = "the-value-name",
-            filters = setOf(DataSeriesFilter("", QueryClauseOperator.IS_IN, "A,B")),
+            filters = setOf(DataSeriesFilter("x' OR 'a", QueryClauseOperator.IS_IN, "A,B")),
         )
 
         // when
@@ -335,13 +333,43 @@ internal class DataSeriesValidationIntegrationTest {
             hasSize(1)
             transform { it.first() }.all {
                 prop(ConstraintViolation<*>::getPropertyPath).any { it.name.equals("name") }
-                prop(ConstraintViolation<*>::getMessage).isEqualTo("size must not be blank")
+                prop(ConstraintViolation<*>::getMessage)
+                    .isEqualTo("must not contain quotes, backslashes, semicolons or control characters")
             }
         }
     }
 
     @Nested
     inner class DataSeriesFilter {
+
+        @Test
+        internal fun `should accept a filter with the name of a tag or a percentile`() {
+            listOf("tag.zone", "tags.http-status", "percentile_99.9", "my tag/with:symbols").forEach { name ->
+                // when
+                val violations = validator.validate(DataSeriesFilter(name, QueryClauseOperator.IS, "A"))
+
+                // then
+                assertThat(violations).isEmpty()
+            }
+        }
+
+        @Test
+        internal fun `should deny a filter with a name that could be interpreted by a query language`() {
+            listOf("x'", "x\"", "x\\", "x;", "x\ny").forEach { name ->
+                // when
+                val violations = validator.validate(DataSeriesFilter(name, QueryClauseOperator.IS, "A"))
+
+                // then
+                assertThat(violations).all {
+                    hasSize(1)
+                    transform { it.first() }.all {
+                        prop(ConstraintViolation<*>::getPropertyPath).any { it.name.equals("name") }
+                        prop(ConstraintViolation<*>::getMessage)
+                            .isEqualTo("must not contain quotes, backslashes, semicolons or control characters")
+                    }
+                }
+            }
+        }
 
         @Test
         internal fun `should deny a filter with blank name`() {

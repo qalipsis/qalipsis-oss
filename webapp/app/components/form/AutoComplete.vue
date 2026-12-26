@@ -3,10 +3,12 @@
     <FormLabel
       :text="label"
       :hasError="hasError"
+      :for="formControlName"
     />
     <Combobox
       v-model="selectedFormControlValue"
       @update:modelValue="handleSelect"
+      v-slot="{ open }"
     >
       <div
         class="w-full"
@@ -15,6 +17,7 @@
         <ComboboxButton
           :disabled="disabled"
           class="outline-none w-full"
+          :aria-label="`Show the options of ${label}`"
         >
           <div
             :class="[
@@ -26,6 +29,9 @@
           >
             <input
               type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              :aria-expanded="open"
               autocomplete="off"
               :class="TailwindClassConfig.formInputClass"
               :value="inputValue"

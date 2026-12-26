@@ -279,6 +279,9 @@ fun Project.configureNotPlatform() {
             "git.branch" to (gitDetails.branchName ?: "<Unknown>")
         )
         withType<ProcessResources> {
+            // The tokens are not tracked by the filter: without declaring them as inputs, the task stays up-to-date
+            // (or is restored from the build cache) when they change, leaving resources with stale values.
+            inputs.properties(replacedPropertiesInResources.mapValues { it.value.toString() })
             filter<org.apache.tools.ant.filters.ReplaceTokens>("tokens" to replacedPropertiesInResources)
         }
 

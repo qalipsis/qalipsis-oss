@@ -59,6 +59,33 @@ interface EvolutionVerificationStepSpecification<INPUT> :
     ConfigurableStepSpecification<INPUT, INPUT, EvolutionVerificationStepSpecification<INPUT>> {
 
     /**
+     * Compares the values of each key in the order given by [orderExtractor], instead of the order in which the
+     * records reach the step. The records with a null order are ignored.
+     *
+     * The records emitted by a step for a minion are processed concurrently by the next steps, so they might reach
+     * the verification in a different order than they were emitted, for example after [flatten]. Use an order
+     * provided by the records (sequence number, timestamp, index...) to verify their evolution reliably.
+     *
+     * The values of each key are kept until the step stops, to place the late records between their neighbors.
+     *
+     * Example:
+     * ```
+     * .map { versions -> versions.withIndex() }
+     * .flatten()
+     * .verifyIncreasing(
+     *     name = "entity-version",
+     *     keyExtractor = { context, _ -> context.minionId },
+     *     valueExtractor = { input -> input.value },
+     * ).orderedBy { input -> input.index }
+     * ```
+     *
+     * @param orderExtractor extracts the position of the record in the series of values of its key
+     */
+    fun <ORDER : Comparable<ORDER>> orderedBy(
+        orderExtractor: (input: INPUT) -> ORDER?
+    ): EvolutionVerificationStepSpecification<INPUT>
+
+    /**
      * Configures the tolerance of the verification. Without it, all the transitions have to be valid.
      */
     fun shouldSatisfy(block: EvolutionExpectationSpec.() -> Unit): ConfigurableStepSpecification<INPUT, INPUT, *>
@@ -71,6 +98,8 @@ interface EvolutionVerificationStepSpecification<INPUT> :
  * @property keyExtractor extracts the key identifying the series of values, records with a null key are ignored
  * @property valueExtractor extracts the value to verify from the record, null values are ignored
  * @property expectedPercentile minimal percentage of valid transitions
+ * @property orderExtractor extracts the position of the record in the series of its key, null to keep the order
+ * of arrival
  */
 @Introspected
 data class EvolutionVerificationStepSpecificationImpl<INPUT, VALUE : Comparable<VALUE>>(
@@ -81,6 +110,15 @@ data class EvolutionVerificationStepSpecificationImpl<INPUT, VALUE : Comparable<
     AbstractStepSpecification<INPUT, INPUT, EvolutionVerificationStepSpecification<INPUT>>() {
 
     var expectedPercentile: Double = ALL_TRANSITIONS_PERCENTILE
+
+    var orderExtractor: ((input: INPUT) -> Comparable<*>?)? = null
+
+    override fun <ORDER : Comparable<ORDER>> orderedBy(
+        orderExtractor: (input: INPUT) -> ORDER?
+    ): EvolutionVerificationStepSpecification<INPUT> {
+        this.orderExtractor = orderExtractor
+        return this
+    }
 
     override fun shouldSatisfy(
         block: EvolutionExpectationSpec.() -> Unit
@@ -117,6 +155,9 @@ data class EvolutionVerificationStepSpecificationImpl<INPUT, VALUE : Comparable<
  * The step forwards its input unchanged and does not fail the minions on an invalid transition: the verification is
  * reported on the step, combined over all the factories of the campaign.
  *
+ * The values are compared in the order the records reach the step, which is not guaranteed after a step emitting
+ * several records per minion: use [EvolutionVerificationStepSpecification.orderedBy] in that case.
+ *
  * Example:
  * ```
  * .verifyIncreasing(
@@ -146,6 +187,9 @@ fun <INPUT, VALUE : Comparable<VALUE>> StepSpecification<*, INPUT, *>.verifyIncr
  *
  * The step forwards its input unchanged and does not fail the minions on an invalid transition: the verification is
  * reported on the step, combined over all the factories of the campaign.
+ *
+ * The values are compared in the order the records reach the step, which is not guaranteed after a step emitting
+ * several records per minion: use [EvolutionVerificationStepSpecification.orderedBy] in that case.
  *
  * Example:
  * ```

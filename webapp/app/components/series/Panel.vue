@@ -83,6 +83,8 @@ const dataSeriesOptions = ref<DataSeriesOption[]>([])
 const availableDataSeriesOptions = ref<DataSeriesOption[]>([])
 
 const currentSearchTerm = ref('')
+// Identifies the latest search, so that the result of a previous one arriving later is ignored.
+let latestSearchId = 0
 const showMoreDrawerOpen = ref(false)
 
 const displayedOptions = computed(() => {
@@ -116,7 +118,9 @@ const loadInitialData = async () => {
       (ds) => ds.reference !== SeriesDetailsConfig.MINIONS_COUNT_DATA_SERIES_REFERENCE,
     )
     dataSeriesOptions.value = SeriesHelper.toDataSeriesOptions(allDataSeries, props.preselectedDataSeriesReferences)
-    refreshAvailableOptions()
+    if (!currentSearchTerm.value) {
+      refreshAvailableOptions()
+    }
   } catch (error) {
     toastStore.error({ text: ErrorHelper.getErrorMessage(error) })
   }
@@ -124,10 +128,17 @@ const loadInitialData = async () => {
 
 onMounted(loadInitialData)
 
-watch(forThisCampaignOnly, loadInitialData)
+// The current search is run again with the new option, rather than replaced by the unfiltered list.
+watch(forThisCampaignOnly, async () => {
+  await loadInitialData()
+  if (currentSearchTerm.value) {
+    await handleSearch(currentSearchTerm.value)
+  }
+})
 
 const handleSearch = async (searchTerm: string) => {
   currentSearchTerm.value = searchTerm
+  const searchId = ++latestSearchId
 
   if (!searchTerm) {
     refreshAvailableOptions()
@@ -143,6 +154,9 @@ const handleSearch = async (searchTerm: string) => {
   }
 
   const searchedResult = await fetchDataSeries(request)
+  if (searchId !== latestSearchId) {
+    return
+  }
 
   availableDataSeriesOptions.value = SeriesHelper.toDataSeriesOptions(
     searchedResult.elements.slice(0, MAX_DATA_SERIES_ITEMS + 1),
