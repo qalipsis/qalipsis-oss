@@ -25,6 +25,7 @@ import assertk.assertThat
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Property
@@ -57,6 +58,12 @@ internal class DefaultInjectorIntegrationTest {
 
     private val defaultInjector: DefaultInjector by lazy {
         DefaultInjector(applicationContext, conversionService)
+    }
+
+    @Test
+    fun `should read the environment variables of the process`() {
+        assertThat(defaultInjector.getEnvironmentVariable("PATH")).isEqualTo(System.getenv("PATH"))
+        assertThat(defaultInjector.getEnvironmentVariable("QALIPSIS_THIS_VARIABLE_DOES_NOT_EXIST")).isNull()
     }
 
     @Test

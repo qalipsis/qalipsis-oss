@@ -54,4 +54,10 @@ interface Injector {
 
     fun <T> getBeansOfType(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): Collection<T>
 
+    /**
+     * Provides the value of the environment variable [name] visible to the scenarios, or `null` when it is not set.
+     * An implementation can restrict the variables a scenario can read, for example to the ones of its tenant.
+     */
+    fun getEnvironmentVariable(@NonNull name: String): String?
+
 }
