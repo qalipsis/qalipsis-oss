@@ -78,4 +78,5 @@ class DefaultInjector(
         return applicationContext.getBeansOfType(beanType, qualifier)
     }
 
+    override fun getEnvironmentVariable(name: String): String? = System.getenv(name)
 }

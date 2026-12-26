@@ -21,7 +21,7 @@
 
 package io.qalipsis.core.scenario.descriptor.configuration
 
-import io.micronaut.core.value.PropertyResolver
+import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.scenario.descriptor.configuration.ScenarioConfiguration
 import io.qalipsis.api.scenario.descriptor.configuration.Secret
@@ -36,11 +36,10 @@ import io.qalipsis.core.redaction.SecretRedactor
  * @param overrides values of properties for a single campaign, taking precedence over [properties]
  */
 internal class DeclaredScenarioConfiguration(
-    private val properties: PropertyResolver,
+    private val properties: Injector,
     secretResolvers: Collection<SecretResolver>,
     private val declarations: Map<String, ConfigurationDeclaration>,
-    private val overrides: Map<String, String> = emptyMap(),
-    private val environment: (String) -> String? = System::getenv
+    private val overrides: Map<String, String> = emptyMap()
 ) : ScenarioConfiguration {
 
     private val secretResolvers = secretResolvers.sortedBy { it.order }
@@ -92,7 +91,7 @@ internal class DeclaredScenarioConfiguration(
             ?.also { SecretRedactor.register(it.value) }
     }
 
-    override fun environmentVariable(name: String): String? = environment(name)
+    override fun environmentVariable(name: String): String? = properties.getEnvironmentVariable(name)
 
     private companion object {
         val SECRET_KEY = Regex("[A-Za-z0-9][A-Za-z0-9._-]*")
