@@ -22,9 +22,9 @@
 package io.qalipsis.core.scenario.descriptor.binding
 
 import io.micronaut.core.convert.ConversionService
-import io.micronaut.core.value.PropertyResolver
 import io.qalipsis.api.scenario.ConfigurableScenarioSpecification
 import io.qalipsis.api.scenario.ConfiguredScenarioSpecification
+import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.ScenarioSource
 import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.descriptor.AliasProvider
@@ -48,6 +48,9 @@ import javax.validation.Validator
 
 /**
  * Creates the specification of a scenario from its document, with the same functions as a scenario in Kotlin.
+ *
+ * The configuration is read with the [Injector] of the factory, like the scenarios in Kotlin: the injector restricts the
+ * properties a scenario can read, for example to the ones of its tenant.
  */
 @Singleton
 internal class ScenarioAssembler(
@@ -57,7 +60,7 @@ internal class ScenarioAssembler(
     expressionEngines: Collection<ExpressionEngine>,
     private val conversionService: ConversionService<*>,
     private val validator: Validator,
-    private val properties: PropertyResolver,
+    private val injector: Injector,
     private val secretResolvers: Collection<SecretResolver>
 ) {
 
@@ -72,7 +75,7 @@ internal class ScenarioAssembler(
      * of configuration.
      */
     fun assemble(document: ScenarioDocument, overrides: Map<String, String> = emptyMap()): ConfiguredScenarioSpecification {
-        val configuration = DeclaredScenarioConfiguration(properties, secretResolvers, document.configuration, overrides)
+        val configuration = DeclaredScenarioConfiguration(injector, secretResolvers, document.configuration, overrides)
         configuration.verify()
         val converter = NodeConverter(engine(document.expressionLanguage), conversionService, configuration)
         val context = ScenarioBindingContext(converter, stepBinders, aliasProviders, validator)
