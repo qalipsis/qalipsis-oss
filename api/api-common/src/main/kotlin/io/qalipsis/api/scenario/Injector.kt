@@ -60,4 +60,21 @@ interface Injector {
      */
     fun getEnvironmentVariable(@NonNull name: String): String?
 
+    /**
+     * Provides the secret [name] visible to the scenarios, or `null` when it is unknown. The value is registered to be
+     * masked in the logs and the reports. An implementation can restrict the secrets a scenario can read, for example
+     * to the ones of its tenant.
+     *
+     * @param name name of the secret, only made of letters, digits, dots, dashes and underscores
+     */
+    fun getSecret(@NonNull name: String): Secret?
+
+    /**
+     * Provides the secret [name] visible to the scenarios.
+     *
+     * @throws NoSuchElementException when the secret is unknown
+     */
+    fun getRequiredSecret(@NonNull name: String): Secret =
+        getSecret(name) ?: throw NoSuchElementException("The secret '$name' is not set")
+
 }

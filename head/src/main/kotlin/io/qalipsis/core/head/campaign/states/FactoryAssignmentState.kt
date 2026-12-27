@@ -50,14 +50,14 @@ open class FactoryAssignmentState(
         }
         expectedFeedbacks.addAll(campaign.factories.keys)
 
-        // Creates one directive by factory to notify its assignments.
+        // Creates one directive by factory to notify its assignments, with the secrets encrypted for this factory only.
         return campaign.factories.map { (factoryId, configuration) ->
-            val factory = campaign.factories[factoryId]!!
             FactoryAssignmentDirective(
                 campaignKey = campaign.key,
                 assignments = configuration.assignment.values,
                 runningCampaign = campaign,
-                channel = factory.unicastChannel
+                channel = configuration.unicastChannel,
+                secrets = context.campaignSecretsSealer?.seal(campaign, factoryId).orEmpty()
             )
         }
     }

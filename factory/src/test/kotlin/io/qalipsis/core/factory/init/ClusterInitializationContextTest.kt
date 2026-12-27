@@ -55,6 +55,9 @@ internal class ClusterInitializationContextTest {
     @RelaxedMockK
     private lateinit var handshakeBlocker: HandshakeBlocker
 
+    @RelaxedMockK
+    private lateinit var publicKeyProvider: FactoryPublicKeyProvider
+
     @InjectMockKs
     @SpyK(recordPrivateCalls = true)
     private lateinit var initializationContext: ClusterInitializationContext

@@ -26,6 +26,7 @@ import assertk.assertThat
 import assertk.assertions.any
 import assertk.assertions.containsOnly
 import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isInstanceOf
@@ -104,6 +105,8 @@ internal class FactoryAssignmentStateTest : AbstractStateTest() {
             )
             factories
         }
+        coEvery { campaignSecretsSealer.seal(refEq(campaign), "node-1") } returns "sealed-for-node-1"
+        coEvery { campaignSecretsSealer.seal(refEq(campaign), "node-2") } returns ""
 
         // when
         val directives = state.run {
@@ -138,6 +141,7 @@ internal class FactoryAssignmentStateTest : AbstractStateTest() {
                     }
                     prop(FactoryAssignmentDirective::runningCampaign).isSameInstanceAs(campaign)
                     prop(FactoryAssignmentDirective::channel).isEqualTo("unicast-channel-1")
+                    prop(FactoryAssignmentDirective::secrets).isEqualTo("sealed-for-node-1")
                 }
             }
             any {
@@ -155,6 +159,7 @@ internal class FactoryAssignmentStateTest : AbstractStateTest() {
                     }
                     prop(FactoryAssignmentDirective::runningCampaign).isSameInstanceAs(campaign)
                     prop(FactoryAssignmentDirective::channel).isEqualTo("unicast-channel-2")
+                    prop(FactoryAssignmentDirective::secrets).isEmpty()
                 }
             }
         }

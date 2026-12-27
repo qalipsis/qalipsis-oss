@@ -34,6 +34,8 @@ import javax.validation.constraints.NotEmpty
  * Directive notifying a unique factory of the DAGs assigned to it in the context of a new campaign.
  *
  * @property campaignKey the ID of the campaign
+ * @property secrets secrets of the campaign, encrypted for the factory receiving the directive only, empty when there
+ * are none
  */
 @Serializable
 @SerialName("fa")
@@ -42,7 +44,8 @@ data class FactoryAssignmentDirective(
     @field:NotEmpty
     val assignments: Collection<FactoryScenarioAssignment>,
     val runningCampaign: RunningCampaign,
-    override val channel: DispatcherChannel
+    override val channel: DispatcherChannel,
+    val secrets: String = ""
 ) : DescriptiveDirective(), CampaignManagementDirective {
 
     override var tenant: String = ""

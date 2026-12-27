@@ -23,6 +23,7 @@ package io.qalipsis.core.factory.init
 
 import io.micronaut.context.annotation.Primary
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.annotation.Nullable
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.communication.FactoryChannel
 import io.qalipsis.core.factory.configuration.CommunicationChannelConfiguration
@@ -40,8 +41,9 @@ import jakarta.inject.Singleton
 class StandaloneInitializationContext(
     factoryConfiguration: FactoryConfiguration,
     communicationChannelConfiguration: CommunicationChannelConfiguration,
-    factoryChannel: FactoryChannel
-) : InitializationContext(factoryConfiguration, communicationChannelConfiguration, factoryChannel) {
+    factoryChannel: FactoryChannel,
+    @Nullable publicKeyProvider: FactoryPublicKeyProvider?
+) : InitializationContext(factoryConfiguration, communicationChannelConfiguration, factoryChannel, publicKeyProvider) {
 
     /**
      * There is no need to persist the node for the standalone mode.

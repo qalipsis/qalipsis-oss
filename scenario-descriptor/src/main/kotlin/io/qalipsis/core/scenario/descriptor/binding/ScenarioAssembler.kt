@@ -37,7 +37,6 @@ import io.qalipsis.api.scenario.descriptor.SourceLocation
 import io.qalipsis.api.scenario.descriptor.StepAnchor
 import io.qalipsis.api.scenario.descriptor.StepBinder
 import io.qalipsis.api.scenario.descriptor.atLeast
-import io.qalipsis.api.scenario.descriptor.configuration.SecretResolver
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEngine
 import io.qalipsis.api.scenario.scenario
 import io.qalipsis.core.redaction.SecretRedactor
@@ -60,8 +59,7 @@ internal class ScenarioAssembler(
     expressionEngines: Collection<ExpressionEngine>,
     private val conversionService: ConversionService<*>,
     private val validator: Validator,
-    private val injector: Injector,
-    private val secretResolvers: Collection<SecretResolver>
+    private val injector: Injector
 ) {
 
     private val stepBinders = stepBinders.uniqueBy("binder for the step") { it.type }
@@ -75,7 +73,7 @@ internal class ScenarioAssembler(
      * of configuration.
      */
     fun assemble(document: ScenarioDocument, overrides: Map<String, String> = emptyMap()): ConfiguredScenarioSpecification {
-        val configuration = DeclaredScenarioConfiguration(injector, secretResolvers, document.configuration, overrides)
+        val configuration = DeclaredScenarioConfiguration(injector, document.configuration, overrides)
         configuration.verify()
         val converter = NodeConverter(engine(document.expressionLanguage), conversionService, configuration)
         val context = ScenarioBindingContext(converter, stepBinders, aliasProviders, validator)

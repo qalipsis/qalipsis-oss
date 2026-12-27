@@ -57,7 +57,8 @@ data class FactoryEntity(
     val tags: List<FactoryTagEntity>,
     val zone: String? = null,
     @field:TypeDef(type = DataType.JSON)
-    val stepTypes: Collection<String> = emptyList()
+    val stepTypes: Collection<String> = emptyList(),
+    val publicKey: String? = null
 ) : Entity {
 
     constructor(
@@ -68,7 +69,8 @@ data class FactoryEntity(
         unicastChannel: String,
         tags: List<FactoryTagEntity> = emptyList(),
         zone: String? = null,
-        stepTypes: Collection<String> = emptyList()
+        stepTypes: Collection<String> = emptyList(),
+        publicKey: String? = null
     ) : this(
         -1,
         Instant.EPOCH,
@@ -79,7 +81,8 @@ data class FactoryEntity(
         unicastChannel,
         tags,
         zone,
-        stepTypes
+        stepTypes,
+        publicKey
     )
 
     fun toModel(activeScenarios: Collection<String> = emptySet()): Factory {
