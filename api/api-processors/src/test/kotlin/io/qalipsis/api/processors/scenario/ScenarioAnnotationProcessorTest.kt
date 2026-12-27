@@ -34,9 +34,11 @@ import assertk.assertions.matches
 import assertk.assertions.prop
 import io.micronaut.inject.qualifiers.Qualifiers
 import io.mockk.every
+import io.mockk.verify
 import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.ScenarioLoader
 import io.qalipsis.api.scenario.ScenarioParameter
+import io.qalipsis.api.scenario.Secret
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
@@ -149,6 +151,7 @@ internal class ScenarioAnnotationProcessorTest {
                     eq(String::class.java)
                 )
             } returns Optional.of("No value")
+            every { getRequiredSecret("this-is-a-secret") } returns Secret("t0k3n")
         }
 
         // when
@@ -157,9 +160,16 @@ internal class ScenarioAnnotationProcessorTest {
         assertThat(scenariosLoader.associate { it.name to it.parameters }).all {
             key("a-method-outside-a-class").containsExactly(
                 ScenarioParameter("this-is-a-test", "duration", required = true, description = "Pause"),
-                ScenarioParameter("this-is-another-test", "integer", required = false, defaultValue = "10")
+                ScenarioParameter("this-is-another-test", "integer", required = false, defaultValue = "10"),
+                ScenarioParameter("this-is-yet-another-test", "string", required = false),
+                ScenarioParameter("this-is-a-secret", "string", required = true, description = "Token", secret = true)
             )
-            key("a-method-inside-a-class").isEmpty()
+            // The constructor and the function declare the same parameters.
+            key("a-method-inside-a-class").containsExactly(
+                ScenarioParameter("this-is-a-test", "duration", required = true),
+                ScenarioParameter("this-is-another-test", "integer", required = false, defaultValue = "10"),
+                ScenarioParameter("this-is-yet-another-test", "string", required = false)
+            )
         }
         scenariosLoader.forEach { scenariosProvider ->
             assertThat(scenariosProvider).all {
@@ -183,6 +193,10 @@ internal class ScenarioAnnotationProcessorTest {
             key("mayBeProperty").isNotNull().isInstanceOf(Optional::class.java).transform { it.get() }
                 .isEqualTo("No value")
         }
+        // The secret is only read when it is used, while the campaign runs.
+        verify(exactly = 0) { injector.getRequiredSecret(any()) }
+        assertThat((injectedForMethodOutsideAClass["secret"] as Secret).value).isEqualTo("t0k3n")
+        verify(exactly = 1) { injector.getRequiredSecret("this-is-a-secret") }
 
         assertThat(injectedIntoConstructor).all {
             key("classToInject").isSameAs(classToInject)
