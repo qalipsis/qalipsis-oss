@@ -20,20 +20,31 @@
 package io.qalipsis.api.annotations
 
 /**
- * Declares a configuration parameter of a scenario, in [Scenario.parameters], so that it can be displayed and set
- * when a campaign is configured. The value is read in the scenario with [Property].
+ * Injects a configuration parameter into an argument of a function annotated with [Scenario], or of the constructor of
+ * its class, and declares it as a parameter of the scenario, so that it can be displayed and set when a campaign is
+ * configured.
+ *
+ * The type of the parameter is deduced from the one of the argument: `integer` for the integer numbers, `decimal` for
+ * the other numbers, `boolean`, `duration` for [java.time.Duration], and `string` otherwise.
+ * An argument of type [java.util.Optional] is not required; any other argument without [defaultValue] is required.
+ *
+ * An argument of type `io.qalipsis.api.scenario.Secret` is a secret: it is never set nor displayed with the campaign,
+ * and cannot have a default value. Read its value in the steps, while the campaign runs: the secrets of a tenant are
+ * only provided to the factories for its campaigns.
  *
  * <code>
- * @Scenario("my-scenario", parameters = [
- *     ScenarioParameter("target.url", description = "URL of the tested system"),
- *     ScenarioParameter("load.minions", type = ScenarioParameterType.INTEGER, defaultValue = "100")
- * ])
- * fun createMyScenario(@Property("target.url") url: String, @Property("load.minions", "100") minions: Int) {
+ * @Scenario("my-scenario")
+ * fun createMyScenario(
+ *     @ScenarioParameter("target.url", description = "URL of the tested system") url: String,
+ *     @ScenarioParameter("load.minions", defaultValue = "100") minions: Int,
+ *     @ScenarioParameter("shop.api-token") apiToken: Secret
+ * ) {
  *     // ...
+ *     //   header("Authorization", "Bearer ${apiToken.value}")
  * }
  * </code>
  */
-@Target()
+@Target(AnnotationTarget.VALUE_PARAMETER)
 @Retention(AnnotationRetention.SOURCE)
 annotation class ScenarioParameter(
 
@@ -43,12 +54,7 @@ annotation class ScenarioParameter(
     val key: String,
 
     /**
-     * Type of the value.
-     */
-    val type: ScenarioParameterType = ScenarioParameterType.STRING,
-
-    /**
-     * Default value, used when the campaign provides none. A parameter without default value is required.
+     * Default value, used when the campaign provides none.
      */
     val defaultValue: String = "",
 
@@ -57,16 +63,3 @@ annotation class ScenarioParameter(
      */
     val description: String = ""
 )
-
-/**
- * Types of the values of the parameters of a scenario.
- *
- * @property key name of the type, as used in the YAML or JSON scenarios
- */
-enum class ScenarioParameterType(val key: String) {
-    STRING("string"),
-    INTEGER("integer"),
-    DECIMAL("decimal"),
-    BOOLEAN("boolean"),
-    DURATION("duration")
-}

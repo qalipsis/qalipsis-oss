@@ -23,6 +23,9 @@ package io.qalipsis.api.annotations
  * of the factory to load the specification. The method does not have to return something. Any returned value
  * will be ignored.
  *
+ * The arguments of the function, and of the constructor of its class, are injected: the configuration parameters are
+ * annotated with [ScenarioParameter], the other arguments are beans, optionally qualified with `jakarta.inject.Named`.
+ *
  * <code>
  * @Scenario
  * fun createMyScenario() {
@@ -55,10 +58,5 @@ annotation class Scenario(
     /**
      * Version of the scenario, should be a dot-separated version, defaults to `0.<compilation-instant>`.
      */
-    val version: String = "",
-
-    /**
-     * Configuration parameters of the scenario, to display and set them when a campaign is configured.
-     */
-    val parameters: Array<ScenarioParameter> = []
+    val version: String = ""
 )

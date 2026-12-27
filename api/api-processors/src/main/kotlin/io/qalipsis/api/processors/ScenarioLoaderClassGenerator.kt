@@ -24,7 +24,6 @@ import com.squareup.javapoet.MethodSpec
 import com.squareup.javapoet.ParameterSpec
 import com.squareup.javapoet.ParameterizedTypeName
 import com.squareup.javapoet.TypeSpec
-import io.qalipsis.api.annotations.Property
 import io.qalipsis.api.annotations.Scenario
 import io.qalipsis.api.annotations.ScenarioParameter
 import jakarta.inject.Named
@@ -35,6 +34,9 @@ import javax.lang.model.element.ExecutableElement
 import javax.lang.model.element.Modifier.PUBLIC
 import javax.lang.model.element.Modifier.STATIC
 import javax.lang.model.element.TypeElement
+import javax.lang.model.element.VariableElement
+import javax.lang.model.type.DeclaredType
+import javax.lang.model.type.TypeMirror
 import javax.tools.Diagnostic.Kind.ERROR
 import javax.validation.constraints.NotNull
 
@@ -118,23 +120,22 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
     /**
      * Extracts the parameters for the constructor and generates the injection of related bean.
      */
-    private fun addConstructorParameters(type: TypeElement): String {
-        return (type.enclosedElements.firstOrNull { it.kind == ElementKind.CONSTRUCTOR } as ExecutableElement?)?.let {
-            addParameters(it)
-        } ?: ""
-    }
+    private fun addConstructorParameters(type: TypeElement): String = constructorOf(type)?.let(::addParameters) ?: ""
+
+    private fun constructorOf(type: TypeElement) =
+        type.enclosedElements.firstOrNull { it.kind == ElementKind.CONSTRUCTOR } as ExecutableElement?
 
     /**
      * Extracts the parameters for a method and generates the injection of related bean.
      */
     private fun addParameters(method: ExecutableElement): String {
         return method.parameters.joinToString(",\n\t\t", prefix = "\n\t\t", postfix = "\n") { param ->
-            val propertyAnnotations = param.getAnnotationsByType(Property::class.java)
+            val parameterAnnotations = param.getAnnotationsByType(ScenarioParameter::class.java)
             val namedAnnotations = param.getAnnotationsByType(Named::class.java)
             val paramType = param.asType()
             when {
-                propertyAnnotations.isNotEmpty() -> {
-                    injectionResolutionUtils.buildPropertyResolution(propertyAnnotations.first(), paramType)
+                parameterAnnotations.isNotEmpty() -> {
+                    injectionResolutionUtils.buildParameterResolution(parameterAnnotations.first(), paramType)
                 }
 
                 namedAnnotations.isNotEmpty() -> {
@@ -175,24 +176,54 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
             .overrideDescriptionProvider(description)
             .overrideVersionProvider(scenarioVersion)
             .overrideBuildAtProvider()
-            .overrideParametersProvider(scenario.parameters, qualifiedMethodName)
+            .overrideParametersProvider(declaredParameters(), qualifiedMethodName)
     }
 
     /**
-     * Generates the list of the [ScenarioParameter]s declared in the annotation of the scenario, refusing blank and
-     * duplicated keys. The function is always generated, since the Java classes do not see the default of Kotlin.
+     * Lists the arguments annotated with [ScenarioParameter], of the constructor of the class when it is instantiated
+     * and of the function.
+     */
+    private fun declaredParameters(): List<VariableElement> {
+        val method = executableMethod.scenarioMethod
+        val scenarioClass = executableMethod.scenarioClass
+        val constructorParameters = if (STATIC in method.modifiers || typeUtils.isAKotlinObject(scenarioClass)) {
+            emptyList()
+        } else {
+            constructorOf(scenarioClass)?.parameters.orEmpty()
+        }
+        return (constructorParameters + method.parameters).filter { it.getAnnotation(ScenarioParameter::class.java) != null }
+    }
+
+    /**
+     * Generates the list of the parameters declared with [ScenarioParameter], refusing blank keys, the keys declared
+     * differently by several arguments and the secrets that are optional or have a default value. The function is
+     * always generated, since the Java classes do not see the default of Kotlin.
      */
     private fun TypeSpec.Builder.overrideParametersProvider(
-        parameters: Array<ScenarioParameter>,
+        arguments: List<VariableElement>,
         qualifiedMethodName: String
     ): TypeSpec.Builder {
-        parameters.filter { it.key.isBlank() }.forEach { _ ->
-            messager.printMessage(ERROR, "A parameter of the scenario on the function $qualifiedMethodName has no key")
-        }
-        parameters.groupBy { it.key }.filter { (key, declared) -> key.isNotBlank() && declared.size > 1 }.keys.forEach { key ->
-            messager.printMessage(
-                ERROR, "The parameter '$key' is declared several times in the scenario on the function $qualifiedMethodName"
+        val declarations = arguments.map { argument ->
+            val annotation = argument.getAnnotation(ScenarioParameter::class.java)
+            val type = argument.asType()
+            verifyParameter(annotation, type, qualifiedMethodName)
+            val isSecret = injectionResolutionUtils.isSecret(type)
+            ParameterDeclaration(
+                key = annotation.key.trim(),
+                type = injectionResolutionUtils.parameterType(type),
+                required = isSecret || (annotation.defaultValue.isEmpty() && !typeUtils.isOptionalWithGeneric(type)),
+                defaultValue = annotation.defaultValue.ifEmpty { null }?.takeUnless { isSecret },
+                description = annotation.description.trim().ifEmpty { null },
+                secret = isSecret
             )
+        }
+        val parameters = declarations.groupBy { it.key }.map { (key, sameKey) ->
+            if (sameKey.distinctBy { it.copy(description = null) }.size > 1) {
+                messager.printMessage(
+                    ERROR, "The parameter '$key' is declared differently by several arguments of the scenario on the function $qualifiedMethodName"
+                )
+            }
+            sameKey.first().copy(description = sameKey.firstNotNullOfOrNull { it.description }).toCode()
         }
         val method = MethodSpec.methodBuilder("getParameters")
             .addAnnotation(Override::class.java)
@@ -201,21 +232,47 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
             .addStatement(
                 "return \$T.asList(${parameters.joinToString(", ") { "\$L" }})",
                 ClassName.get(java.util.Arrays::class.java),
-                *parameters.map { parameter ->
-                    CodeBlock.of(
-                        "new \$T(\$S, \$S, \$L, \$S, \$S, false)",
-                        SCENARIO_PARAMETER_TYPE,
-                        parameter.key.trim(),
-                        parameter.type.key,
-                        parameter.defaultValue.isEmpty(),
-                        parameter.defaultValue.ifEmpty { null },
-                        parameter.description.trim().ifEmpty { null }
-                    )
-                }.toTypedArray()
+                *parameters.toTypedArray()
             )
             .returns(ParameterizedTypeName.get(ClassName.get(List::class.java), SCENARIO_PARAMETER_TYPE))
             .build()
         return this.addMethod(method)
+    }
+
+    /**
+     * Parameter of the scenario, as generated in the loader.
+     */
+    private data class ParameterDeclaration(
+        val key: String,
+        val type: String,
+        val required: Boolean,
+        val defaultValue: String?,
+        val description: String?,
+        val secret: Boolean
+    ) {
+        fun toCode(): CodeBlock = CodeBlock.of(
+            "new \$T(\$S, \$S, \$L, \$S, \$S, \$L)",
+            SCENARIO_PARAMETER_TYPE, key, type, required, defaultValue, description, secret
+        )
+    }
+
+    private fun verifyParameter(parameter: ScenarioParameter, type: TypeMirror, qualifiedMethodName: String) {
+        val key = parameter.key.trim()
+        if (key.isBlank()) {
+            messager.printMessage(ERROR, "A parameter of the scenario on the function $qualifiedMethodName has no key")
+        }
+        val optionalSecret = typeUtils.isOptionalWithGeneric(type) &&
+                injectionResolutionUtils.isSecret(typeUtils.getTypeOfFirstGeneric(type as DeclaredType))
+        if (optionalSecret) {
+            messager.printMessage(
+                ERROR, "The secret '$key' of the scenario on the function $qualifiedMethodName cannot be optional"
+            )
+        }
+        if (injectionResolutionUtils.isSecret(type) && parameter.defaultValue.isNotEmpty()) {
+            messager.printMessage(
+                ERROR, "The secret '$key' of the scenario on the function $qualifiedMethodName cannot have a default value"
+            )
+        }
     }
 
     private fun createVersion() = "0.${(System.currentTimeMillis() / 1000) - QALIPSIS_EPOCH}"
