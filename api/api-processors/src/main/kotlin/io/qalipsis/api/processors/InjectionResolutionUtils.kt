@@ -18,7 +18,7 @@
 
 package io.qalipsis.api.processors
 
-import io.qalipsis.api.annotations.Property
+import io.qalipsis.api.annotations.ScenarioParameter
 import jakarta.inject.Named
 import javax.lang.model.type.DeclaredType
 import javax.lang.model.type.PrimitiveType
@@ -31,25 +31,40 @@ import javax.lang.model.type.TypeMirror
  */
 internal class InjectionResolutionUtils(private val typeUtils: TypeUtils) {
 
-    fun buildPropertyResolution(property: Property, paramType: TypeMirror): String {
-        var isOptional = false
-        val propertyTypeName = if (typeUtils.isOptionalWithGeneric(paramType)) {
-            isOptional = true
-            "${typeUtils.getTypeOfFirstGeneric(paramType as DeclaredType)}.class"
-        } else if (paramType is PrimitiveType) {
-            PRIMITIVES_TYPES[paramType.toString()]
-        } else {
-            "${typeUtils.erase(paramType)}.class"
+    /**
+     * Generates the reading of the configuration parameter [parameter] into an argument of type [paramType]. A
+     * [SECRET_TYPE] is read each time it is used, since the secrets are only provided for the campaigns.
+     */
+    fun buildParameterResolution(parameter: ScenarioParameter, paramType: TypeMirror): String {
+        val key = parameter.key.trim()
+        val isOptional = typeUtils.isOptionalWithGeneric(paramType)
+        val propertyTypeName = when {
+            isOptional -> "${typeUtils.getTypeOfFirstGeneric(paramType as DeclaredType)}.class"
+            paramType is PrimitiveType -> PRIMITIVES_TYPES[paramType.toString()]
+            else -> "${typeUtils.erase(paramType)}.class"
         }
-        return if (property.orElse.isBlank() || isOptional) {
-            if (isOptional) {
-                "($paramType) injector.getProperty(\"${property.name}\", ${propertyTypeName})"
-            } else {
-                "injector.getRequiredProperty(\"${property.name}\", ${propertyTypeName})"
-            }
-        } else {
-            "injector.getProperty(\"${property.name}\", ${propertyTypeName}, ($paramType) injector.getConversionService().convertRequired(\"${property.orElse}\", $propertyTypeName))"
+        return when {
+            isSecret(paramType) -> "$SECRET_TYPE.resolvedBy(() -> injector.getRequiredSecret(\"$key\").getValue())"
+            isOptional -> "($paramType) injector.getProperty(\"$key\", $propertyTypeName)"
+            parameter.defaultValue.isEmpty() -> "injector.getRequiredProperty(\"$key\", $propertyTypeName)"
+            else -> "injector.getProperty(\"$key\", $propertyTypeName, ($paramType) injector.getConversionService().convertRequired(\"${parameter.defaultValue}\", $propertyTypeName))"
         }
+    }
+
+    fun isSecret(paramType: TypeMirror) = typeUtils.erase(paramType).toString() == SECRET_TYPE
+
+    /**
+     * Returns the type of the parameter as declared to the head: `integer`, `decimal`, `boolean`, `duration` or
+     * `string`, depending on the type of the value of the argument.
+     */
+    fun parameterType(paramType: TypeMirror): String {
+        val valueType = if (typeUtils.isOptionalWithGeneric(paramType)) {
+            typeUtils.getTypeOfFirstGeneric(paramType as DeclaredType)
+        } else {
+            paramType
+        }
+        val typeName = if (valueType is PrimitiveType) valueType.toString() else typeUtils.erase(valueType).toString()
+        return PARAMETER_TYPES.entries.firstOrNull { (_, typeNames) -> typeName in typeNames }?.key ?: STRING_PARAMETER_TYPE
     }
 
     fun buildUnqualifiedResolution(paramType: TypeMirror): String {
@@ -94,6 +109,20 @@ internal class InjectionResolutionUtils(private val typeUtils: TypeUtils) {
     }
 
     companion object {
+
+        const val SECRET_TYPE = "io.qalipsis.api.scenario.Secret"
+
+        private const val STRING_PARAMETER_TYPE = "string"
+
+        private val PARAMETER_TYPES = mapOf(
+            "integer" to setOf(
+                "int", "long", "short", "byte", "java.lang.Integer", "java.lang.Long", "java.lang.Short", "java.lang.Byte",
+                "java.math.BigInteger"
+            ),
+            "decimal" to setOf("float", "double", "java.lang.Float", "java.lang.Double", "java.math.BigDecimal"),
+            "boolean" to setOf("boolean", "java.lang.Boolean"),
+            "duration" to setOf("java.time.Duration"),
+        )
 
         @JvmStatic
         private val PRIMITIVES_TYPES = mapOf(
