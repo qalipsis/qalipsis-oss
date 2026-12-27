@@ -28,19 +28,18 @@ import io.micronaut.context.ApplicationContext
 import io.mockk.every
 import io.mockk.mockk
 import io.qalipsis.api.scenario.Injector
+import io.qalipsis.api.scenario.Secret
 import io.qalipsis.api.scenario.descriptor.DescriptorException
-import io.qalipsis.api.scenario.descriptor.configuration.Secret
-import io.qalipsis.api.scenario.descriptor.configuration.SecretResolver
 import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.core.scenario.descriptor.loader.DescriptorParser
+import java.io.File
+import java.time.Duration
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
-import java.io.File
-import java.time.Duration
 
 internal class DeclaredScenarioConfigurationTest {
 
@@ -167,10 +166,13 @@ internal class DeclaredScenarioConfigurationTest {
             every { getProperty(any<String>(), String::class.java) } answers {
                 context.getProperty("property-tenant-1.${firstArg<String>()}", String::class.java)
             }
+            every { getSecret("api-token") } answers {
+                context.getProperty("property-tenant-1.qalipsis.secrets.api-token", String::class.java).map(::Secret).orElse(null)
+            }
             every { getEnvironmentVariable("TARGET_URL") } returns "http://tenant-environment"
             every { getEnvironmentVariable("PATH") } returns null
         }
-        val configuration = DeclaredScenarioConfiguration(injector, listOf(PropertySecretResolver(injector)), emptyMap())
+        val configuration = DeclaredScenarioConfiguration(injector, emptyMap())
 
         assertThat(configuration.property("target.url")).isEqualTo("http://tenant")
         assertThat(configuration.secret("api-token")).isEqualTo(Secret("tenant-token"))
@@ -190,8 +192,7 @@ internal class DeclaredScenarioConfigurationTest {
         context = ApplicationContext.run(mapOf(*properties))
         val declarations = DescriptorParser.parse("test.yaml", source.trimIndent()).single().asObject()
         return DeclaredScenarioConfiguration(
-            context.getBean(Injector::class.java), context.getBeansOfType(SecretResolver::class.java),
-            ConfigurationDeclaration.parse(declarations), overrides
+            context.getBean(Injector::class.java), ConfigurationDeclaration.parse(declarations), overrides
         )
     }
 }

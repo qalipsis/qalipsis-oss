@@ -120,7 +120,8 @@ internal class CampaignLaunch1FactoryAssignmentDirectiveListenerTest {
                 factories["factory-1"] = FactoryConfiguration("unicast-1")
                 factories["factory-2"] = FactoryConfiguration("unicast-2")
             },
-            channel = "broadcast"
+            channel = "broadcast",
+            secrets = "encrypted-secrets"
         )
 
         // when
@@ -145,7 +146,8 @@ internal class CampaignLaunch1FactoryAssignmentDirectiveListenerTest {
                 FactoryScenarioAssignment("my-scenario-1", listOf("dag-1", "dag-2")),
                 FactoryScenarioAssignment("my-scenario-2", listOf("dag-3", "dag-4"))
             ),
-            factoriesCount = 2
+            factoriesCount = 2,
+            secrets = "encrypted-secrets"
         )
         coVerifyOrder {
             campaignLifeCycleAware1.init(expectedCampaign)
