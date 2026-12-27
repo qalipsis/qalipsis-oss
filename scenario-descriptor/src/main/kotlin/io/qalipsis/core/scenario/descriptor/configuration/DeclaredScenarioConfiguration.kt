@@ -22,27 +22,23 @@
 package io.qalipsis.core.scenario.descriptor.configuration
 
 import io.qalipsis.api.scenario.Injector
+import io.qalipsis.api.scenario.Secret
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.scenario.descriptor.configuration.ScenarioConfiguration
-import io.qalipsis.api.scenario.descriptor.configuration.Secret
-import io.qalipsis.api.scenario.descriptor.configuration.SecretResolver
-import io.qalipsis.core.redaction.SecretRedactor
 
 /**
  * [ScenarioConfiguration] reading the same configuration, with the same precedence, as the annotation `@Property` of
- * the scenarios in Kotlin.
+ * the scenarios in Kotlin. The properties, secrets and environment variables are read with the [Injector] of the
+ * factory, which restricts them, for example to the ones of the tenant.
  *
  * @param declarations properties declared by the scenario, by key. The other ones can be used as well, as texts.
  * @param overrides values of properties for a single campaign, taking precedence over [properties]
  */
 internal class DeclaredScenarioConfiguration(
-    private val properties: Injector,
-    secretResolvers: Collection<SecretResolver>,
+    private val injector: Injector,
     private val declarations: Map<String, ConfigurationDeclaration>,
     private val overrides: Map<String, String> = emptyMap()
 ) : ScenarioConfiguration {
-
-    private val secretResolvers = secretResolvers.sortedBy { it.order }
 
     /**
      * Fails when a declared secret does not exist, or when a declared property is neither set nor has a default value,
@@ -72,7 +68,7 @@ internal class DeclaredScenarioConfiguration(
     override fun property(key: String): Any? {
         val declaration = declarations[key]
         require(declaration?.isSecret != true) { "The property '$key' is declared as a secret, use: secret(\"$key\")" }
-        val value = overrides[key] ?: properties.getProperty(key, String::class.java).orElse(null)
+        val value = overrides[key] ?: injector.getProperty(key, String::class.java).orElse(null)
         return when {
             value == null -> declaration?.default
             declaration == null -> value
@@ -82,18 +78,7 @@ internal class DeclaredScenarioConfiguration(
         }
     }
 
-    override fun secret(key: String): Secret? {
-        // The key is used as a name of file.
-        require(SECRET_KEY.matches(key)) {
-            "The key '$key' of the secret is not valid, only letters, digits, '.', '-' and '_' are accepted"
-        }
-        return secretResolvers.asSequence().mapNotNull { it.resolve(key) }.firstOrNull()
-            ?.also { SecretRedactor.register(it.value) }
-    }
+    override fun secret(key: String): Secret? = injector.getSecret(key)
 
-    override fun environmentVariable(name: String): String? = properties.getEnvironmentVariable(name)
-
-    private companion object {
-        val SECRET_KEY = Regex("[A-Za-z0-9][A-Za-z0-9._-]*")
-    }
+    override fun environmentVariable(name: String): String? = injector.getEnvironmentVariable(name)
 }

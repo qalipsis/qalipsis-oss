@@ -33,9 +33,15 @@ import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.convert.ConversionService
 import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
+import io.qalipsis.api.scenario.Secret
+import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.test.mockk.WithMockk
 import jakarta.inject.Inject
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 /**
  * @author Svetlana Paliashchuk
@@ -47,6 +53,7 @@ import org.junit.jupiter.api.Test
     Property(name = "number", value = "13"),
     Property(name = "bool", value = "true"),
     Property(name = "noValue", value = "gggg"),
+    Property(name = "qalipsis.secrets.api-token", value = "from-properties"),
 )
 internal class DefaultInjectorIntegrationTest {
 
@@ -57,7 +64,27 @@ internal class DefaultInjectorIntegrationTest {
     private lateinit var conversionService: ConversionService<*>
 
     private val defaultInjector: DefaultInjector by lazy {
-        DefaultInjector(applicationContext, conversionService)
+        DefaultInjector(applicationContext, conversionService, emptyList())
+    }
+
+    @AfterEach
+    fun clearSecrets() = SecretRedactor.clear()
+
+    @Test
+    fun `should read the secrets from the configuration then from the files, and mask them`(@TempDir secretsDirectory: File) {
+        File(secretsDirectory, "db.password").writeText("from-file\n")
+        File(secretsDirectory, "api-token").writeText("ignored-from-file")
+        File(secretsDirectory.parentFile, "outside").writeText("outside")
+        val defaultInjector =
+            DefaultInjector(applicationContext, conversionService, listOf("/does/not/exist", secretsDirectory.absolutePath))
+
+        assertThat(defaultInjector.getSecret("api-token")).isEqualTo(Secret("from-properties"))
+        assertThat(defaultInjector.getRequiredSecret("db.password")).isEqualTo(Secret("from-file"))
+        assertThat(defaultInjector.getSecret("missing")).isNull()
+        assertThat(assertThrows<NoSuchElementException> { defaultInjector.getRequiredSecret("missing") }.message)
+            .isEqualTo("The secret 'missing' is not set")
+        assertThrows<IllegalArgumentException> { defaultInjector.getSecret("../outside") }
+        assertThat(SecretRedactor.redact("from-file, from-properties")).isEqualTo("******, ******")
     }
 
     @Test

@@ -79,4 +79,10 @@
             <column name="scenario_version" type="VARCHAR(255)"/>
         </addColumn>
     </changeSet>
+    <!-- Public key of the factory, with which the head encrypts the secrets of the campaigns for this factory only. -->
+    <changeSet id="30" author="ejesse">
+        <addColumn schemaName="qalipsis" tableName="factory">
+            <column name="public_key" type="TEXT"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>

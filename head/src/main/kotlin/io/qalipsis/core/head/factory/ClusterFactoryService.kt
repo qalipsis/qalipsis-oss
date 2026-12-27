@@ -142,7 +142,9 @@ class ClusterFactoryService(
             val updated = entity.copy(
                 unicastChannel = handshakeResponse.unicastChannel,
                 zone = handshakeRequest.zone?.takeUnless(String::isEmpty) ?: entity.zone,
-                stepTypes = handshakeRequest.stepTypes.sorted()
+                stepTypes = handshakeRequest.stepTypes.sorted(),
+                // A restarted factory has a new key pair: the previous key no longer applies.
+                publicKey = handshakeRequest.publicKey.takeUnless(String::isEmpty)
             )
             if (updated != entity) {
                 factoryRepository.save(updated)
@@ -193,7 +195,8 @@ class ClusterFactoryService(
                 unicastChannel = handshakeResponse.unicastChannel,
                 tenantId = tenantId,
                 zone = handshakeRequest.zone,
-                stepTypes = handshakeRequest.stepTypes.sorted()
+                stepTypes = handshakeRequest.stepTypes.sorted(),
+                publicKey = handshakeRequest.publicKey.takeUnless(String::isEmpty)
             )
         )
         if (handshakeRequest.tags.isNotEmpty()) {

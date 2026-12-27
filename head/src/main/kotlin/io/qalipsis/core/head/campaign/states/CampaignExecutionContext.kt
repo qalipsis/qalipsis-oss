@@ -23,6 +23,7 @@ package io.qalipsis.core.head.campaign.states
 
 import io.qalipsis.api.report.CampaignReportPublisher
 import io.qalipsis.core.head.campaign.CampaignAutoStarter
+import io.qalipsis.core.head.campaign.CampaignSecretsSealer
 import io.qalipsis.core.head.campaign.CampaignService
 import io.qalipsis.core.head.communication.HeadChannel
 import io.qalipsis.core.head.factory.FactoryService
@@ -48,4 +49,5 @@ class CampaignExecutionContext(
     @Nullable val campaignAutoStarter: CampaignAutoStarter?,
     val campaignHooks: Collection<CampaignHook>,
     val delayedFeedbackManager: DelayedFeedbackManager,
+    @Nullable val campaignSecretsSealer: CampaignSecretsSealer? = null,
 )

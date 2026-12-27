@@ -132,7 +132,8 @@ internal class ClusterFactoryServiceTest {
                 replyTo = "",
                 scenarios = emptyList(),
                 tenant = "my-tenant",
-                zone = "fr"
+                zone = "fr",
+                publicKey = "the-public-key"
             )
         val now = getTimeMock()
         coEvery { factoryRepository.findByNodeIdIn(any(), listOf(actualNodeId)) } returns emptyList()
@@ -161,7 +162,8 @@ internal class ClusterFactoryServiceTest {
                     registrationNodeId = handshakeRequest.nodeId,
                     unicastChannel = "directives-unicast-boo",
                     tenantId = 5243L,
-                    zone = handshakeRequest.zone
+                    zone = handshakeRequest.zone,
+                    publicKey = "the-public-key"
                 )
             )
             factoryStateRepository.save(FactoryStateEntity(now, 123, now, 0, FactoryStateValue.REGISTERED))

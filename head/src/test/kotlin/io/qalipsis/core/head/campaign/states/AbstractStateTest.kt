@@ -27,6 +27,7 @@ import io.mockk.impl.annotations.RelaxedMockK
 import io.qalipsis.api.report.CampaignReportPublisher
 import io.qalipsis.core.campaigns.RunningCampaign
 import io.qalipsis.core.head.campaign.CampaignAutoStarter
+import io.qalipsis.core.head.campaign.CampaignSecretsSealer
 import io.qalipsis.core.head.campaign.CampaignService
 import io.qalipsis.core.head.communication.HeadChannel
 import io.qalipsis.core.head.factory.FactoryService
@@ -74,6 +75,9 @@ abstract class AbstractStateTest {
 
     @RelaxedMockK
     protected lateinit var delayedFeedbackManager: DelayedFeedbackManager
+
+    @RelaxedMockK
+    protected lateinit var campaignSecretsSealer: CampaignSecretsSealer
 
     protected val reportPublishers: Collection<CampaignReportPublisher> by lazy {
         listOf(reportPublisher1, reportPublisher2)

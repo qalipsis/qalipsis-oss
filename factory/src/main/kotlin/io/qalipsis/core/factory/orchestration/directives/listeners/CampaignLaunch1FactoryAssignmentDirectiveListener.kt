@@ -78,7 +78,8 @@ class CampaignLaunch1FactoryAssignmentDirectiveListener(
                 feedbackChannel = directive.runningCampaign.feedbackChannel,
                 scenarios = directive.runningCampaign.scenarios,
                 assignments = directive.assignments,
-                factoriesCount = directive.runningCampaign.factories.size.coerceAtLeast(1)
+                factoriesCount = directive.runningCampaign.factories.size.coerceAtLeast(1),
+                secrets = directive.secrets
             )
             campaignLifeCycleAwares.forEach {
                 it.init(campaign)

@@ -26,12 +26,12 @@ import io.micronaut.core.beans.BeanIntrospector
 import io.micronaut.core.beans.BeanProperty
 import io.micronaut.core.convert.ConversionService
 import io.micronaut.core.type.Argument
+import io.qalipsis.api.scenario.Secret
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ListNode
 import io.qalipsis.api.scenario.descriptor.ObjectNode
 import io.qalipsis.api.scenario.descriptor.ScalarNode
 import io.qalipsis.api.scenario.descriptor.configuration.ScenarioConfiguration
-import io.qalipsis.api.scenario.descriptor.configuration.Secret
 import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.expression.Expression
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionCompilationException
