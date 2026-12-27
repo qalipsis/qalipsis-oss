@@ -20,10 +20,9 @@
 
 package io.qalipsis.api.processors.scenario
 
-import io.qalipsis.api.annotations.Property
 import io.qalipsis.api.annotations.Scenario
 import io.qalipsis.api.annotations.ScenarioParameter
-import io.qalipsis.api.annotations.ScenarioParameterType
+import io.qalipsis.api.scenario.Secret
 import jakarta.inject.Named
 import java.time.Duration
 import java.util.Optional
@@ -33,23 +32,19 @@ internal val injectedIntoConstructor = mutableMapOf<String, Any?>()
 internal val injectedIntoScenarioOfClass = mutableMapOf<String, Any?>()
 internal val injectedIntoScenarioOfObject = mutableMapOf<String, Any?>()
 
-@Scenario(
-    name = "a-method-outside-a-class", description = "Scenario in a file", version = "0.1",
-    parameters = [
-        ScenarioParameter("this-is-a-test", type = ScenarioParameterType.DURATION, description = "Pause"),
-        ScenarioParameter("this-is-another-test", type = ScenarioParameterType.INTEGER, defaultValue = "10")
-    ]
-)
+@Scenario(name = "a-method-outside-a-class", description = "Scenario in a file", version = "0.1")
 internal fun aMethodOutsideAClass(
     classToInject: ClassToInject,
     mayBeOtherClassToInject: Optional<OtherClassToInject>,
     @Named("myInjectable") namedInterfaceToInject: InterfaceToInject,
     injectables: List<InterfaceToInject>,
     @Named("myInjectable") namedInjectables: List<InterfaceToInject>,
-    @Property(name = "this-is-a-test") property: Duration,
-    @Property(name = "this-is-another-test", orElse = "10") propertyWithDefaultValue: Int,
-    @Property(name = "this-is-yet-another-test") mayBeProperty: Optional<String>
+    @ScenarioParameter("this-is-a-test", description = "Pause") property: Duration,
+    @ScenarioParameter("this-is-another-test", defaultValue = "10") propertyWithDefaultValue: Int,
+    @ScenarioParameter("this-is-yet-another-test") mayBeProperty: Optional<String>,
+    @ScenarioParameter("this-is-a-secret", description = "Token") secret: Secret
 ) {
+    injectedForMethodOutsideAClass["secret"] = secret
     injectedForMethodOutsideAClass["classToInject"] = classToInject
     injectedForMethodOutsideAClass["mayBeOtherClassToInject"] = mayBeOtherClassToInject
     injectedForMethodOutsideAClass["namedInterfaceToInject"] = namedInterfaceToInject
@@ -66,9 +61,9 @@ internal class ScenarioClass(
     @Named("myInjectable") namedInterfaceToInject: InterfaceToInject,
     injectables: List<InterfaceToInject>,
     @Named("myInjectable") namedInjectables: List<InterfaceToInject>,
-    @Property(name = "this-is-a-test") property: Duration,
-    @Property(name = "this-is-another-test", orElse = "10") propertyWithDefaultValue: Int,
-    @Property(name = "this-is-yet-another-test") mayBeProperty: Optional<String>
+    @ScenarioParameter("this-is-a-test") property: Duration,
+    @ScenarioParameter("this-is-another-test", defaultValue = "10") propertyWithDefaultValue: Int,
+    @ScenarioParameter("this-is-yet-another-test") mayBeProperty: Optional<String>
 ) {
 
     init {
@@ -89,9 +84,9 @@ internal class ScenarioClass(
         @Named("myInjectable") namedInterfaceToInject: InterfaceToInject,
         injectables: List<InterfaceToInject>,
         @Named("myInjectable") namedInjectables: List<InterfaceToInject>,
-        @Property(name = "this-is-a-test") property: Duration,
-        @Property(name = "this-is-another-test", orElse = "10") propertyWithDefaultValue: Int,
-        @Property(name = "this-is-yet-another-test") mayBeProperty: Optional<String>
+        @ScenarioParameter("this-is-a-test") property: Duration,
+        @ScenarioParameter("this-is-another-test", defaultValue = "10") propertyWithDefaultValue: Int,
+        @ScenarioParameter("this-is-yet-another-test") mayBeProperty: Optional<String>
     ) {
         injectedIntoScenarioOfClass["classToInject"] = classToInject
         injectedIntoScenarioOfClass["mayBeOtherClassToInject"] = mayBeOtherClassToInject
@@ -112,9 +107,9 @@ internal class ScenarioClass(
             @Named("myInjectable") namedInterfaceToInject: InterfaceToInject,
             injectables: List<InterfaceToInject>,
             @Named("myInjectable") namedInjectables: List<InterfaceToInject>,
-            @Property(name = "this-is-a-test") property: Duration,
-            @Property(name = "this-is-another-test", orElse = "10") propertyWithDefaultValue: Int,
-            @Property(name = "this-is-yet-another-test") mayBeProperty: Optional<String>
+            @ScenarioParameter("this-is-a-test") property: Duration,
+            @ScenarioParameter("this-is-another-test", defaultValue = "10") propertyWithDefaultValue: Int,
+            @ScenarioParameter("this-is-yet-another-test") mayBeProperty: Optional<String>
         ) {
             injectedIntoScenarioOfObject["classToInject"] = classToInject
             injectedIntoScenarioOfObject["mayBeOtherClassToInject"] = mayBeOtherClassToInject

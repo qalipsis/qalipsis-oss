@@ -22,7 +22,16 @@ package io.qalipsis.api.scenario
  * Sensitive value, such as a password or a token. Its text representation is always masked, so that it cannot be
  * written by mistake: the value has to be read explicitly from [value].
  */
-class Secret(val value: String) {
+class Secret private constructor(private val resolver: () -> String) {
+
+    constructor(value: String) : this({ value })
+
+    /**
+     * Value of the secret. A secret created with [resolvedBy] reads it each time, so that a secret injected into a
+     * scenario when the factory starts returns the value provided for the running campaign.
+     */
+    val value: String
+        get() = resolver()
 
     override fun toString() = MASK
 
@@ -36,5 +45,11 @@ class Secret(val value: String) {
          * Text displayed instead of the sensitive values.
          */
         const val MASK = "******"
+
+        /**
+         * Creates a secret whose value is read from [resolver] each time it is used.
+         */
+        @JvmStatic
+        fun resolvedBy(resolver: () -> String) = Secret(resolver)
     }
 }
