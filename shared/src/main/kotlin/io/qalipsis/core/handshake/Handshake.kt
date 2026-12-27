@@ -37,6 +37,8 @@ import java.time.Duration
  * @property tenant tenant identifier of the factory sending the feedback
  * @property zone a key of a Zone of the factory declared in the head
  * @property stepTypes types of the steps the factory can build in a declarative scenario, as written in the documents
+ * @property publicKey public key of the factory, encoded in Base64, with which the head encrypts the secrets of the
+ * campaigns for this factory only; empty when the factory does not receive secrets
  *
  * @author Eric Jessé
  */
@@ -48,7 +50,8 @@ data class HandshakeRequest(
     val scenarios: List<RegistrationScenario>,
     val tenant: String = "",
     val zone: String? = null,
-    val stepTypes: Set<String> = emptySet()
+    val stepTypes: Set<String> = emptySet(),
+    val publicKey: String = ""
 )
 
 typealias RegistrationScenario = ScenarioSummary

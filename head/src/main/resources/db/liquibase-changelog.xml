@@ -53,4 +53,5 @@
     <include file="changelog/update/end-aborted-scheduled-campaigns.xml" relativeToChangelogFile="true"/>
     <include file="changelog/update/widen-report-texts.xml" relativeToChangelogFile="true"/>
     <include file="changelog/update/add-scenario-source.xml" relativeToChangelogFile="true"/>
+    <include file="changelog/update/add-factory-public-key.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

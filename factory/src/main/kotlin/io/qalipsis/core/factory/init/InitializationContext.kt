@@ -44,7 +44,8 @@ import java.io.File
 open class InitializationContext(
     private val factoryConfiguration: FactoryConfiguration,
     private val communicationChannelConfiguration: CommunicationChannelConfiguration,
-    private val factoryChannel: FactoryChannel
+    private val factoryChannel: FactoryChannel,
+    private val publicKeyProvider: FactoryPublicKeyProvider? = null
 ) : FactoryStartupComponent, HandshakeResponseListener {
 
     override fun getStartupOrder(): Int = Ordered.HIGHEST_PRECEDENCE
@@ -64,7 +65,8 @@ open class InitializationContext(
             scenariosToRegister,
             factoryConfiguration.tenant,
             factoryConfiguration.zone,
-            stepTypes
+            stepTypes,
+            publicKeyProvider?.publicKey().orEmpty()
         )
         factoryChannel.publishHandshakeRequest(request)
     }

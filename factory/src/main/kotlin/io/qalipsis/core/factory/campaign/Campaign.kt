@@ -32,6 +32,7 @@ import java.time.Instant
  * Configuration of a scheduled or running campaign.
  *
  * @property factoriesCount total count of factories running the campaign, this one included
+ * @property secrets secrets of the campaign, encrypted for this factory only, empty when there are none
  *
  * @author Eric Jessé
  */
@@ -45,5 +46,14 @@ data class Campaign(
     val feedbackChannel: DispatcherChannel,
     val scenarios: Map<ScenarioName, ScenarioConfiguration> = emptyMap(),
     val assignments: Collection<FactoryScenarioAssignment>,
-    val factoriesCount: Int = 1
-)
+    val factoriesCount: Int = 1,
+    val secrets: String = ""
+) {
+
+    // The encrypted secrets are not useful in the logs.
+    override fun toString() =
+        "Campaign(campaignKey='$campaignKey', speedFactor=$speedFactor, startOffsetMs=$startOffsetMs, " +
+                "hardTimeout=$hardTimeout, softTimeout=$softTimeout, broadcastChannel='$broadcastChannel', " +
+                "feedbackChannel='$feedbackChannel', scenarios=$scenarios, assignments=$assignments, " +
+                "factoriesCount=$factoriesCount, secrets=${if (secrets.isEmpty()) "none" else "encrypted"})"
+}

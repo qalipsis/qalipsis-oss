@@ -73,6 +73,9 @@ internal class InitializationContextTest {
     @RelaxedMockK
     private lateinit var factoryChannel: FactoryChannel
 
+    @RelaxedMockK
+    private lateinit var publicKeyProvider: FactoryPublicKeyProvider
+
     @InjectMockKs
     @SpyK(recordPrivateCalls = true)
     private lateinit var initializationContext: InitializationContext
@@ -85,6 +88,7 @@ internal class InitializationContextTest {
         every { factoryConfiguration.zone } returns "en"
         every { factoryConfiguration.tags } returns mapOf("key1" to "value1", "key2" to "value2")
         every { factoryConfiguration.handshake.responseChannel } returns "the-handshake-response-channel"
+        every { publicKeyProvider.publicKey() } returns "the-public-key"
         val scenario1: Scenario = relaxedMockk {
             every { name } returns "scenario-1"
             every { minionsCount } returns 2
@@ -134,6 +138,7 @@ internal class InitializationContextTest {
             prop(HandshakeRequest::zone).isEqualTo("en")
             prop(HandshakeRequest::tags).isEqualTo(mapOf("key1" to "value1", "key2" to "value2"))
             prop(HandshakeRequest::replyTo).isEqualTo("the-handshake-response-channel")
+            prop(HandshakeRequest::publicKey).isEqualTo("the-public-key")
             prop(HandshakeRequest::scenarios).all {
                 hasSize(2)
                 index(0).all {

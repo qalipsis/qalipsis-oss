@@ -22,6 +22,7 @@
 package io.qalipsis.core.factory.init
 
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.annotation.Nullable
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.configuration.ExecutionEnvironments
@@ -39,10 +40,12 @@ class ClusterInitializationContext(
     communicationChannelConfiguration: CommunicationChannelConfiguration,
     factoryChannel: FactoryChannel,
     private val handshakeBlocker: HandshakeBlocker,
+    @Nullable publicKeyProvider: FactoryPublicKeyProvider?,
 ) : InitializationContext(
     factoryConfiguration,
     communicationChannelConfiguration,
-    factoryChannel
+    factoryChannel,
+    publicKeyProvider
 ) {
 
     @LogInput

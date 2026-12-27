@@ -30,14 +30,15 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import assertk.assertions.prop
+import io.qalipsis.api.scenario.Secret
 import io.qalipsis.api.scenario.descriptor.configuration.ScenarioConfiguration
-import io.qalipsis.api.scenario.descriptor.configuration.Secret
 import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.api.scenario.descriptor.expression.Expression
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionCompilationException
 import io.qalipsis.api.scenario.descriptor.expression.ExpressionEvaluationException
 import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.core.scenario.descriptor.expression.TemplateCompiler
+import java.time.Duration
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -45,7 +46,6 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.MethodSource
-import java.time.Duration
 
 internal class ConfigurationInlinerTest {
 
