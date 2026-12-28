@@ -166,7 +166,7 @@ data class ScenarioRequest(
     val zones: Map<@NotBlank String, @Min(1) @Max(100) Int>? = null,
 
     @field:Schema(
-        description = "Values of the configuration properties of a declarative scenario for this campaign only, taking precedence over the defaults declared by the scenario",
+        description = "Values of the configuration properties of the scenario for this campaign only, declared by the scenario or free entries, taking precedence over the defaults declared by the scenario and the configuration of the factories",
         example = """{"target.url": "https://shop.example.com", "load.minions": "200"}"""
     )
     val configuration: Map<@NotBlank String, String>? = null

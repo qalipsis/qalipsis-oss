@@ -55,6 +55,21 @@ interface Injector {
     fun <T> getBeansOfType(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): Collection<T>
 
     /**
+     * Provides the value of the configuration property [name] that the running campaign sets for the scenario
+     * [scenarioName], converted to [requiredType], or an empty value when the campaign does not set it or when no
+     * campaign is running.
+     *
+     * A scenario written in Kotlin is built once, when the factory starts: the values of the campaigns are read while
+     * its steps are executed, by the arguments of type [java.util.function.Supplier] annotated with
+     * [io.qalipsis.api.annotations.ScenarioParameter].
+     */
+    fun <T : Any> getCampaignProperty(
+        @NonNull scenarioName: String,
+        @NonNull name: String,
+        @NonNull requiredType: Class<T>
+    ): Optional<T> = Optional.empty()
+
+    /**
      * Provides the value of the environment variable [name] visible to the scenarios, or `null` when it is not set.
      * An implementation can restrict the variables a scenario can read, for example to the ones of its tenant.
      */

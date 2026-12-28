@@ -176,7 +176,10 @@ class CampaignAutoStarter(
                     Defaults.TENANT,
                     registeredScenarios
                 ).associate { scenario ->
-                    scenario.name to ScenarioRequest(calculateMinionsCount(scenario))
+                    scenario.name to ScenarioRequest(
+                        calculateMinionsCount(scenario),
+                        configuration = autostartCampaignConfiguration.configurationOf(scenario.name).takeIf(Map<String, String>::isNotEmpty)
+                    )
                 }
             campaign = campaignExecutor.get().start(
                 tenant = Defaults.TENANT,

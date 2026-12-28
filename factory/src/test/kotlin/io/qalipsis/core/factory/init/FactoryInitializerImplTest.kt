@@ -865,7 +865,7 @@ internal class FactoryInitializerImplTest {
 
     @Test
     @Timeout(30)
-    fun `given a scenario not built by a builder when configuring then the configuration is refused`() {
+    fun `given a scenario not built by a builder when configuring then the scenario of the factory is kept`() {
         // given
         val specification: ConfiguredScenarioSpecification = relaxedMockk { }
         loadScenario("my-scenario", specification)
@@ -875,12 +875,10 @@ internal class FactoryInitializerImplTest {
         clearMocks(factoryInitializer, answers = false)
 
         // when
-        val exception = assertThrows<IllegalArgumentException> {
-            factoryInitializer.configureScenarios(mapOf("my-scenario" to campaignScenario(mapOf("load.minions" to "200"))))
-        }
+        factoryInitializer.configureScenarios(mapOf("my-scenario" to campaignScenario(mapOf("load.minions" to "200"))))
 
         // then
-        assertThat(exception.message).isEqualTo("The scenario my-scenario does not support a configuration for the campaign")
+        verifyOnce { campaignSpecificationBuilder.build(any<ConfiguredScenarioSpecification>(), any()) }
         verifyNever { factoryInitializer.convertScenario(any(), any()) }
     }
 

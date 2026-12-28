@@ -24,6 +24,8 @@ package io.qalipsis.core.factory.injector
 import assertk.assertThat
 import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.hasSize
+import assertk.assertions.hasValue
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
@@ -34,6 +36,10 @@ import io.micronaut.core.convert.ConversionService
 import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.qalipsis.api.scenario.Secret
+import io.qalipsis.core.campaigns.ScenarioConfiguration
+import io.qalipsis.core.executionprofile.DefaultExecutionProfileConfiguration
+import io.qalipsis.core.factory.campaign.Campaign
+import io.qalipsis.core.factory.campaign.CampaignConfigurationKeeper
 import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.test.mockk.WithMockk
 import jakarta.inject.Inject
@@ -41,6 +47,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import kotlinx.coroutines.runBlocking
 import java.io.File
 
 /**
@@ -64,8 +71,10 @@ internal class DefaultInjectorIntegrationTest {
     private lateinit var conversionService: ConversionService<*>
 
     private val defaultInjector: DefaultInjector by lazy {
-        DefaultInjector(applicationContext, conversionService, emptyList())
+        DefaultInjector(applicationContext, conversionService, emptyList(), campaignConfiguration)
     }
+
+    private val campaignConfiguration = CampaignConfigurationKeeper()
 
     @AfterEach
     fun clearSecrets() = SecretRedactor.clear()
@@ -76,7 +85,9 @@ internal class DefaultInjectorIntegrationTest {
         File(secretsDirectory, "api-token").writeText("ignored-from-file")
         File(secretsDirectory.parentFile, "outside").writeText("outside")
         val defaultInjector =
-            DefaultInjector(applicationContext, conversionService, listOf("/does/not/exist", secretsDirectory.absolutePath))
+            DefaultInjector(
+                applicationContext, conversionService, listOf("/does/not/exist", secretsDirectory.absolutePath), campaignConfiguration
+            )
 
         assertThat(defaultInjector.getSecret("api-token")).isEqualTo(Secret("from-properties"))
         assertThat(defaultInjector.getRequiredSecret("db.password")).isEqualTo(Secret("from-file"))
@@ -85,6 +96,33 @@ internal class DefaultInjectorIntegrationTest {
             .isEqualTo("The secret 'missing' is not set")
         assertThrows<IllegalArgumentException> { defaultInjector.getSecret("../outside") }
         assertThat(SecretRedactor.redact("from-file, from-properties")).isEqualTo("******, ******")
+    }
+
+    @Test
+    fun `should read the properties of the running campaign for the scenario`() = runBlocking {
+        val campaign = Campaign(
+            campaignKey = "my-campaign",
+            broadcastChannel = "broadcast-channel",
+            feedbackChannel = "feedback-channel",
+            scenarios = mapOf(
+                "my-scenario" to ScenarioConfiguration(
+                    1, DefaultExecutionProfileConfiguration(), configuration = mapOf("number" to "42", "name" to "campaign")
+                )
+            ),
+            assignments = emptyList()
+        )
+        assertThat(defaultInjector.getCampaignProperty("my-scenario", "number", Int::class.javaObjectType)).isEmpty()
+
+        campaignConfiguration.init(campaign)
+
+        assertThat(defaultInjector.getCampaignProperty("my-scenario", "number", Int::class.javaObjectType)).hasValue(42)
+        assertThat(defaultInjector.getCampaignProperty("my-scenario", "name", String::class.java)).hasValue("campaign")
+        assertThat(defaultInjector.getCampaignProperty("my-scenario", "bool", Boolean::class.javaObjectType)).isEmpty()
+        assertThat(defaultInjector.getCampaignProperty("other-scenario", "number", Int::class.javaObjectType)).isEmpty()
+
+        campaignConfiguration.close(campaign)
+
+        assertThat(defaultInjector.getCampaignProperty("my-scenario", "number", Int::class.javaObjectType)).isEmpty()
     }
 
     @Test
