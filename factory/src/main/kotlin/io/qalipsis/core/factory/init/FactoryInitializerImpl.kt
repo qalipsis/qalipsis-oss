@@ -252,10 +252,10 @@ class FactoryInitializerImpl(
                 requireNotNull(built) { "The factory does not support the declarative scenarios" }
             }
 
+            // A scenario written in Kotlin is not built again: its steps read the configuration of the campaign.
             scenario.configuration.isNotEmpty() && scenarioName in scenarioRegistry -> {
                 val specification = scenarioSpecs[scenarioName] as ConfiguredScenarioSpecification
-                val built = campaignSpecificationBuilders.firstNotNullOfOrNull { it.build(specification, scenario.configuration) }
-                requireNotNull(built) { "The scenario $scenarioName does not support a configuration for the campaign" }
+                campaignSpecificationBuilders.firstNotNullOfOrNull { it.build(specification, scenario.configuration) }
             }
 
             else -> null

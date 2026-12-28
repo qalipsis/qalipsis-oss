@@ -33,9 +33,18 @@ internal class InjectionResolutionUtils(private val typeUtils: TypeUtils) {
 
     /**
      * Generates the reading of the configuration parameter [parameter] into an argument of type [paramType]. A
-     * [SECRET_TYPE] is read each time it is used, since the secrets are only provided for the campaigns.
+     * [SECRET_TYPE] is read each time it is used, since the secrets are only provided for the campaigns. A
+     * [CAMPAIGN_VALUE_TYPE] reads the value of the running campaign each time it is used, and the value of the
+     * factory or the default value when the campaign does not set it.
      */
-    fun buildParameterResolution(parameter: ScenarioParameter, paramType: TypeMirror): String {
+    fun buildParameterResolution(parameter: ScenarioParameter, paramType: TypeMirror): String =
+        if (isCampaignValue(paramType)) {
+            buildCampaignValueResolution(parameter, paramType as DeclaredType)
+        } else {
+            buildPropertyResolution(parameter, paramType)
+        }
+
+    private fun buildPropertyResolution(parameter: ScenarioParameter, paramType: TypeMirror): String {
         val key = parameter.key.trim()
         val isOptional = typeUtils.isOptionalWithGeneric(paramType)
         val propertyTypeName = when {
@@ -54,14 +63,39 @@ internal class InjectionResolutionUtils(private val typeUtils: TypeUtils) {
     fun isSecret(paramType: TypeMirror) = typeUtils.erase(paramType).toString() == SECRET_TYPE
 
     /**
+     * Whether the argument reads the value of the parameter set for the running campaign, each time it is used.
+     */
+    fun isCampaignValue(paramType: TypeMirror) =
+        paramType is DeclaredType && paramType.typeArguments.size == 1 && typeUtils.erase(paramType).toString() == CAMPAIGN_VALUE_TYPE
+
+    /**
+     * Type of the value of the parameter: the argument of the [CAMPAIGN_VALUE_TYPE], or the type of the argument.
+     */
+    fun valueType(paramType: TypeMirror): TypeMirror =
+        if (isCampaignValue(paramType)) typeUtils.getTypeOfFirstGeneric(paramType as DeclaredType) else paramType
+
+    private fun buildCampaignValueResolution(parameter: ScenarioParameter, paramType: DeclaredType): String {
+        val valueType = typeUtils.getTypeOfFirstGeneric(paramType)
+        val key = parameter.key.trim()
+        val fallback = buildParameterResolution(parameter, valueType)
+        return if (typeUtils.isOptionalWithGeneric(valueType)) {
+            val propertyType = typeUtils.erase(typeUtils.getTypeOfFirstGeneric(valueType as DeclaredType))
+            "($paramType) () -> { $valueType value = ($valueType) injector.getCampaignProperty(getName(), \"$key\", $propertyType.class); return value.isPresent() ? value : $fallback; }"
+        } else {
+            "($paramType) () -> injector.getCampaignProperty(getName(), \"$key\", ${typeUtils.erase(valueType)}.class).orElseGet(() -> $fallback)"
+        }
+    }
+
+    /**
      * Returns the type of the parameter as declared to the head: `integer`, `decimal`, `boolean`, `duration` or
      * `string`, depending on the type of the value of the argument.
      */
     fun parameterType(paramType: TypeMirror): String {
-        val valueType = if (typeUtils.isOptionalWithGeneric(paramType)) {
-            typeUtils.getTypeOfFirstGeneric(paramType as DeclaredType)
+        val argumentValueType = valueType(paramType)
+        val valueType = if (typeUtils.isOptionalWithGeneric(argumentValueType)) {
+            typeUtils.getTypeOfFirstGeneric(argumentValueType as DeclaredType)
         } else {
-            paramType
+            argumentValueType
         }
         val typeName = if (valueType is PrimitiveType) valueType.toString() else typeUtils.erase(valueType).toString()
         return PARAMETER_TYPES.entries.firstOrNull { (_, typeNames) -> typeName in typeNames }?.key ?: STRING_PARAMETER_TYPE
@@ -111,6 +145,8 @@ internal class InjectionResolutionUtils(private val typeUtils: TypeUtils) {
     companion object {
 
         const val SECRET_TYPE = "io.qalipsis.api.scenario.Secret"
+
+        const val CAMPAIGN_VALUE_TYPE = "java.util.function.Supplier"
 
         private const val STRING_PARAMETER_TYPE = "string"
 

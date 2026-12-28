@@ -28,6 +28,7 @@ import io.micronaut.context.annotation.Value
 import io.micronaut.core.convert.ConversionService
 import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.Secret
+import io.qalipsis.core.factory.campaign.CampaignConfigurationKeeper
 import io.qalipsis.core.redaction.SecretRedactor
 import jakarta.inject.Singleton
 import java.nio.file.Files
@@ -49,7 +50,8 @@ import java.util.Optional
 class DefaultInjector(
     private val applicationContext: ApplicationContext,
     override val conversionService: ConversionService<*>,
-    @Value("\${$SECRETS_DIRECTORIES_PROPERTY:$DEFAULT_SECRETS_DIRECTORY}") private val secretsDirectories: List<String>
+    @Value("\${$SECRETS_DIRECTORIES_PROPERTY:$DEFAULT_SECRETS_DIRECTORY}") private val secretsDirectories: List<String>,
+    private val campaignConfiguration: CampaignConfigurationKeeper
 ) : Injector {
 
     override fun <T> getProperty(name: String, requiredType: Class<T>): Optional<T> {
@@ -87,6 +89,9 @@ class DefaultInjector(
     override fun <T> getBeansOfType(beanType: Class<T>, qualifier: Qualifier<T>): Collection<T> {
         return applicationContext.getBeansOfType(beanType, qualifier)
     }
+
+    override fun <T : Any> getCampaignProperty(scenarioName: String, name: String, requiredType: Class<T>): Optional<T> =
+        Optional.ofNullable(campaignConfiguration[scenarioName, name]).map { conversionService.convertRequired(it, requiredType) }
 
     override fun getEnvironmentVariable(name: String): String? = System.getenv(name)
 

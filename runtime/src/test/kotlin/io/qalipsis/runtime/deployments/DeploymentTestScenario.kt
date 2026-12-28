@@ -22,10 +22,13 @@
 package io.qalipsis.runtime.deployments
 
 import assertk.assertThat
+import assertk.assertions.hasValue
 import assertk.assertions.isEqualTo
 import io.qalipsis.api.annotations.Scenario
+import io.qalipsis.api.annotations.ScenarioParameter
 import io.qalipsis.api.executionprofile.CompletionMode.GRACEFUL
 import io.qalipsis.api.executionprofile.stages
+import io.qalipsis.api.scenario.Injector
 import io.qalipsis.api.scenario.scenario
 import io.qalipsis.api.steps.blackHole
 import io.qalipsis.api.steps.delay
@@ -37,6 +40,7 @@ import io.qalipsis.api.steps.pipe
 import io.qalipsis.api.steps.returns
 import io.qalipsis.api.steps.verify
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.Supplier
 
 object DeploymentTestScenario {
 
@@ -58,6 +62,31 @@ object DeploymentTestScenario {
             .returns(Unit)
             .delay(200)
             .blackHole()
+    }
+
+    /**
+     * Verifies that the steps read the values that the campaign sets for its parameters and for free entries, while
+     * the scenario was built when the factory started.
+     */
+    @Scenario("deployment-test-with-campaign-configuration")
+    fun deploymentTestWithCampaignConfiguration(
+        @ScenarioParameter("expected.text", defaultValue = "from-the-factory") text: Supplier<String>,
+        @ScenarioParameter("expected.count", defaultValue = "1") count: Supplier<Int>,
+        @ScenarioParameter("expected.unset", defaultValue = "default") unset: Supplier<String>,
+        injector: Injector
+    ) {
+        scenario {
+            minionsCount = 10
+        }.start()
+            .returns(Unit)
+            .verify {
+                assertThat(text.get()).isEqualTo("from-the-campaign")
+                assertThat(count.get()).isEqualTo(42)
+                assertThat(unset.get()).isEqualTo("default")
+                assertThat(
+                    injector.getCampaignProperty("deployment-test-with-campaign-configuration", "free.entry", String::class.java)
+                ).hasValue("free value")
+            }
     }
 
     @Scenario("deployment-test-with-failures")

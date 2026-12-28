@@ -120,6 +120,7 @@ internal class CampaignAutoStarterTest {
                     minionsFactor = 1.87
                     speedFactor = 54.87
                     startOffset = Duration.ofMillis(12367)
+                    configuration = mapOf("scenario-3.load.url" to "http://localhost", "scenario-30.other" to "ignored")
                 },
                 headChannel
             )
@@ -170,7 +171,7 @@ internal class CampaignAutoStarterTest {
                         startOffsetMs = 12367,
                         scenarios = mapOf(
                             "scenario-1" to ScenarioRequest(minionsCount = 18),
-                            "scenario-3" to ScenarioRequest(minionsCount = 187),
+                            "scenario-3" to ScenarioRequest(minionsCount = 187, configuration = mapOf("load.url" to "http://localhost")),
                         )
                     )
                 )

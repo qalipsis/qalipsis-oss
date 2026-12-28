@@ -47,6 +47,7 @@ import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.time.Instant
 import java.util.Optional
+import java.util.function.Supplier
 
 /**
  * @author Eric Jessé
@@ -152,6 +153,15 @@ internal class ScenarioAnnotationProcessorTest {
                 )
             } returns Optional.of("No value")
             every { getRequiredSecret("this-is-a-secret") } returns Secret("t0k3n")
+            every { conversionService.convertRequired(eq("7"), eq(Int::class.javaObjectType)) } returns 7
+            every { getProperty(eq("this-is-a-campaign-value"), eq(Int::class.javaObjectType), eq(7)) } returns 7
+            every {
+                getCampaignProperty("a-method-outside-a-class", "this-is-a-campaign-value", Int::class.javaObjectType)
+            } returnsMany listOf(Optional.empty(), Optional.of(12))
+            every {
+                getCampaignProperty("a-method-outside-a-class", "this-is-an-optional-campaign-value", String::class.java)
+            } returnsMany listOf(Optional.empty(), Optional.of("from the campaign"))
+            every { getProperty(eq("this-is-an-optional-campaign-value"), eq(String::class.java)) } returns Optional.empty()
         }
 
         // when
@@ -162,7 +172,9 @@ internal class ScenarioAnnotationProcessorTest {
                 ScenarioParameter("this-is-a-test", "duration", required = true, description = "Pause"),
                 ScenarioParameter("this-is-another-test", "integer", required = false, defaultValue = "10"),
                 ScenarioParameter("this-is-yet-another-test", "string", required = false),
-                ScenarioParameter("this-is-a-secret", "string", required = true, description = "Token", secret = true)
+                ScenarioParameter("this-is-a-secret", "string", required = true, description = "Token", secret = true),
+                ScenarioParameter("this-is-a-campaign-value", "integer", required = false, defaultValue = "7"),
+                ScenarioParameter("this-is-an-optional-campaign-value", "string", required = false)
             )
             // The constructor and the function declare the same parameters.
             key("a-method-inside-a-class").containsExactly(
@@ -197,6 +209,13 @@ internal class ScenarioAnnotationProcessorTest {
         verify(exactly = 0) { injector.getRequiredSecret(any()) }
         assertThat((injectedForMethodOutsideAClass["secret"] as Secret).value).isEqualTo("t0k3n")
         verify(exactly = 1) { injector.getRequiredSecret("this-is-a-secret") }
+        // The values of the campaign are read each time they are used, the value of the factory otherwise.
+        val campaignValue = injectedForMethodOutsideAClass["campaignValue"] as Supplier<*>
+        assertThat(campaignValue.get()).isEqualTo(7)
+        assertThat(campaignValue.get()).isEqualTo(12)
+        val mayBeCampaignValue = injectedForMethodOutsideAClass["mayBeCampaignValue"] as Supplier<*>
+        assertThat(mayBeCampaignValue.get()).isEqualTo(Optional.empty<String>())
+        assertThat(mayBeCampaignValue.get()).isEqualTo(Optional.of("from the campaign"))
 
         assertThat(injectedIntoConstructor).all {
             key("classToInject").isSameAs(classToInject)

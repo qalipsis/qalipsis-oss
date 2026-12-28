@@ -208,10 +208,11 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
             val type = argument.asType()
             verifyParameter(annotation, type, qualifiedMethodName)
             val isSecret = injectionResolutionUtils.isSecret(type)
+            val valueType = injectionResolutionUtils.valueType(type)
             ParameterDeclaration(
                 key = annotation.key.trim(),
                 type = injectionResolutionUtils.parameterType(type),
-                required = isSecret || (annotation.defaultValue.isEmpty() && !typeUtils.isOptionalWithGeneric(type)),
+                required = isSecret || (annotation.defaultValue.isEmpty() && !typeUtils.isOptionalWithGeneric(valueType)),
                 defaultValue = annotation.defaultValue.ifEmpty { null }?.takeUnless { isSecret },
                 description = annotation.description.trim().ifEmpty { null },
                 secret = isSecret
@@ -267,6 +268,16 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
             messager.printMessage(
                 ERROR, "The secret '$key' of the scenario on the function $qualifiedMethodName cannot be optional"
             )
+        }
+        if (injectionResolutionUtils.isCampaignValue(type)) {
+            val valueType = injectionResolutionUtils.valueType(type)
+            val secretValue = injectionResolutionUtils.isSecret(valueType) || (typeUtils.isOptionalWithGeneric(valueType) &&
+                    injectionResolutionUtils.isSecret(typeUtils.getTypeOfFirstGeneric(valueType as DeclaredType)))
+            if (secretValue) {
+                messager.printMessage(
+                    ERROR, "The secret '$key' of the scenario on the function $qualifiedMethodName is already read from the running campaign, declare it as Secret"
+                )
+            }
         }
         if (injectionResolutionUtils.isSecret(type) && parameter.defaultValue.isNotEmpty()) {
             messager.printMessage(

@@ -26,6 +26,7 @@ import io.qalipsis.api.scenario.Secret
 import jakarta.inject.Named
 import java.time.Duration
 import java.util.Optional
+import java.util.function.Supplier
 
 internal val injectedForMethodOutsideAClass = mutableMapOf<String, Any?>()
 internal val injectedIntoConstructor = mutableMapOf<String, Any?>()
@@ -42,9 +43,13 @@ internal fun aMethodOutsideAClass(
     @ScenarioParameter("this-is-a-test", description = "Pause") property: Duration,
     @ScenarioParameter("this-is-another-test", defaultValue = "10") propertyWithDefaultValue: Int,
     @ScenarioParameter("this-is-yet-another-test") mayBeProperty: Optional<String>,
-    @ScenarioParameter("this-is-a-secret", description = "Token") secret: Secret
+    @ScenarioParameter("this-is-a-secret", description = "Token") secret: Secret,
+    @ScenarioParameter("this-is-a-campaign-value", defaultValue = "7") campaignValue: Supplier<Int>,
+    @ScenarioParameter("this-is-an-optional-campaign-value") mayBeCampaignValue: Supplier<Optional<String>>
 ) {
     injectedForMethodOutsideAClass["secret"] = secret
+    injectedForMethodOutsideAClass["campaignValue"] = campaignValue
+    injectedForMethodOutsideAClass["mayBeCampaignValue"] = mayBeCampaignValue
     injectedForMethodOutsideAClass["classToInject"] = classToInject
     injectedForMethodOutsideAClass["mayBeOtherClassToInject"] = mayBeOtherClassToInject
     injectedForMethodOutsideAClass["namedInterfaceToInject"] = namedInterfaceToInject
