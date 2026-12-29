@@ -41,6 +41,7 @@ import assertk.assertions.index
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
+import assertk.assertions.containsOnly
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
 import assertk.assertions.isSameInstanceAs
@@ -105,7 +106,6 @@ import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -790,11 +790,10 @@ internal class FactoryInitializerImplTest {
             factoryInitializer.convertScenario(eq("scenario-1"), refEq(scenarioSpecification1))
             initializationContext.startHandshake(capture(publishedScenarios), any())
         }
-        publishedScenarios.toSet().let {
-            assertEquals(2, it.flatten().size)
-            assertTrue(it.flatten().contains(scenario1))
-            assertTrue(it.flatten().contains(scenario2))
-        }
+        // The refresh runs in another thread, where the mock can record the handshake twice under load: each
+        // recorded handshake has to publish exactly the two converted scenarios.
+        assertThat(publishedScenarios).isNotEmpty()
+        publishedScenarios.forEach { assertThat(it).containsOnly(scenario1, scenario2) }
     }
 
     @Test

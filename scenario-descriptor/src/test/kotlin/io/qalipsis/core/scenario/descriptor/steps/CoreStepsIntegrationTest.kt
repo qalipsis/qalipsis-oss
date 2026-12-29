@@ -22,6 +22,7 @@ package io.qalipsis.core.scenario.descriptor.steps
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import io.qalipsis.core.scenario.descriptor.TestCampaignReportCapture
 import io.qalipsis.core.scenario.descriptor.TestCaptureBinder
 import io.qalipsis.runtime.test.QalipsisTestRunner
 import org.junit.jupiter.api.AfterEach
@@ -43,6 +44,7 @@ internal class CoreStepsIntegrationTest {
     @AfterEach
     internal fun clear() {
         TestCaptureBinder.captured.clear()
+        TestCampaignReportCapture.reports.clear()
     }
 
     @Test
@@ -78,7 +80,9 @@ internal class CoreStepsIntegrationTest {
             .execute("-f", file.absolutePath)
 
         // then
-        assertThat(exitCode).isEqualTo(expectedExitCode)
+        // The report tells why the campaign failed, when it was not expected to.
+        assertThat(exitCode, "exit code of the campaign with the reports ${TestCampaignReportCapture.reports}")
+            .isEqualTo(expectedExitCode)
         val outputs = TestCaptureBinder.captured.groupBy({ it.substringBefore(':') }, { it.substringAfter(':') })
         val actual = cases.associate { case ->
             case.name to listOf("yaml", "kotlin").map { outputs["$it-${case.name}"].orEmpty().sorted() }
