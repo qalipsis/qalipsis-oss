@@ -83,10 +83,13 @@ import io.qalipsis.test.assertk.typedProp
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyNever
+import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import kotlinx.coroutines.CoroutineScope
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -697,27 +700,25 @@ internal class RedisCampaignExecutorTest {
             )
         }
 
-    @Test
-    internal fun `should not abort a completed campaign`() = testDispatcherProvider.run {
-        //given
-        val campaignExecutor = redisCampaignExecutor(this)
-        coEvery { campaignService.retrieve(any(), any()).status } returns ExecutionStatus.SUCCESSFUL
-        val completedState = mockk<CampaignExecutionState<CampaignExecutionContext>> {
-            every { isEmittedByCampaignFactory(any()) } returns true
-            every { isCompleted } returns true
-        }
-        coEvery { campaignExecutor.get("my-tenant", "first_campaign") } returns completedState
+    @ParameterizedTest
+    @EnumSource(value = ExecutionStatus::class, names = ["SUCCESSFUL", "WARNING", "FAILED", "ABORTED"])
+    internal fun `given an ended campaign when aborting then it is refused without looking for its state`(status: ExecutionStatus) =
+        testDispatcherProvider.run {
+            // given
+            val campaignExecutor = redisCampaignExecutor(this)
+            coEvery { campaignService.retrieve(any(), any()).status } returns status
 
-        // when
-        campaignExecutor.abort("my-tenant", "my-user", "first_campaign", true)
+            // when
+            val exception = assertThrows<IllegalArgumentException> {
+                campaignExecutor.abort("my-tenant", "my-user", "first_campaign", true)
+            }
 
-        // then
-        coVerifyOrder {
-            campaignService.retrieve("my-tenant", "first_campaign")
-            campaignExecutor.get("my-tenant", "first_campaign")
+            // then
+            assertThat(exception.message).isEqualTo("The campaign first_campaign already ended with the status $status")
+            coVerifyOnce { campaignService.retrieve("my-tenant", "first_campaign") }
+            coVerifyNever { campaignExecutor.get(any(), any()) }
+            confirmVerified(campaignService, campaignReportStateKeeper, headChannel)
         }
-        confirmVerified(campaignService, campaignReportStateKeeper, headChannel)
-    }
 
     @Test
     internal fun `should abort a campaign in hard mode`() = testDispatcherProvider.run {
@@ -902,7 +903,7 @@ internal class RedisCampaignExecutorTest {
     internal fun `should not abort a completed campaign with state in cache`() = testDispatcherProvider.run {
         // given
         val campaignExecutor = redisCampaignExecutor(this)
-        coEvery { campaignService.retrieve(any(), any()).status } returns ExecutionStatus.SUCCESSFUL
+        coEvery { campaignService.retrieve(any(), any()).status } returns ExecutionStatus.IN_PROGRESS
         val campaign = RunningCampaign(
             tenant = "my-tenant",
             key = "first_campaign",

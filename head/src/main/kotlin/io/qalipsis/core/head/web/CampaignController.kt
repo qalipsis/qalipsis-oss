@@ -222,7 +222,7 @@ class CampaignController(
         description = "Aborts a campaign with the specified campaign key and details of abortion.",
         responses = [
             ApiResponse(responseCode = "200", description = "Campaign aborted successfully."),
-            ApiResponse(responseCode = "400", description = "Invalid request parameters."),
+            ApiResponse(responseCode = "400", description = "Invalid request parameters, or campaign already ended."),
             ApiResponse(responseCode = "401", description = "Missing permissions to execute the operation."),
         ],
         security = [

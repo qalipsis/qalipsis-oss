@@ -224,6 +224,7 @@ abstract class AbstractCampaignExecutor<C : CampaignExecutionContext>(
     @LogInput
     override suspend fun abort(tenant: String, aborter: String, campaignKey: String, hard: Boolean) {
         val campaignStatus = campaignService.retrieve(tenant, campaignKey).status
+        require(campaignStatus !in ENDED_STATUSES) { "The campaign $campaignKey already ended with the status $campaignStatus" }
         if (campaignStatus == ExecutionStatus.SCHEDULED) {
             tryAndLog(log) {
                 lockProvider.withLock(campaignKey) {
@@ -337,6 +338,12 @@ abstract class AbstractCampaignExecutor<C : CampaignExecutionContext>(
     companion object {
 
         private const val ABORTION_MESSAGE = "The campaign was aborted"
+
+        /**
+         * Statuses of the campaigns that cannot be aborted anymore.
+         */
+        private val ENDED_STATUSES =
+            setOf(ExecutionStatus.SUCCESSFUL, ExecutionStatus.WARNING, ExecutionStatus.FAILED, ExecutionStatus.ABORTED)
 
         private val log = logger()
 
