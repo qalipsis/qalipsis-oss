@@ -549,7 +549,7 @@ internal class StandaloneCampaignExecutorTest {
     internal fun `should not abort a completed campaign with state in cache`() = testDispatcherProvider.run {
         //given
         val campaignExecutor = standaloneCampaignExecutor(this)
-        coEvery { campaignService.retrieve(any(), any()).status } returns ExecutionStatus.SUCCESSFUL
+        coEvery { campaignService.retrieve(any(), any()).status } returns ExecutionStatus.IN_PROGRESS
         campaignExecutor.setProperty(
             "currentCampaignState",
             relaxedMockk<CampaignExecutionState<CampaignExecutionContext>> {
