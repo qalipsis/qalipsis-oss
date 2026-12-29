@@ -301,7 +301,7 @@ internal class PersistentCampaignServiceTest {
             // given
             val campaignEntity1 = relaxedMockk<CampaignEntity>()
             val campaignEntity2 = relaxedMockk<CampaignEntity>()
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.desc("start")))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.desc("creation")))
             val page = Page.of(listOf(campaignEntity1, campaignEntity2), pageable, 2)
 
             val campaign1 = relaxedMockk<Campaign>()
@@ -948,7 +948,7 @@ internal class PersistentCampaignServiceTest {
         testDispatcherProvider.run {
             // given
             val campaignEntity2 = relaxedMockk<CampaignEntity>()
-            val pageable = Pageable.from(0, 10, Sort.of(Sort.Order.desc("start")))
+            val pageable = Pageable.from(0, 10, Sort.of(Sort.Order.desc("creation")))
             val page = Page.of(listOf(campaignEntity2), Pageable.from(0, 10), 1)
 
             val campaign2 = relaxedMockk<Campaign>()
@@ -1002,7 +1002,7 @@ internal class PersistentCampaignServiceTest {
             // given
             val campaignEntity1 = relaxedMockk<CampaignEntity>()
             val campaignEntity2 = relaxedMockk<CampaignEntity>()
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.desc("start")))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.desc("creation")))
             val page = Page.of(listOf(campaignEntity2, campaignEntity1), Pageable.from(0, 20), 2)
 
             val campaign1 = relaxedMockk<Campaign>()
