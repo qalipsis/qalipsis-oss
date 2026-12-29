@@ -58,6 +58,10 @@ const inputChange = (newValue: string) => {
 
 const debouncedInputChange = debounce(inputChange, 300)
 
+// A pending change would set the value again once the field is removed, such as a deleted parameter of a scenario,
+// and leave it in the values of the form.
+onBeforeUnmount(debouncedInputChange.cancel)
+
 // The value is stored at once, so that a submission right after typing validates what was typed:
 // only the validation and the notifications are delayed while typing.
 const handleInput = (newValue: string) => {

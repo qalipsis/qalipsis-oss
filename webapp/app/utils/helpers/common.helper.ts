@@ -1,13 +1,18 @@
+/**
+ * Delays the calls of [func] until [waitFor] milliseconds passed without a new call. The pending call can be cancelled,
+ * for example when the component calling it is unmounted.
+ */
 export function debounce<F extends (...args: Parameters<F>) => ReturnType<F>>(
   func: F,
   waitFor: number
-): (...args: Parameters<F>) => void {
-  let timeout: NodeJS.Timeout
+): ((...args: Parameters<F>) => void) & { cancel: () => void } {
+  let timeout: NodeJS.Timeout | undefined
 
-  return (...args: Parameters<F>): void => {
+  const debounced = (...args: Parameters<F>): void => {
     clearTimeout(timeout)
     timeout = setTimeout(() => func(...args), waitFor)
   }
+  return Object.assign(debounced, { cancel: () => clearTimeout(timeout) })
 }
 
 // Deep equality check for objects and arrays.

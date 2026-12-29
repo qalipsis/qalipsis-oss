@@ -25,7 +25,7 @@ export const ScenarioParameterHelper = {
    * @returns the reason why the value is not valid, undefined when it is valid or empty.
    */
   formatError(type: ScenarioParameterType, value: string): string | undefined {
-    const text = value.trim()
+    const text = (value ?? '').trim()
     if (!text) return undefined
 
     const isValid = {
@@ -74,10 +74,10 @@ export const ScenarioParameterHelper = {
    * @returns the reason why the key is not valid, undefined when it is valid.
    */
   additionalKeyError(scenario: ScenarioSummary, key: string, keys: string[]): string | undefined {
-    const text = key.trim()
+    const text = (key ?? '').trim()
     if (!text) return 'is required'
     if ((scenario.parameters ?? []).some((parameter) => parameter.key === text)) return 'is declared by the scenario'
-    return keys.filter((other) => other.trim() === text).length > 1 ? 'is already set' : undefined
+    return keys.filter((other) => (other ?? '').trim() === text).length > 1 ? 'is already set' : undefined
   },
 
   /**
@@ -87,7 +87,7 @@ export const ScenarioParameterHelper = {
     scenario: ScenarioSummary,
     configuration: ConfigurationValueForm[] = [],
   ): ScenarioParameterSummary[] {
-    const keysWithValue = new Set(configuration.filter(({ value }) => value.trim()).map(({ key }) => key))
+    const keysWithValue = new Set(configuration.filter(({ value }) => (value ?? '').trim()).map(({ key }) => key))
 
     return this.settableParameters(scenario).filter(({ key, required }) => required && !keysWithValue.has(key))
   },

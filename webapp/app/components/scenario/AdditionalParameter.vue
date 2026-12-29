@@ -22,7 +22,7 @@
           aria-label="Delete the parameter"
           v-if="!disabled"
           class="flex-shrink-0 flex items-center pt-8 px-2 cursor-pointer hover:text-primary-500 text-gray-600"
-          @click="remove(index)"
+          @click="emit('remove')"
         >
           <BaseIcon
             class="text-xl"
@@ -48,7 +48,14 @@ const props = defineProps<{
   disabled?: boolean
 }>()
 
-const { remove, fields } = useFieldArray<ConfigurationValueForm>('configuration')
+const emit = defineEmits<{
+  /**
+   * The parameter is deleted: the drawer removes it from the field array that holds the values of the form.
+   */
+  (e: 'remove'): void
+}>()
+
+const { fields } = useFieldArray<ConfigurationValueForm>('configuration')
 
 const keySchema = toTypedSchema(
   zod

@@ -129,6 +129,7 @@
             :index="settableParameters.length + index"
             :scenario="scenario"
             :disabled="disabled"
+            @remove="removeConfiguration(settableParameters.length + index)"
           />
           <p class="text-gray-500 dark:text-gray-400 text-sm pt-2">
             Other parameters read by the scenario can be added with their key, their values are passed as strings.
@@ -227,7 +228,8 @@ const secretParameters = computed(() => (props.scenario.parameters ?? []).filter
 const { push: pushExecutionProfile, fields: executionProfileFields, update: updateExecutionProfile } =
   useFieldArray<ExecutionProfileStage>('executionProfileStages')
 const { push: pushZones, fields: zoneFields } = useFieldArray<ZoneForm>('zones')
-const { push: pushConfiguration, fields: configurationFields } = useFieldArray<ConfigurationValueForm>('configuration')
+const { push: pushConfiguration, remove: removeConfiguration, fields: configurationFields } =
+  useFieldArray<ConfigurationValueForm>('configuration')
 
 // The values of the settable parameters come first in the form, the ones of the parameters added by the user follow.
 const additionalConfigurationFields = computed(() => configurationFields.value.slice(settableParameters.value.length))
