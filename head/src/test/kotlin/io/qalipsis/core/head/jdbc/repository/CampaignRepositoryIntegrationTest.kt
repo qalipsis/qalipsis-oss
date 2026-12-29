@@ -607,6 +607,37 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         }
 
     @Test
+    fun `given campaigns that never started when sorting by creation then they are listed by their creation`() =
+        testDispatcherProvider.run {
+            // given
+            val tenant = tenantRepository.save(tenantPrototype.copy(reference = "my-tenant-2"))
+            val now = Instant.now()
+            val neverStarted = campaignRepository.save(
+                campaignPrototype.copy(
+                    key = "never-started", creation = now - Duration.ofHours(2), start = null, end = null,
+                    result = FAILED, tenantId = tenant.id
+                )
+            )
+            val olderStarted = campaignRepository.save(
+                campaignPrototype.copy(key = "older-started", creation = now - Duration.ofHours(3), tenantId = tenant.id)
+            )
+            val recentStarted = campaignRepository.save(
+                campaignPrototype.copy(key = "recent-started", creation = now - Duration.ofHours(1), tenantId = tenant.id)
+            )
+
+            // when
+            val page = campaignRepository.findAll(
+                "my-tenant-2",
+                Pageable.from(0, 3, Sort.of(Sort.Order.desc("creation"))),
+                emptyList()
+            )
+
+            // then
+            assertThat(page.content.map(CampaignEntity::key))
+                .isEqualTo(listOf(recentStarted.key, neverStarted.key, olderStarted.key))
+        }
+
+    @Test
     fun `should find all campaigns in tenant with filter and paging`() =
         testDispatcherProvider.run {
             // given
