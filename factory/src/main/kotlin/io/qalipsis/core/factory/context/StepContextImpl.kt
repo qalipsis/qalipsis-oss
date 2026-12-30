@@ -146,7 +146,7 @@ class StepContextImpl<IN, OUT>(
      */
     override suspend fun send(element: OUT) {
         bufferedOutputRecords().increment()
-        output.send(StepContext.StepOutputRecord(element, isTail))
+        output.send(StepContext.StepOutputRecord(element, isTail, isExhausted, if (internalErrors.isEmpty()) emptyList() else errors))
         generatedOutput = true
     }
 
@@ -178,19 +178,34 @@ class StepContextImpl<IN, OUT>(
         }
     }
 
-    override fun <T : Any?> next(stepName: StepName): StepContext<OUT, T> {
-        return StepContextImpl(
-            internalErrors = LinkedHashSet(internalErrors),
-            campaignKey = campaignKey,
-            minionId = minionId,
-            scenarioName = scenarioName,
-            previousStepName = this.stepName,
-            stepName = stepName,
-            isExhausted = isExhausted,
-            isTail = isTail,
-            startedAt = startedAt
-        )
-    }
+    override fun <T : Any?> next(stepName: StepName): StepContext<OUT, T> =
+        next(stepName, internalErrors, isExhausted, isTail)
+
+    /**
+     * Creates the context of the step [stepName] to execute [record], with the state this context had when
+     * the record was sent, and not its current one.
+     */
+    fun <T : Any?> next(record: StepContext.StepOutputRecord<OUT>, stepName: StepName): StepContext<OUT, T> =
+        next<T>(stepName, record.errors, record.isExhausted, record.isTail).also {
+            (it.input as Channel<OUT>).trySend(record.value)
+        }
+
+    private fun <T : Any?> next(
+        stepName: StepName,
+        errors: Collection<StepError>,
+        isExhausted: Boolean,
+        isTail: Boolean
+    ) = StepContextImpl<OUT, T>(
+        internalErrors = LinkedHashSet(errors),
+        campaignKey = campaignKey,
+        minionId = minionId,
+        scenarioName = scenarioName,
+        previousStepName = this.stepName,
+        stepName = stepName,
+        isExhausted = isExhausted,
+        isTail = isTail,
+        startedAt = startedAt
+    )
 
     override fun duplicate(
         inputChannel: ReceiveChannel<IN>?,
