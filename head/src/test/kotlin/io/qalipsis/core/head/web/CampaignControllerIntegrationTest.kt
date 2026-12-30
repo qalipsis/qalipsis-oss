@@ -372,7 +372,7 @@ internal class CampaignControllerIntegrationTest {
             campaignService.search(
                 Defaults.TENANT,
                 emptyList(),
-                "start:desc",
+                null,
                 0,
                 20,
                 emptyList()
@@ -385,7 +385,7 @@ internal class CampaignControllerIntegrationTest {
         )
 
         //then
-        coVerifyOnce { campaignService.search(Defaults.TENANT, emptyList(), "start:desc", 0, 20, emptyList()) }
+        coVerifyOnce { campaignService.search(Defaults.TENANT, emptyList(), null, 0, 20, emptyList()) }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
@@ -425,7 +425,7 @@ internal class CampaignControllerIntegrationTest {
             campaignService.search(
                 Defaults.TENANT,
                 listOf("an*", "other"),
-                "start:desc",
+                null,
                 0,
                 20,
                 emptyList()
@@ -438,7 +438,7 @@ internal class CampaignControllerIntegrationTest {
         )
 
         //then
-        coVerifyOnce { campaignService.search(Defaults.TENANT, listOf("an*", "other"), "start:desc", 0, 20, emptyList()) }
+        coVerifyOnce { campaignService.search(Defaults.TENANT, listOf("an*", "other"), null, 0, 20, emptyList()) }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
@@ -1231,7 +1231,7 @@ internal class CampaignControllerIntegrationTest {
             campaignService.search(
                 Defaults.TENANT,
                 emptyList(),
-                "start:desc",
+                null,
                 0,
                 20,
                 listOf(SUCCESSFUL)
@@ -1244,7 +1244,7 @@ internal class CampaignControllerIntegrationTest {
         )
 
         //then
-        coVerifyOnce { campaignService.search(Defaults.TENANT, emptyList(), "start:desc", 0, 20, listOf(SUCCESSFUL)) }
+        coVerifyOnce { campaignService.search(Defaults.TENANT, emptyList(), null, 0, 20, listOf(SUCCESSFUL)) }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
             transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(campaign2)))

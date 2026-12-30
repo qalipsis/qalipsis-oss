@@ -189,10 +189,10 @@ class CampaignController(
             `in` = ParameterIn.QUERY
         ) @Nullable @QueryValue("filter", defaultValue = "") filter: String,
         @Parameter(
-            description = "Field of the campaign to use in sorting the results. Add `:desc` for descending order.",
+            description = "Field of the campaign to use in sorting the results. Add `:desc` for descending order. Defaults to the creation in descending order.",
             required = false,
             `in` = ParameterIn.QUERY
-        ) @Nullable @QueryValue(defaultValue = "start:desc") sort: String,
+        ) @Nullable @QueryValue sort: String?,
         @Parameter(
             description = "Zero-based page index to retrieve.",
             required = false,
