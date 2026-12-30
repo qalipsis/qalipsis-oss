@@ -26,12 +26,17 @@ pluginManagement {
         kotlin("plugin.serialization") version "2.3.21"
         kotlin("plugin.noarg") version "2.3.21"
 
-        id("org.jreleaser") version "1.18.0"
-        id("com.github.jk1.dependency-license-report") version "2.9"
-        id("com.palantir.git-version") version "3.0.0"
+        id("org.jreleaser") version "1.27.0"
+        id("com.github.jk1.dependency-license-report") version "3.1.6"
+        id("com.palantir.git-version") version "5.2.0"
 
-        id("com.github.node-gradle.node") version "7.0.2"
+        id("com.github.node-gradle.node") version "7.1.0"
     }
+}
+
+plugins {
+    // Provisions the JDK toolchain of the build when it is not installed locally.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 rootProject.name = "qalipsis-oss"

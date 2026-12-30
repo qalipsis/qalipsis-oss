@@ -107,7 +107,7 @@ dependencies {
     kaptTest(project(":qalipsis-api-processors"))
 
     if (Os.isFamily(Os.FAMILY_MAC)) {
-        testRuntimeOnly(group = "io.netty", name = "netty-resolver-dns-native-macos", classifier = "osx-aarch_64")
+        testRuntimeOnly("io.netty:netty-resolver-dns-native-macos::osx-aarch_64")
     }
 
     "localRunRuntimeOnly"("io.qalipsis.plugin:qalipsis-plugin-timescaledb:0.18.+")

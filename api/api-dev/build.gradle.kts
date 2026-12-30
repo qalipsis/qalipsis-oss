@@ -21,7 +21,7 @@ plugins {
     kotlin("kapt")
     kotlin("plugin.allopen")
     `java-test-fixtures`
-    id("me.champeau.jmh") version "0.7.2"
+    id("me.champeau.jmh") version "0.7.4"
 }
 
 description = "Components to support QALIPSIS API development"

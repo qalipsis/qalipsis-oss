@@ -105,12 +105,13 @@ licenseReport {
 
 tasks.withType<Wrapper> {
     distributionType = Wrapper.DistributionType.BIN
-    gradleVersion = "8.14.1"
+    gradleVersion = "9.9.4"
 }
 
-val testNumCpuCore: String? by project
+val testNumCpuCore = project.findProperty("testNumCpuCore") as String?
 
-val versionDetails: Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+@Suppress("UNCHECKED_CAST")
+val versionDetails = extra["versionDetails"] as Closure<com.palantir.gradle.gitversion.VersionDetails>
 val currentGitBranch = versionDetails().branchName ?: ""
 if (currentGitBranch != "main") {
     project.logger.lifecycle("Maven Central deploy disabled for branch '${currentGitBranch}' in ${project.name}")
@@ -258,6 +259,12 @@ fun Project.configureNotPlatform() {
         withJavadocJar()
         withSourcesJar()
     }
+
+    // Since Gradle 9, the JUnit Platform launcher is no longer provided by Gradle.
+    dependencies {
+        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+    }
+
     val project = this
     tasks {
         withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
@@ -272,7 +279,8 @@ fun Project.configureNotPlatform() {
             }
         }
 
-        val versionDetails: groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+        @Suppress("UNCHECKED_CAST")
+        val versionDetails = extra["versionDetails"] as groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails>
         val gitDetails = versionDetails()
         val replacedPropertiesInResources = mapOf(
             "project.version" to project.version,
@@ -292,6 +300,9 @@ fun Project.configureNotPlatform() {
         }
 
         val integrationTest = register<Test>("integrationTest") {
+            // Since Gradle 9, a test task registered by the build no longer takes the classes of the test source set by default.
+            testClassesDirs = project.the<SourceSetContainer>()["test"].output.classesDirs
+            classpath = project.the<SourceSetContainer>()["test"].runtimeClasspath
             this.group = "verification"
             ignoreFailures = System.getProperty("ignoreIntegrationTestFailures", "false").toBoolean()
             include("**/*IntegrationTest*", "**/*IntegrationTest$*", "**/*IntegrationTest.**")
@@ -318,6 +329,8 @@ fun Project.configureNotPlatform() {
         }
 
         withType<Test> {
+            // The test tasks filter the test classes by name: a module may have none of a kind.
+            failOnNoDiscoveredTests = false
             // The benchmarks are not instrumented, to not distort their measures and profiles.
             if (listOf("QALIPSIS_METERS_BENCHMARK", "QALIPSIS_STEPS_BENCHMARK").any { System.getenv(it) == "true" }) {
                 doFirst { extensions.findByType<JacocoTaskExtension>()?.isEnabled = false }

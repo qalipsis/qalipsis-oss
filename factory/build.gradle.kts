@@ -25,7 +25,7 @@ plugins {
     kotlin("plugin.allopen")
     kotlin("plugin.serialization")
     `java-test-fixtures`
-    id("me.champeau.jmh") version "0.7.2"
+    id("me.champeau.jmh") version "0.7.4"
 }
 
 description = "QALIPSIS Factory microservice"
