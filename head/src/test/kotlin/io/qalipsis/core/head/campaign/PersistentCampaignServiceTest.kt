@@ -64,6 +64,9 @@ import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.provider.NullSource
+import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Instant
@@ -295,8 +298,10 @@ internal class PersistentCampaignServiceTest {
             coVerifyOnce { campaignReportStateKeeper.complete("my-campaign", ExecutionStatus.SUCCESSFUL, null) }
         }
 
-    @Test
-    internal fun `should returns the searched campaigns from the repository with default sorting`() =
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = ["", "  "])
+    internal fun `should returns the searched campaigns from the repository with default sorting`(sort: String?) =
         testDispatcherProvider.run {
             // given
             val campaignEntity1 = relaxedMockk<CampaignEntity>()
@@ -310,7 +315,7 @@ internal class PersistentCampaignServiceTest {
             coEvery { campaignConverter.convertToModel(any()) } returns campaign1 andThen campaign2
 
             // when
-            val result = persistentCampaignService.search("my-tenant", emptyList(), null, 0, 20, emptyList())
+            val result = persistentCampaignService.search("my-tenant", emptyList(), sort, 0, 20, emptyList())
 
             // then
             assertThat(result).all {

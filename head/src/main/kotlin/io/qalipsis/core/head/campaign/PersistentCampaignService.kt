@@ -152,9 +152,9 @@ class PersistentCampaignService(
         size: Int,
         excludedStatuses: Collection<ExecutionStatus>,
     ): QalipsisPage<Campaign> {
-        // Default sorting by creation in reverse order: the start is null for the campaigns that never started, and
-        // the database would list them first.
-        val sorting = sort?.let { SortingUtil.sort(CampaignEntity::class, it) }
+        // Default sorting by creation in reverse order, also when the sorting is blank (as sent by the web application):
+        // the start is null for the campaigns that never started, and the database would list them first.
+        val sorting = sort?.takeIf(String::isNotBlank)?.let { SortingUtil.sort(CampaignEntity::class, it) }
             ?: Sort.of(Sort.Order.desc(CampaignEntity::creation.name))
         val pageable = Pageable.from(page, size, sorting)
 
