@@ -30,7 +30,7 @@ import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -41,7 +41,7 @@ import org.junit.jupiter.api.Test
 internal class ShelveStepTest {
 
     @Test
-    internal fun `should push all the values to the shared state registry`() = runBlockingTest {
+    internal fun `should push all the values to the shared state registry`() = runTest {
         val capturedValues = slot<Map<SharedStateDefinition, Any?>>()
         val sharedStateRegistry: SharedStateRegistry = relaxedMockk {
             coJustRun { set(capture(capturedValues)) }

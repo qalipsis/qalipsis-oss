@@ -38,7 +38,7 @@ import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -63,7 +63,7 @@ internal class FlatMapStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name and retry policy to step`() = runBlockingTest {
+    internal fun `should convert spec with name and retry policy to step`() = runTest {
         // given
         val blockSpecification: (input: Int) -> Flow<String> = { _ -> emptyFlow() }
         val spec = FlatMapStepSpecification(blockSpecification)
@@ -83,7 +83,7 @@ internal class FlatMapStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name nor retry policy to step`() = runBlockingTest {
+    internal fun `should convert spec without name nor retry policy to step`() = runTest {
         // given
         val blockSpecification: (input: Int) -> Flow<String> = { _ -> emptyFlow() }
         val spec = FlatMapStepSpecification(blockSpecification)

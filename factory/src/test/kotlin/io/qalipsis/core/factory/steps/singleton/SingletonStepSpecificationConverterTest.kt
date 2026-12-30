@@ -56,7 +56,7 @@ import io.qalipsis.test.assertk.typedProp
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyOnce
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -100,7 +100,7 @@ internal class SingletonStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should decorate step singleton specifications`() = runBlockingTest {
+    internal fun `should decorate step singleton specifications`() = runTest {
         val topicConfiguration = slot<TopicConfiguration>()
         mockkObject(TopicBuilder)
         every { TopicBuilder.build<String>(capture(topicConfiguration)) } returns dataTransferTopic
@@ -169,7 +169,7 @@ internal class SingletonStepSpecificationConverterTest :
 
 
     @Test
-    internal fun `should not decorate non singleton step`() = runBlockingTest {
+    internal fun `should not decorate non singleton step`() = runTest {
         // given
         val creationContext = StepCreationContextImpl(scenarioSpecification, directedAcyclicGraph, stepSpecification)
         creationContext.createdStep(decoratedStep)
@@ -195,7 +195,7 @@ internal class SingletonStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec into a SingletonProxyStep`() = runBlockingTest {
+    internal fun `should convert spec into a SingletonProxyStep`() = runTest {
         // given
         mockkObject(TopicBuilder)
         every { TopicBuilder.build<String>(any()) } returns dataTransferTopic
@@ -222,7 +222,7 @@ internal class SingletonStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec into a TopicDataPushStep`() = runBlockingTest {
+    internal fun `should convert spec into a TopicDataPushStep`() = runTest {
         // given
         mockkObject(TopicBuilder)
         every { TopicBuilder.build<String>(any()) } returns dataTransferTopic

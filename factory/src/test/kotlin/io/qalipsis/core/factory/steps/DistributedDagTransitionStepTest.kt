@@ -157,10 +157,11 @@ internal class DistributedDagTransitionStepTest {
         step.complete(ctx)
 
         //then
+        val completionTimestamp = Instant.ofEpochMilli(12756412L)
         coVerifyOnce {
             factoryCampaignManager.notifyCompleteMinion(
                 "my-minion",
-                Instant.ofEpochMilli(12756412L),
+                completionTimestamp,
                 "my-campaign",
                 "my-scenario",
                 "this-is-my-dag"
@@ -231,10 +232,11 @@ internal class DistributedDagTransitionStepTest {
             step.complete(ctx)
 
             // then
+            val completionTimestamp = Instant.ofEpochMilli(12817612L)
             coVerifyOnce {
                 factoryCampaignManager.notifyCompleteMinion(
                     "my-minion",
-                    Instant.ofEpochMilli(12817612L),
+                    completionTimestamp,
                     "my-campaign",
                     "my-scenario",
                     "this-is-my-dag"

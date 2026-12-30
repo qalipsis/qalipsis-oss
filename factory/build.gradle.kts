@@ -122,6 +122,8 @@ dependencies {
     //jmhAnnotationProcessor("org.openjdk.jmh:jmh-generator-annprocess:1.36")
 
     testFixturesImplementation(platform(project(":qalipsis-dev-platform")))
+    testFixturesImplementation(project(":qalipsis-api-common"))
+    testFixturesImplementation(project(":qalipsis-api-dsl"))
     testFixturesCompileOnly(project(":qalipsis-test"))
 }
 

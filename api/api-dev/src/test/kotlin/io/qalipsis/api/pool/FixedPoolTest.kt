@@ -32,9 +32,7 @@ import assertk.assertions.isSameAs
 import assertk.assertions.isTrue
 import io.aerisconsulting.catadioptre.getProperty
 import io.aerisconsulting.catadioptre.setProperty
-import io.mockk.coEvery
 import io.mockk.confirmVerified
-import io.mockk.spyk
 import io.qalipsis.api.io.Closeable
 import io.qalipsis.api.lang.concurrentList
 import io.qalipsis.api.lang.concurrentSet
@@ -264,13 +262,10 @@ internal class FixedPoolTest {
             1, this.coroutineContext,
             cleaner = { cleanerCalls.incrementAndGet() },
             healthCheck = { healthChecks.incrementAndGet(); false }) { relaxedMockk<MyTestObject>() }.awaitReadiness()
-        val spiedInternalPool = spyk(pool.getProperty<Channel<MyTestObject>>("itemPool")) {
-            coEvery { send(any()) } coAnswers {
-                additionToInternalPool.decrement()
-                this.invocation.originalCall.invoke()
-            }
-        }
-        pool.setProperty("itemPool", spiedInternalPool)
+        pool.setProperty(
+            "itemPool",
+            pool.getProperty<Channel<MyTestObject>>("itemPool").decrementingOnSend(additionToInternalPool)
+        )
 
         // when
         val result = pool.acquire()
@@ -383,13 +378,10 @@ internal class FixedPoolTest {
                 1, this.coroutineContext,
                 checkOnRelease = true,
                 healthCheck = { healthChecks.incrementAndGet(); true }) { pooledItem }.awaitReadiness()
-            val spiedInternalPool = spyk(pool.getProperty<Channel<MyTestObject>>("itemPool")) {
-                coEvery { send(any()) } coAnswers {
-                    additionToInternalPool.decrement()
-                    this.invocation.originalCall.invoke()
-                }
-            }
-            pool.setProperty("itemPool", spiedInternalPool)
+            pool.setProperty(
+                "itemPool",
+                pool.getProperty<Channel<MyTestObject>>("itemPool").decrementingOnSend(additionToInternalPool)
+            )
 
             // when
             val result = pool.acquire()
@@ -438,13 +430,10 @@ internal class FixedPoolTest {
                 1, this.coroutineContext,
                 checkOnRelease = true,
                 healthCheck = { healthChecks.incrementAndGet(); false }) { pooledItems.removeAt(0) }.awaitReadiness()
-            val spiedInternalPool = spyk(pool.getProperty<Channel<MyTestObject>>("itemPool")) {
-                coEvery { send(any()) } coAnswers {
-                    additionToInternalPool.decrement()
-                    this.invocation.originalCall.invoke()
-                }
-            }
-            pool.setProperty("itemPool", spiedInternalPool)
+            pool.setProperty(
+                "itemPool",
+                pool.getProperty<Channel<MyTestObject>>("itemPool").decrementingOnSend(additionToInternalPool)
+            )
 
             // when
             val result = pool.acquire()
@@ -533,6 +522,20 @@ internal class FixedPoolTest {
         assertThat(pool).all {
             typedProp<List<MyTestObject>>("items").isEmpty()
             typedProp<Channel<MyTestObject>>("itemPool").transform { it.isClosedForReceive }.isTrue()
+        }
+    }
+
+    /**
+     * Counts down [latch] before each addition to the channel. A delegate rather than a MockK spy, which cannot call
+     * the original methods of the coroutines channels.
+     */
+    private fun <T> Channel<T>.decrementingOnSend(latch: SuspendedCountLatch): Channel<T> {
+        val delegate = this
+        return object : Channel<T> by delegate {
+            override suspend fun send(element: T) {
+                latch.decrement()
+                delegate.send(element)
+            }
         }
     }
 

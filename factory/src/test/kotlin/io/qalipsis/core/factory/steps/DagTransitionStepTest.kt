@@ -85,10 +85,11 @@ internal class DagTransitionStepTest {
         step.complete(ctx)
 
         //then
+        val completionTimestamp = Instant.ofEpochMilli(657234L)
         coVerifyOnce {
             factoryCampaignManager.notifyCompleteMinion(
                 "my-minion",
-                Instant.ofEpochMilli(657234L),
+                completionTimestamp,
                 "my-campaign",
                 "my-scenario",
                 "this-is-my-dag"

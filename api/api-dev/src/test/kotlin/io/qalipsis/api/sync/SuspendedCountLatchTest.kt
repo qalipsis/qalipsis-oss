@@ -24,7 +24,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -186,7 +186,7 @@ internal class SuspendedCountLatchTest {
 
     @Test
     @Timeout(1)
-    internal fun `should throw exception when decrementing to negative`() = runBlockingTest {
+    internal fun `should throw exception when decrementing to negative`() = runTest {
         // given
         val countLatch = SuspendedCountLatch(0)
 

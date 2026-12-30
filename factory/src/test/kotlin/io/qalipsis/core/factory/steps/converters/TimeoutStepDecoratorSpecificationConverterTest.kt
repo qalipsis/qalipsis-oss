@@ -40,7 +40,7 @@ import io.qalipsis.core.factory.steps.TimeoutStepDecorator
 import io.qalipsis.core.factory.steps.converters.TimeoutStepDecoratorSpecificationConverter
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.WithMockk
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -77,7 +77,7 @@ internal class TimeoutStepDecoratorSpecificationConverterTest {
     }
 
     @Test
-    internal fun `should decorate step with timeout`() = runBlockingTest {
+    internal fun `should decorate step with timeout`() = runTest {
         // given
         every { stepSpecification.timeout } returns Duration.ofMillis(123)
         val creationContext = StepCreationContextImpl(scenarioSpecification, directedAcyclicGraph, stepSpecification)
@@ -95,7 +95,7 @@ internal class TimeoutStepDecoratorSpecificationConverterTest {
     }
 
     @Test
-    internal fun `should not decorate step without timeout`() = runBlockingTest {
+    internal fun `should not decorate step without timeout`() = runTest {
         // given
         every { stepSpecification.timeout } returns null
         val creationContext = StepCreationContextImpl(scenarioSpecification, directedAcyclicGraph, stepSpecification)

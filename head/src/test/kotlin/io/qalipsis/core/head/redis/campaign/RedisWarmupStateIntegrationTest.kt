@@ -61,16 +61,14 @@ import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyOnce
 import org.junit.jupiter.api.Test
-import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
 
 @WithMockk
 @ExperimentalLettuceCoroutinesApi
 internal class RedisWarmupStateIntegrationTest : AbstractRedisStateIntegrationTest() {
 
     override fun tearDownAll() {
-        unmockkStatic(Clock::class)
+        unmockkStatic(Instant::class)
         super.tearDownAll()
     }
 
@@ -562,9 +560,8 @@ internal class RedisWarmupStateIntegrationTest : AbstractRedisStateIntegrationTe
 
     private fun getTimeMock(): Instant {
         val now = Instant.now()
-        val fixedClock = Clock.fixed(now, ZoneId.systemDefault())
-        mockkStatic(Clock::class)
-        every { Clock.systemUTC() } returns fixedClock
+        mockkStatic(Instant::class)
+        every { Instant.now() } returns now
         return now
     }
 }

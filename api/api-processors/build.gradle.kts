@@ -34,7 +34,7 @@ dependencies {
     implementation(project(":qalipsis-api-dsl"))
 
     implementation("com.squareup:javapoet:1.13.0")
-    implementation("com.squareup:kotlinpoet:1.13.2")
+    implementation("com.squareup:kotlinpoet:2.3.0")
     implementation("org.yaml:snakeyaml:2.2")
 
     api("io.micronaut:micronaut-inject-java")

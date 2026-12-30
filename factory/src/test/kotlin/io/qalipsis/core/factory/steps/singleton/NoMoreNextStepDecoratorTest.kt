@@ -33,7 +33,7 @@ import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.mockk.verifyOnce
 import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -52,7 +52,7 @@ internal class NoMoreNextStepDecoratorTest {
 
     @Test
     @Timeout(1)
-    internal fun `should execute decorated`() = runBlockingTest {
+    internal fun `should execute decorated`() = runTest {
         coEvery { decoratedStep.execute(any()) } coAnswers {
             (firstArg() as StepContext<Int, Int>).also {
                 it.send(it.receive())
@@ -89,7 +89,7 @@ internal class NoMoreNextStepDecoratorTest {
 
     @Test
     @Timeout(1)
-    internal fun `should init decorated`() = runBlockingTest {
+    internal fun `should init decorated`() = runTest {
         val step = NoMoreNextStepDecorator(decoratedStep)
 
         step.init()
@@ -101,7 +101,7 @@ internal class NoMoreNextStepDecoratorTest {
 
     @Test
     @Timeout(1)
-    internal fun `should destroy decorated`() = runBlockingTest {
+    internal fun `should destroy decorated`() = runTest {
         val step = NoMoreNextStepDecorator(decoratedStep)
 
         step.destroy()
@@ -112,7 +112,7 @@ internal class NoMoreNextStepDecoratorTest {
 
     @Test
     @Timeout(1)
-    internal fun `should start decorated`() = runBlockingTest {
+    internal fun `should start decorated`() = runTest {
         val step = NoMoreNextStepDecorator(decoratedStep)
         val startStopContext = relaxedMockk<StepStartStopContext>()
 
@@ -124,7 +124,7 @@ internal class NoMoreNextStepDecoratorTest {
 
     @Test
     @Timeout(1)
-    internal fun `should stop decorated`() = runBlockingTest {
+    internal fun `should stop decorated`() = runTest {
         val step = NoMoreNextStepDecorator(decoratedStep)
         val startStopContext = relaxedMockk<StepStartStopContext>()
 
@@ -136,7 +136,7 @@ internal class NoMoreNextStepDecoratorTest {
 
     @Test
     @Timeout(1)
-    internal fun `should not add next decorated`() = runBlockingTest {
+    internal fun `should not add next decorated`() = runTest {
         val step = NoMoreNextStepDecorator(decoratedStep)
 
         step.addNext(relaxedMockk { })

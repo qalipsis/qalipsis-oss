@@ -261,9 +261,9 @@ fun Project.configureNotPlatform() {
     val project = this
     tasks {
         withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-            kotlinOptions {
+            compilerOptions {
                 javaParameters = true
-                freeCompilerArgs += listOf(
+                freeCompilerArgs.addAll(
                     "-opt-in=kotlin.RequiresOptIn",
                     "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
                     "-opt-in=kotlinx.coroutines.ObsoleteCoroutinesApi",

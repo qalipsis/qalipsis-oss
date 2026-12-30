@@ -66,7 +66,7 @@ internal class SecretRedactorTest {
 
         assertThat(SecretRedactor.redactValue("a s3cr3t")).isEqualTo("a ******")
         assertThat(SecretRedactor.redactValue(mapOf("a" to listOf("s3cr3t", 1)))).isEqualTo(mapOf("a" to listOf("******", 1)))
-        assertThat(SecretRedactor.redactValue(arrayOf("s3cr3t", 1))).isEqualTo(listOf("******", 1))
+        assertThat(SecretRedactor.redactValue(arrayOf<Any>("s3cr3t", 1))).isEqualTo(listOf("******", 1))
         assertThat(SecretRedactor.redactValue(unchanged)).isNotNull().isSameInstanceAs(unchanged)
         assertThat(SecretRedactor.redactValue(12)).isEqualTo(12)
         assertThat(SecretRedactor.redactValue(null)).isEqualTo(null)

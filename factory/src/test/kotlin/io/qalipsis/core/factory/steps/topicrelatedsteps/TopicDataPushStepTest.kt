@@ -45,7 +45,7 @@ import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyExactly
 import io.qalipsis.test.mockk.coVerifyNever
 import io.qalipsis.test.mockk.relaxedMockk
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import java.util.concurrent.TimeUnit
@@ -71,7 +71,7 @@ internal class TopicDataPushStepTest {
 
     @Test
     @Timeout(5)
-    fun `should read all the data from topic and pass it to next step`() = runBlockingTest {
+    fun `should read all the data from topic and pass it to next step`() = runTest {
         // given
         val dataTransferTopic: Topic<String> = unicastTopic()
         val step = TopicDataPushStep("my-step", "my-parent-step", dataTransferTopic, coroutineScope = this)
@@ -117,7 +117,7 @@ internal class TopicDataPushStepTest {
 
     @Test
     @Timeout(5)
-    internal fun `should only push data when running`() = runBlockingTest {
+    internal fun `should only push data when running`() = runTest {
         // given
         val dataTransferTopic: Topic<String> = unicastTopic()
         val step = TopicDataPushStep("my-step", "my-parent-step", dataTransferTopic, coroutineScope = this)

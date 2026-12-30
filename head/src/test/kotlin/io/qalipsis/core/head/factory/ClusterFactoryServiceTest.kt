@@ -75,10 +75,8 @@ import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
 
 /**
  * @author rklymenko
@@ -118,7 +116,7 @@ internal class ClusterFactoryServiceTest {
 
     @AfterAll
     fun tearDownAll() {
-        unmockkStatic(Clock::class)
+        unmockkStatic(Instant::class)
     }
 
     @Test
@@ -1201,9 +1199,8 @@ internal class ClusterFactoryServiceTest {
 
     private fun getTimeMock(): Instant {
         val now = Instant.now()
-        val fixedClock = Clock.fixed(now, ZoneId.systemDefault())
-        mockkStatic(Clock::class)
-        every { Clock.systemUTC() } returns fixedClock
+        mockkStatic(Instant::class)
+        every { Instant.now() } returns now
         return now
     }
 

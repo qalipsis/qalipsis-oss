@@ -22,9 +22,9 @@ plugins {
 
 description = "Platform for QALIPSIS Core modules"
 
-val kotlin = "1.9.25"
-val kotlinCoroutines = "1.8.1"
-val kotlinSerialization = "1.6.3"
+val kotlin = "2.3.21"
+val kotlinCoroutines = "1.10.2"
+val kotlinSerialization = "1.9.0"
 
 val micronaut = "3.9.7"
 val micronautViews = "3.8.2"
@@ -46,7 +46,7 @@ val bouncycastle = "1.70"
 val postgresqlDriver = "42.3.1"
 
 val testContainers = "2.0.3"
-val mockk = "1.13.17"
+val mockk = "1.14.13"
 val catadioptre = "0.6.3"
 val awaitility = "4.2.2"
 val assertk = "0.28.1"

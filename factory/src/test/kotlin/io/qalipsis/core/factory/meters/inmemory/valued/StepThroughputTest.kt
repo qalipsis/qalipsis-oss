@@ -49,9 +49,7 @@ import io.qalipsis.test.mockk.WithMockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 
@@ -66,7 +64,7 @@ internal class StepThroughputTest {
 
     @AfterEach
     fun tearDown() {
-        unmockkStatic(Clock::class)
+        unmockkStatic(Instant::class)
     }
 
     @Test
@@ -91,13 +89,12 @@ internal class StepThroughputTest {
     internal fun `should return the max of the collected observations`() = testDispatcherProvider.runTest {
         // given
         val id = mockk<Meter.Id>()
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        every { Instant.now() } returns instant0
         val throughput = StepThroughput(id, meterReporter, ChronoUnit.SECONDS, emptyList())
 
         // when
@@ -110,16 +107,16 @@ internal class StepThroughputTest {
 
         // when
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
         throughput.record(2.0) // Starts a new time slot.
 
         // then
         assertThat(throughput.max()).isEqualTo(23.0)
 
         // when
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(35) // Starts a new time slot, jumping over one without hit.
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record() // Starts a new time slot, jumping over one without hit.
 
         // then
@@ -130,13 +127,12 @@ internal class StepThroughputTest {
     internal fun `should return the mean of the collected observations`() = testDispatcherProvider.runTest {
         //given
         val id = mockk<Meter.Id>()
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
 
-        every { Clock.systemUTC() } returns instant0
+        every { Instant.now() } returns instant0
         val throughput = StepThroughput(id, meterReporter, ChronoUnit.SECONDS, emptyList())
 
         // when
@@ -147,11 +143,11 @@ internal class StepThroughputTest {
         assertThat(throughput.mean()).isEqualTo(19.0)
 
         // when
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
         throughput.record(3)
         throughput.record(6)
         throughput.record(8)
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(4)
 
         //then
@@ -162,12 +158,11 @@ internal class StepThroughputTest {
     internal fun `should return the current at any given time`() = testDispatcherProvider.runTest {
         // given
         val id = mockk<Meter.Id>()
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        every { Instant.now() } returns instant0
         val throughput = StepThroughput(id, meterReporter, ChronoUnit.SECONDS, emptyList())
 
         // when
@@ -180,14 +175,14 @@ internal class StepThroughputTest {
 
         // when
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
         throughput.record(2.0) // Starts a new time slot.
 
         // then
         assertThat(throughput.current()).isEqualTo(23.0) // Should return the total of the previous time slot.
 
         // when
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record() // Starts a new time slot, jumping over one without hit.
 
         // then
@@ -219,13 +214,12 @@ internal class StepThroughputTest {
     internal fun `should return the observationPoint of the collected observations`() {
         //given
         val id = mockk<Meter.Id>()
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        every { Instant.now() } returns instant0
         val throughput = StepThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf(75.0))
 
         // when
@@ -233,19 +227,19 @@ internal class StepThroughputTest {
         throughput.record()
         throughput.record(8)
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
 
         // Start new time slot.
         throughput.record(9)
 
         // Start new time slot.
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(4)
         throughput.record(7)
         throughput.record(11)
 
         // Start new time slot.
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record(8)
         throughput.record(3)
         throughput.record(15)
@@ -263,13 +257,12 @@ internal class StepThroughputTest {
     internal fun `should generate the measures and reset`() = testDispatcherProvider.run {
         //given
         val id = mockk<Meter.Id>()
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        every { Instant.now() } returns instant0
         val throughput = StepThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf(75.0))
 
         //Start record
@@ -277,19 +270,19 @@ internal class StepThroughputTest {
         throughput.record()
         throughput.record(8)
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
 
         // Start new time slot
         throughput.record(9)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(4)
         throughput.record(7)
         throughput.record(11)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record(8)
         throughput.record(3)
         throughput.record(15)
@@ -363,13 +356,12 @@ internal class StepThroughputTest {
     internal fun `should build the snapshot and reset`() = testDispatcherProvider.run {
         //given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        every { Instant.now() } returns instant0
         val throughput = StepThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf(75.0))
 
         // when
@@ -377,19 +369,19 @@ internal class StepThroughputTest {
         throughput.record()
         throughput.record(8)
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
 
         // Start new time slot
         throughput.record(9)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(4)
         throughput.record(7)
         throughput.record(11)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record(8)
         throughput.record(3)
         throughput.record(15)

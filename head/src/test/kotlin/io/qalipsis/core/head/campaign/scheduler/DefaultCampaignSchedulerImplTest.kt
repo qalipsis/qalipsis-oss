@@ -17,6 +17,7 @@ import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.spyk
+import io.mockk.unmockkStatic
 import io.qalipsis.api.report.ExecutionStatus
 import io.qalipsis.api.report.ExecutionStatus.SCHEDULED
 import io.qalipsis.api.report.ExecutionStatus.SUCCESSFUL
@@ -41,13 +42,12 @@ import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import kotlinx.coroutines.Job
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
 
 /**
  * @author Joël Valère
@@ -82,6 +82,11 @@ internal class DefaultCampaignSchedulerImplTest {
     lateinit var factoryService: FactoryService
 
     private lateinit var defaultCampaignSchedulerImpl: DefaultCampaignSchedulerImpl
+
+    @AfterEach
+    fun tearDown() {
+        unmockkStatic(Instant::class)
+    }
 
     @Test
     internal fun `should retrieve and schedule existing campaigns from database`() = testDispatcherProvider.runTest {
@@ -952,9 +957,8 @@ internal class DefaultCampaignSchedulerImplTest {
         }
 
     private fun getTimeMock(now: Instant = Instant.now()): Instant {
-        val fixedClock = Clock.fixed(now, ZoneId.systemDefault())
-        mockkStatic(Clock::class)
-        every { Clock.systemUTC() } returns fixedClock
+        mockkStatic(Instant::class)
+        every { Instant.now() } returns now
         return now
     }
 }

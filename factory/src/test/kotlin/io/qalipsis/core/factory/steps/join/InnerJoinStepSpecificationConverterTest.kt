@@ -51,7 +51,7 @@ import io.qalipsis.test.mockk.coVerifyNever
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -82,7 +82,7 @@ internal class InnerJoinStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name to step`() = runBlockingTest {
+    internal fun `should convert spec with name to step`() = runTest {
         // given
         val primaryKeyExtractor: (CorrelationRecord<Int>) -> Any? = { }
         val rightKeyExtractor: (CorrelationRecord<out Any?>) -> Any? = { }
@@ -136,7 +136,7 @@ internal class InnerJoinStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name to a NoMoreNextStepDecorator`() = runBlockingTest {
+    internal fun `should convert spec without name to a NoMoreNextStepDecorator`() = runTest {
         // given
         val primaryKeyExtractor: (CorrelationRecord<Int>) -> Any? = { }
         val rightKeyExtractor: (CorrelationRecord<out Any?>) -> Any? = { }

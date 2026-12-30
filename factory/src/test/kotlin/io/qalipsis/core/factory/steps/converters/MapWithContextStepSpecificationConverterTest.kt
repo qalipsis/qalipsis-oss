@@ -37,7 +37,7 @@ import io.qalipsis.core.factory.steps.MapWithContextStep
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -59,7 +59,7 @@ internal class MapWithContextStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name and retry policy to step`() = runBlockingTest {
+    internal fun `should convert spec with name and retry policy to step`() = runTest {
         // given
         val blockSpecification: ((context: StepContext<Int, String>, input: Int) -> String) =
             { _, value -> value.toString() }
@@ -80,7 +80,7 @@ internal class MapWithContextStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name nor retry policy to step`() = runBlockingTest {
+    internal fun `should convert spec without name nor retry policy to step`() = runTest {
         // given
         val blockSpecification: ((context: StepContext<Int, String>, input: Int) -> String) =
             { _, value -> value.toString() }

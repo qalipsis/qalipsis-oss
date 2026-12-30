@@ -28,19 +28,19 @@ import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import io.qalipsis.core.head.jdbc.repository.ReportFileRepository
 import io.qalipsis.core.head.jdbc.repository.ReportTaskRepository
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyOnce
 import kotlinx.coroutines.CoroutineScope
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.time.Clock
 import java.time.Duration
 import java.time.Instant
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
 
@@ -57,6 +57,11 @@ internal class ReportsPurgeManagerTest {
     private lateinit var reportFileRepository: ReportFileRepository
 
     private lateinit var reportRecordsTTLConfiguration: ReportRecordsTTLConfiguration
+
+    @AfterEach
+    fun tearDown() {
+        unmockkStatic(Instant::class)
+    }
 
     @BeforeEach
     fun setUp() {
@@ -102,9 +107,8 @@ internal class ReportsPurgeManagerTest {
 
     private fun getTimeMock(): Instant {
         val now = Instant.now()
-        val fixedClock = Clock.fixed(now, ZoneId.systemDefault())
-        mockkStatic(Clock::class)
-        every { Clock.systemUTC() } returns fixedClock
+        mockkStatic(Instant::class)
+        every { Instant.now() } returns now
         return now
     }
 

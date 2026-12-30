@@ -24,7 +24,7 @@ package io.qalipsis.core.factory.steps
 import io.qalipsis.api.context.StepError
 import io.qalipsis.test.steps.StepTestHelper.createStepContext
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -38,7 +38,7 @@ internal class CatchErrorsStepTest {
 
     @Test
     @Timeout(3)
-    fun `should ignore block when no error`() = runBlockingTest {
+    fun `should ignore block when no error`() = runTest {
         val reference = AtomicInteger(0)
         val step = CatchErrorsStep<Int>("") { _ -> reference.incrementAndGet() }
         val ctx = createStepContext<Int, Int>(input = 123)
@@ -53,7 +53,7 @@ internal class CatchErrorsStepTest {
 
     @Test
     @Timeout(3)
-    fun `should execute block when errors`() = runBlockingTest {
+    fun `should execute block when errors`() = runTest {
         val reference = AtomicInteger(0)
         val step = CatchErrorsStep<Int>("") { reference.incrementAndGet() }
         val ctx = createStepContext<Int, Int>(input = 456, errors = mutableListOf(StepError(RuntimeException(""))))

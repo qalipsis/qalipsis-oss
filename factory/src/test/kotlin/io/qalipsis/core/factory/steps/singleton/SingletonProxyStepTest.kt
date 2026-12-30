@@ -28,7 +28,7 @@ import io.mockk.mockk
 import io.qalipsis.api.messaging.Topic
 import io.qalipsis.api.messaging.subscriptions.TopicSubscription
 import io.qalipsis.test.steps.StepTestHelper
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -40,7 +40,7 @@ internal class SingletonProxyStepTest {
 
     @Test
     @Timeout(30)
-    internal fun `should use record from topic`() = runBlockingTest {
+    internal fun `should use record from topic`() = runTest {
         val subscription = mockk<TopicSubscription<Long>> {
             coEvery { pollValue() } returns 123L
         }

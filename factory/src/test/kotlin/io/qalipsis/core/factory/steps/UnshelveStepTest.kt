@@ -29,7 +29,7 @@ import io.qalipsis.test.mockk.coVerifyOnce
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test
 internal class UnshelveStepTest {
 
     @Test
-    internal fun `should get all the values from the shared state registry`() = runBlockingTest {
+    internal fun `should get all the values from the shared state registry`() = runTest {
         val values = mapOf("value-1" to 123L, "value-2" to "My Value", "value-3" to null)
         val sharedStateRegistry: SharedStateRegistry = relaxedMockk {
             coEvery { get(any<Iterable<SharedStateDefinition>>()) } returns values
@@ -66,7 +66,7 @@ internal class UnshelveStepTest {
 
 
     @Test
-    internal fun `should remove all the values from the shared state registry`() = runBlockingTest {
+    internal fun `should remove all the values from the shared state registry`() = runTest {
         val values = mapOf("value-1" to 123L, "value-2" to "My Value", "value-3" to null)
         val sharedStateRegistry: SharedStateRegistry = relaxedMockk {
             coEvery { remove(any()) } returns values
@@ -91,7 +91,7 @@ internal class UnshelveStepTest {
     }
 
     @Test
-    internal fun `should get the value from the shared state registry`() = runBlockingTest {
+    internal fun `should get the value from the shared state registry`() = runTest {
         val sharedStateRegistry: SharedStateRegistry = relaxedMockk {
             coEvery { get<String>(any()) } returns "The value"
         }
@@ -112,7 +112,7 @@ internal class UnshelveStepTest {
 
 
     @Test
-    internal fun `should remove the value from the shared state registry`() = runBlockingTest {
+    internal fun `should remove the value from the shared state registry`() = runTest {
         val sharedStateRegistry: SharedStateRegistry = relaxedMockk {
             coEvery { remove<String>(any()) } returns "The value"
         }

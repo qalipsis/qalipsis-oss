@@ -36,7 +36,7 @@ import io.qalipsis.core.factory.steps.VerificationStep
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -61,7 +61,7 @@ internal class VerificationStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name to step and ignore the error reporting`() = runBlockingTest {
+    internal fun `should convert spec with name to step and ignore the error reporting`() = runTest {
         // given
         val blockSpecification: suspend (input: String) -> Int = { value -> value.toInt() }
         val spec = VerificationStepSpecification(blockSpecification)
@@ -83,7 +83,7 @@ internal class VerificationStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name to step`() = runBlockingTest {
+    internal fun `should convert spec without name to step`() = runTest {
         // given
         val blockSpecification: suspend (input: String) -> Int = { value -> value.toInt() }
         val spec = VerificationStepSpecification(blockSpecification)

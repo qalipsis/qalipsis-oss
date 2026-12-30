@@ -35,7 +35,7 @@ import io.qalipsis.core.factory.steps.PaceStep
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -60,7 +60,7 @@ internal class PaceStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name to step`() = runBlockingTest {
+    internal fun `should convert spec with name to step`() = runTest {
         // given
         val blockSpecification: (pastPeriodMs: Long) -> Long = { _ -> 1 }
         val spec = PaceStepSpecification<Int>(blockSpecification)
@@ -78,7 +78,7 @@ internal class PaceStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name to step`() = runBlockingTest {
+    internal fun `should convert spec without name to step`() = runTest {
         // given
         val blockSpecification: (pastPeriodMs: Long) -> Long = { _ -> 1 }
         val spec = PaceStepSpecification<Int>(blockSpecification)

@@ -41,7 +41,7 @@ import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.core.factory.steps.ReportingStepDecorator
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.WithMockk
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -83,7 +83,7 @@ internal class ReportingStepDecoratorConverterTest {
     }
 
     @Test
-    internal fun `should decorate step when the reporting is expected`() = runBlockingTest {
+    internal fun `should decorate step when the reporting is expected`() = runTest {
         // given
         every { stepSpecification.reporting.reportErrors } returns true
         val creationContext = StepCreationContextImpl(scenarioSpecification, directedAcyclicGraph, stepSpecification)
@@ -103,7 +103,7 @@ internal class ReportingStepDecoratorConverterTest {
     }
 
     @Test
-    internal fun `should decorate step when no reporting is expected`() = runBlockingTest {
+    internal fun `should decorate step when no reporting is expected`() = runTest {
         // given
         every { stepSpecification.reporting.reportErrors } returns false
         val creationContext = StepCreationContextImpl(scenarioSpecification, directedAcyclicGraph, stepSpecification)

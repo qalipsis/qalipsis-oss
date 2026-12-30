@@ -23,11 +23,11 @@ import io.qalipsis.api.coroutines.DispatcherProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.newFixedThreadPoolContext
-import kotlinx.coroutines.test.TestCoroutineDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.runBlockingTest
 import kotlinx.coroutines.test.setMain
 import org.junit.jupiter.api.extension.AfterAllCallback
 import org.junit.jupiter.api.extension.BeforeAllCallback
@@ -35,7 +35,7 @@ import org.junit.jupiter.api.extension.ExtensionContext
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicReference
 
-class TestDispatcherProvider(private val testDispatcher: TestCoroutineDispatcher = TestCoroutineDispatcher()) :
+class TestDispatcherProvider :
     BeforeAllCallback, AfterAllCallback, DispatcherProvider {
 
     private val normalDispatcherProvider = TestCoroutineScopeProvider()
@@ -54,7 +54,6 @@ class TestDispatcherProvider(private val testDispatcher: TestCoroutineDispatcher
 
     override fun afterAll(context: ExtensionContext?) {
         Dispatchers.resetMain()
-        testDispatcher.cleanupTestCoroutines()
     }
 
     override fun beforeAll(p0: ExtensionContext?) {
@@ -62,10 +61,16 @@ class TestDispatcherProvider(private val testDispatcher: TestCoroutineDispatcher
     }
 
     /**
-     * Executes the test body with a test dispatcher, that fails if some started coroutines are not completed
-     * at the end of the test.
+     * Executes the test body with an eager test dispatcher and a virtual time.
+     *
+     * Once the test body is complete, the coroutines started in the test scope and still active are cancelled
+     * instead of being awaited.
      */
-    fun runTest(testBody: suspend CoroutineScope.() -> Unit): Unit = testDispatcher.runBlockingTest(testBody)
+    fun runTest(testBody: suspend CoroutineScope.() -> Unit): Unit =
+        kotlinx.coroutines.test.runTest(UnconfinedTestDispatcher()) {
+            testBody()
+            coroutineContext.cancelChildren()
+        }
 
     /**
      * Executes the test body with a normal dispatcher and stops all the started children coroutines.

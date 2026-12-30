@@ -24,7 +24,7 @@ package io.qalipsis.core.factory.steps
 import io.qalipsis.api.context.StepError
 import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -38,7 +38,7 @@ internal class ValidationStepTest {
 
     @Test
     @Timeout(1)
-    fun `should returns the validation errors`() = runBlockingTest {
+    fun `should returns the validation errors`() = runTest {
         val processedValue = AtomicLong()
         val step = ValidationStep<Long>("", null) {
             processedValue.set(it)
