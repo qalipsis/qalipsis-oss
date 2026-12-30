@@ -50,7 +50,6 @@ import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.campaign.Campaign
 import io.qalipsis.core.factory.campaign.CampaignLifeCycleAware
 import io.qalipsis.core.factory.configuration.FactoryConfiguration
-import io.qalipsis.core.factory.context.StepContextBuilder
 import io.qalipsis.core.factory.context.StepContextImpl
 import io.qalipsis.core.factory.context.TailStepContext
 import io.qalipsis.core.factory.steps.ReportingStepDecorator
@@ -295,7 +294,7 @@ class RunnerImpl(
         // since the step might generate several records, then a tail (and flag its context accordingly meanwhile).
         var recordsBeforeTailLatch: SuspendedCountLatch? = null
         try {
-            (stepContext as? StepContextImpl<*, *>)?.consume { outputRecord ->
+            (stepContext as? StepContextImpl<Any?, Any?>)?.consume { outputRecord ->
                 // Mark that the tail is already propagated to the next steps.
                 propagatedTail = propagatedTail || outputRecord.isTail
                 val outputRecordLatch = when {
@@ -304,14 +303,9 @@ class RunnerImpl(
                 }
                 val precedingRecordsLatch = recordsBeforeTailLatch.takeIf { outputRecord.isTail }
                 nextSteps.forEach { nextStep ->
-                    // Each next step is executed in its individual coroutine and with a dedicated context.
-                    @Suppress("UNCHECKED_CAST")
-                    val nextContext = StepContextBuilder.next<Any?, Any?, Any?>(
-                        outputRecord.value,
-                        stepContext as StepContext<Any?, Any?>,
-                        nextStep.name
-                    )
-                    nextContext.isTail = outputRecord.isTail
+                    // Each next step is executed in its individual coroutine and with a dedicated context, built
+                    // from the state of the context when the record was sent: the step might have failed since.
+                    val nextContext = stepContext.next<Any?>(outputRecord, nextStep.name)
                     launchNextStep(
                         minionScope, minion, nextStep, nextContext, completionConsumer, outputRecordLatch, precedingRecordsLatch
                     )
@@ -331,7 +325,7 @@ class RunnerImpl(
         if (stepContext.isExhausted) {
             log.trace { "The context is exhausted" }
             nextSteps.forEach { nextStep ->
-                val nextContext = StepContextBuilder.next(stepContext, nextStep.name)
+                val nextContext = stepContext.next<Any?>(nextStep.name)
                 launchNextStep(
                     minionScope, minion, nextStep, nextContext, completionConsumer, recordsLatch, precedingRecordsLatch
                 )

@@ -114,8 +114,18 @@ interface StepContext<IN, OUT> : StepOutput<OUT>, MonitoringTags {
     /**
      * Container of an output record from a step.
      *
+     * The state of the context is captured when the record is sent, so that the records sent before a failure of
+     * the step are not processed as exhausted by the next steps.
+     *
      * @property value value returned by the step
      * @property isTail indicates whether the value is the tail for the minion
+     * @property isExhausted indicates whether the context was exhausted when the record was sent
+     * @property errors errors of the context when the record was sent
      */
-    data class StepOutputRecord<O>(val value: O, val isTail: Boolean)
+    data class StepOutputRecord<O>(
+        val value: O,
+        val isTail: Boolean,
+        val isExhausted: Boolean = false,
+        val errors: List<StepError> = emptyList()
+    )
 }

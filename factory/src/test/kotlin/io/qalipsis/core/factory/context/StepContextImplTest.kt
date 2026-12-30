@@ -21,13 +21,18 @@
 
 package io.qalipsis.core.factory.context
 
+import assertk.all
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.prop
 import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import io.qalipsis.api.context.StepContext
+import io.qalipsis.api.context.StepError
 import io.qalipsis.core.factory.context.catadioptre.bufferedOutputRecords
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import kotlinx.coroutines.channels.Channel
@@ -133,4 +138,38 @@ internal class StepContextImplTest {
         assertThat(awaiting.isCompleted).isTrue()
         consuming.cancel()
     }
+
+    @Test
+    @Timeout(5)
+    fun `given a record sent before a failure when creating the next context then it has the state of the context at sending`() =
+        runTest {
+            // given
+            val ctx = StepContextImpl<Int, String>(minionId = "minion", scenarioName = "scenario", stepName = "step-1")
+            ctx.isTail = false
+            ctx.send("before-failure")
+            ctx.addError(StepError(RuntimeException("failure")))
+            ctx.isExhausted = true
+            ctx.isTail = true
+            ctx.send("after-failure")
+            (ctx.output as Channel<*>).close()
+
+            // when
+            val nextContexts = mutableListOf<StepContext<String, Unit>>()
+            ctx.consume { record -> nextContexts += ctx.next(record, "step-2") }
+
+            // then
+            assertThat(nextContexts[0]).all {
+                prop(StepContext<String, Unit>::isExhausted).isFalse()
+                prop(StepContext<String, Unit>::isTail).isFalse()
+                prop(StepContext<String, Unit>::errors).isEmpty()
+                prop(StepContext<String, Unit>::stepName).isEqualTo("step-2")
+            }
+            assertThat(nextContexts[0].receive()).isEqualTo("before-failure")
+            assertThat(nextContexts[1]).all {
+                prop(StepContext<String, Unit>::isExhausted).isTrue()
+                prop(StepContext<String, Unit>::isTail).isTrue()
+                prop(StepContext<String, Unit>::errors).transform { it.map(StepError::message) }.containsExactly("failure")
+            }
+            assertThat(nextContexts[1].receive()).isEqualTo("after-failure")
+        }
 }
