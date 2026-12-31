@@ -7,6 +7,7 @@ on:
 env:
   REGISTRY: ghcr.io
   BASE_IMAGE: qalipsis/base
+  # The Java version is part of the tags, so that the images of different Java versions never replace each other.
   JAVA_VERSION: 21
 
 jobs:
@@ -46,8 +47,11 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.BASE_IMAGE }}
           tags: |
             type=raw,value=${{ env.PROJECT_VERSION }}
+            type=raw,value=${{ env.PROJECT_VERSION }}-java${{ env.JAVA_VERSION }}
             type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
+            type=raw,value=latest-java${{ env.JAVA_VERSION }},enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
             type=raw,value=snapshot,enable=${{ github.ref != format('refs/heads/{0}', 'main') }}
+            type=raw,value=snapshot-java${{ env.JAVA_VERSION }},enable=${{ github.ref != format('refs/heads/{0}', 'main') }}
 
       - name: Build and push Docker base image - Debian
         id: pushbase
@@ -69,8 +73,11 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ env.BASE_IMAGE }}
           tags: |
             type=raw,value=${{ env.PROJECT_VERSION }}-alpine
+            type=raw,value=${{ env.PROJECT_VERSION }}-java${{ env.JAVA_VERSION }}-alpine
             type=raw,value=latest-alpine,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
+            type=raw,value=latest-java${{ env.JAVA_VERSION }}-alpine,enable=${{ github.ref == format('refs/heads/{0}', 'main') }}
             type=raw,value=snapshot-alpine,enable=${{ github.ref != format('refs/heads/{0}', 'main') }}
+            type=raw,value=snapshot-java${{ env.JAVA_VERSION }}-alpine,enable=${{ github.ref != format('refs/heads/{0}', 'main') }}
 
       - name: Build and push Docker base image - Alpine
         id: pushbasealpine
