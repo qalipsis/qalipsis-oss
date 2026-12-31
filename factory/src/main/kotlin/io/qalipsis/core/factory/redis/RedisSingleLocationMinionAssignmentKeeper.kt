@@ -54,6 +54,7 @@ import io.qalipsis.core.factory.orchestration.CampaignCompletionState
 import io.qalipsis.core.factory.orchestration.LocalAssignmentStore
 import io.qalipsis.core.factory.orchestration.MinionAssignmentKeeper
 import io.qalipsis.core.factory.orchestration.ScenarioRegistry
+import io.qalipsis.core.factory.orchestration.rootDagUnderLoad
 import jakarta.inject.Singleton
 import kotlinx.coroutines.withTimeout
 import org.slf4j.event.Level
@@ -287,7 +288,7 @@ class RedisSingleLocationMinionAssignmentKeeper(
         maximalMinionsCount: Int
     ): Map<MinionId, Collection<DirectedAcyclicGraphName>> {
         val allKeysPrefix = buildRedisKeyPrefix(campaignKey, scenarioName)
-        val rootDag = scenarioRegistry[scenarioName]!!.dags.first { it.isUnderLoad && it.isRoot }.name
+        val rootDag = scenarioRegistry[scenarioName]!!.rootDagUnderLoad
         val keyPrefixForUnassignedDags = allKeysPrefix + MINION_UNASSIGNED_DAGS_PREFIX
         val keyPrefixForUnassignedMinions = allKeysPrefix + UNASSIGNED_MINIONS
         val keyPrefixForAssignedDags = allKeysPrefix + MINION_ASSIGNED_DAGS_PREFIX

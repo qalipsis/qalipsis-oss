@@ -120,7 +120,7 @@ class LocalAssignmentStoreImpl(
         actualAssignments.clear()
         localMinionCountsByScenarioAndDag.clear()
         rootDagsUnderLoad = scenarioRegistry.all()
-            .associate { scenario -> scenario.name to scenario.dags.first { it.isRoot && it.isUnderLoad && !it.isSingleton }.name }
+            .associate { scenario -> scenario.name to scenario.rootDagUnderLoad }
     }
 
     override fun getLocalMinionCount(scenarioName: ScenarioName, dagId: DirectedAcyclicGraphName): Int {
