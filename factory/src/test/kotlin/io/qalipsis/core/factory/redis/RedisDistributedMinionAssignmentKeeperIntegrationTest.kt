@@ -112,6 +112,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                 every { name } returns SCENARIO_1_DAG_1
                 every { isRoot } returns true
                 every { isUnderLoad } returns true
+                every { isSingleton } returns false
             }
         )
         every { scenarioRegistry.get(SCENARIO_2)!!.dags } returns listOf(
@@ -119,6 +120,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                 every { name } returns SCENARIO_2_DAG_1
                 every { isRoot } returns true
                 every { isUnderLoad } returns true
+                every { isSingleton } returns false
             }
         )
     }
@@ -685,6 +687,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                     every { name } returns "dag-1"
                     every { isRoot } returns true
                     every { isUnderLoad } returns true
+                    every { isSingleton } returns false
                 }
             )
             minionAssignmentKeeper.maxMinionsCountsByScenario().apply {
@@ -753,6 +756,52 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                     .hasSize(337)
             }
         }
+
+    @Test
+    @Timeout(10)
+    @Order(Order.DEFAULT)
+    @MicronautTest(startApplication = false)
+    @PropertySource(Property(name = "factory.assignment.timeout", value = "2s"))
+    internal fun `given a singleton DAG at the root when assigning then the minions under load are the ones started from the root`(
+        minionAssignmentKeeper: RedisDistributedMinionAssignmentKeeper
+    ) = testDispatcherProvider.run {
+        // given
+        val scenario = "scenario-with-singleton-root"
+        val campaign = "the-campaign-${(100 * Math.random()).toInt()}"
+        every { scenarioRegistry.get(scenario)!!.dags } returns listOf(
+            mockk {
+                every { name } returns SCENARIO_1_DAG_SINGLETON_1
+                every { isRoot } returns true
+                every { isUnderLoad } returns true
+                every { isSingleton } returns true
+            },
+            mockk {
+                every { name } returns SCENARIO_1_DAG_1
+                every { isRoot } returns true
+                every { isUnderLoad } returns true
+                every { isSingleton } returns false
+            }
+        )
+        minionAssignmentKeeper.registerMinionsToAssign(
+            campaign, scenario, listOf(SCENARIO_1_DAG_SINGLETON_1), listOf(MINIONS_SINGLETON_1), false
+        )
+        val minionsUnderLoad = (1..10).map { "minion-$it" }
+        minionAssignmentKeeper.registerMinionsToAssign(
+            campaign, scenario, listOf(SCENARIO_1_DAG_1, SCENARIO_1_DAG_2), minionsUnderLoad, true
+        )
+        minionAssignmentKeeper.completeUnassignedMinionsRegistration(campaign, scenario)
+        minionAssignmentKeeper.assignFactoryDags(
+            campaign,
+            listOf(FactoryScenarioAssignment(scenario, listOf(SCENARIO_1_DAG_SINGLETON_1, SCENARIO_1_DAG_1, SCENARIO_1_DAG_2)))
+        )
+
+        // when
+        minionAssignmentKeeper.assign(campaign, scenario)
+
+        // then
+        assertThat(connection.sync().hkeys("{$campaign}-assignment:$scenario:minion:root-factory-channel"))
+            .containsOnly(*minionsUnderLoad.toTypedArray())
+    }
 
 
     /**
