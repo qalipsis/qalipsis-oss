@@ -19,8 +19,8 @@
 package io.qalipsis.api.events
 
 import java.time.Instant
-import javax.validation.constraints.DecimalMax
-import javax.validation.constraints.DecimalMin
+import jakarta.validation.constraints.DecimalMax
+import jakarta.validation.constraints.DecimalMin
 
 /**
  * Level for the severity / priority of the events.

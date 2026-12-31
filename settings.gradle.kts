@@ -20,11 +20,11 @@
  */
 pluginManagement {
     plugins {
-        kotlin("jvm") version "2.3.21"
-        kotlin("kapt") version "2.3.21"
-        kotlin("plugin.allopen") version "2.3.21"
-        kotlin("plugin.serialization") version "2.3.21"
-        kotlin("plugin.noarg") version "2.3.21"
+        kotlin("jvm") version "2.4.10"
+        kotlin("kapt") version "2.4.10"
+        kotlin("plugin.allopen") version "2.4.10"
+        kotlin("plugin.serialization") version "2.4.10"
+        kotlin("plugin.noarg") version "2.4.10"
 
         id("org.jreleaser") version "1.27.0"
         id("com.github.jk1.dependency-license-report") version "3.1.6"

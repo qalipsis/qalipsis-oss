@@ -18,7 +18,7 @@
 
 package io.qalipsis.api.events
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import jakarta.inject.Singleton
 import java.io.IOException
 import java.io.PrintWriter

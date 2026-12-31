@@ -79,7 +79,7 @@ import java.time.Duration
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import javax.validation.Valid
+import jakarta.validation.Valid
 
 /**
  * Default implementation of [ScenariosInitializer].

@@ -27,8 +27,8 @@ import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.core.head.model.ReportTask
 import io.qalipsis.core.head.model.ReportTaskStatus
 import java.time.Instant
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 
 /**
  * Persistence representation of a reportTask.

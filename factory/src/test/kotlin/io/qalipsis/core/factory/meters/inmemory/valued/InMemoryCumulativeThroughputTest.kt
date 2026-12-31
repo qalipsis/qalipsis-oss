@@ -65,7 +65,7 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
-    internal fun `should return the total of throughput of the observations`() = testDispatcherProvider.run {
+    internal fun `should return the total of throughput of the observations`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf())
@@ -117,7 +117,7 @@ internal class InMemoryCumulativeThroughputTest {
         }
 
     @Test
-    internal fun `should return the current value at any time`() = testDispatcherProvider.run {
+    internal fun `should return the current value at any time`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
         mockkStatic(Instant::class)
@@ -145,7 +145,7 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
-    internal fun `should return the mean of the observations`() = testDispatcherProvider.run {
+    internal fun `should return the mean of the observations`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
         mockkStatic(Instant::class)
@@ -174,7 +174,7 @@ internal class InMemoryCumulativeThroughputTest {
 
 
     @Test
-    internal fun `should return the max of the observations`() = testDispatcherProvider.run {
+    internal fun `should return the max of the observations`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
         mockkStatic(Instant::class)
@@ -295,7 +295,7 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
-    internal fun `should build the snapshot and reset`() = testDispatcherProvider.run {
+    internal fun `should build the snapshot and reset`() = testDispatcherProvider.runTest {
         //given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
         mockkStatic(Instant::class)
@@ -420,7 +420,7 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
-    internal fun `should build the snapshot and keep on cumulating`() = testDispatcherProvider.run {
+    internal fun `should build the snapshot and keep on cumulating`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
         mockkStatic(Instant::class)

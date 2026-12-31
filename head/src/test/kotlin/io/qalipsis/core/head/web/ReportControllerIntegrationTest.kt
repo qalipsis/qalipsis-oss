@@ -23,6 +23,7 @@ package io.qalipsis.core.head.web
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.isNotNull
 import assertk.assertions.contains
 import assertk.assertions.containsOnly
 import assertk.assertions.isDataClassEqualTo
@@ -32,6 +33,7 @@ import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.type.Argument
 import io.micronaut.http.HttpHeaders
+import io.micronaut.http.HttpMethod
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.MediaType
@@ -127,7 +129,7 @@ internal class ReportControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(createdReport)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(createdReport)
         }
         confirmVerified(reportService)
     }
@@ -169,7 +171,7 @@ internal class ReportControllerIntegrationTest {
         }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(createdReport)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(createdReport)
         }
         confirmVerified(reportService)
     }
@@ -212,7 +214,7 @@ internal class ReportControllerIntegrationTest {
         }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(updatedReport)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(updatedReport)
         }
         confirmVerified(reportService)
     }
@@ -258,7 +260,7 @@ internal class ReportControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(createdReport)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(createdReport)
         }
         confirmVerified(reportService)
     }
@@ -385,7 +387,7 @@ internal class ReportControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(updatedReport)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(updatedReport)
         }
         confirmVerified(reportService)
     }
@@ -434,7 +436,7 @@ internal class ReportControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(report)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 1, listOf(report)))
         }
     }
 
@@ -526,7 +528,7 @@ internal class ReportControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 2, listOf(report, report2)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 2, listOf(report, report2)))
         }
     }
 
@@ -586,7 +588,7 @@ internal class ReportControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 2, listOf(report, report2)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 2, listOf(report, report2)))
         }
     }
 
@@ -603,7 +605,7 @@ internal class ReportControllerIntegrationTest {
 
         // when
         val response =
-            httpClient.toBlocking().exchange(HttpRequest.POST("qoi78wizened/render", null), ReportTask::class.java)
+            httpClient.toBlocking().exchange(HttpRequest.create<Any>(HttpMethod.POST, "qoi78wizened/render"), ReportTask::class.java)
 
         //then
         coVerifyOnce {
@@ -615,7 +617,7 @@ internal class ReportControllerIntegrationTest {
         }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(reportTask)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(reportTask)
         }
 
         confirmVerified(reportService)
@@ -635,7 +637,7 @@ internal class ReportControllerIntegrationTest {
         // when
         val response =
             assertThrows<HttpClientResponseException> {
-                httpClient.toBlocking().exchange(HttpRequest.POST("qoi78wizened/render", null), String::class.java)
+                httpClient.toBlocking().exchange(HttpRequest.create<Any>(HttpMethod.POST, "qoi78wizened/render"), String::class.java)
             }.response
 
         //then

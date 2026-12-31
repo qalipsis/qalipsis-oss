@@ -38,7 +38,7 @@ import io.qalipsis.core.head.jdbc.entity.FactoryStateEntity
 import io.qalipsis.core.head.jdbc.entity.FactoryStateValue
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import io.micronaut.data.exceptions.DataAccessException
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.map
@@ -113,7 +113,7 @@ internal class FactoryStateRepositoryIntegrationTest : AbstractPostgreSQLTest() 
 
     @Test
     internal fun `should not save state on non-existing factory`() = testDispatcherProvider.run {
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             factoryStateRepository.save(state.copy(factoryId = -1))
         }
     }

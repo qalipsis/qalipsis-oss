@@ -22,8 +22,8 @@ package io.qalipsis.core.head.jdbc
 
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.micronaut.context.annotation.Requires
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
 
 /**
  * Configuration of the JDBC data source, used to create the schema by liquibase.

@@ -45,7 +45,7 @@ import io.qalipsis.core.head.jdbc.entity.ScenarioEntity
 import io.qalipsis.core.head.jdbc.entity.ScenarioParameterEntity
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import io.micronaut.data.exceptions.DataAccessException
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.map
@@ -155,7 +155,7 @@ internal class ScenarioRepositoryIntegrationTest : AbstractPostgreSQLTest() {
 
     @Test
     internal fun `should not save scenario on not-existing factory`() = testDispatcherProvider.run {
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             repository.save(scenario.copy(factoryId = -1))
         }
     }
@@ -215,7 +215,7 @@ internal class ScenarioRepositoryIntegrationTest : AbstractPostgreSQLTest() {
     @Test
     internal fun `should not save two scenarios with the same name and version on the same factory`() = testDispatcherProvider.run {
         repository.save(scenario.copy())
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             repository.save(scenario.copy())
         }
     }
@@ -230,7 +230,7 @@ internal class ScenarioRepositoryIntegrationTest : AbstractPostgreSQLTest() {
 
         // then
         assertThat(repository.findAll().toList().map { it.scenarioVersion to it.enabled }).containsOnly("1" to false, "2" to true)
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             repository.save(scenario.copy(scenarioVersion = "2"))
         }
     }

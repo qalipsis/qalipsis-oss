@@ -46,7 +46,7 @@ import io.qalipsis.core.head.jdbc.entity.ScenarioEntity
 import io.qalipsis.core.heartbeat.Heartbeat
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import io.micronaut.data.exceptions.DataAccessException
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.count
 import org.junit.jupiter.api.AfterEach
@@ -85,7 +85,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
 
     private val factoryPrototype = FactoryEntity(
         nodeId = "the-node-id",
-        registrationTimestamp = Instant.now(),
+        registrationTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
         registrationNodeId = "the-registration-node-id",
         unicastChannel = "unicast-channel"
     )
@@ -115,7 +115,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
     internal fun `should not save factories twice with the same node ID`() = testDispatcherProvider.run {
         val savedTenant = tenantRepository.save(tenantPrototype.copy())
         factoryRepository.save(factoryPrototype.copy(tenantId = savedTenant.id))
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             factoryRepository.save(factoryPrototype.copy(tenantId = savedTenant.id))
         }
     }
@@ -246,13 +246,13 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 listOf(
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(110),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(110),
                         latency = 654,
                         state = FactoryStateValue.IDLE
                     ),
                     FactoryStateEntity(
                         factoryId = factory2.id,
-                        healthTimestamp = Instant.now(),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                         latency = 123,
                         state = FactoryStateValue.IDLE
                     )
@@ -260,9 +260,9 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             ).count()
             scenarioRepository.saveAll(
                 listOf(
-                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now(), 500),
-                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now(), 100),
-                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now(), 500)
+                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500),
+                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 100),
+                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500)
                 )
             ).count()
 
@@ -294,11 +294,11 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         val other = factoryRepository.save(factoryPrototype.copy(nodeId = "other", registrationNodeId = "r-4", tenantId = otherTenant.id))
         factoryStateRepository.saveAll(
             listOf(
-                FactoryStateEntity(factoryId = idle.id, healthTimestamp = Instant.now(), latency = 1, state = FactoryStateValue.IDLE),
-                FactoryStateEntity(factoryId = busy.id, healthTimestamp = Instant.now() - Duration.ofSeconds(10), latency = 1, state = FactoryStateValue.IDLE),
-                FactoryStateEntity(factoryId = busy.id, healthTimestamp = Instant.now(), latency = 1, state = FactoryStateValue.UNHEALTHY),
-                FactoryStateEntity(factoryId = outdated.id, healthTimestamp = Instant.now() - Duration.ofMinutes(3), latency = 1, state = FactoryStateValue.IDLE),
-                FactoryStateEntity(factoryId = other.id, healthTimestamp = Instant.now(), latency = 1, state = FactoryStateValue.IDLE)
+                FactoryStateEntity(factoryId = idle.id, healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS), latency = 1, state = FactoryStateValue.IDLE),
+                FactoryStateEntity(factoryId = busy.id, healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(10), latency = 1, state = FactoryStateValue.IDLE),
+                FactoryStateEntity(factoryId = busy.id, healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS), latency = 1, state = FactoryStateValue.UNHEALTHY),
+                FactoryStateEntity(factoryId = outdated.id, healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofMinutes(3), latency = 1, state = FactoryStateValue.IDLE),
+                FactoryStateEntity(factoryId = other.id, healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS), latency = 1, state = FactoryStateValue.IDLE)
             )
         ).count()
 
@@ -316,7 +316,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             // given
             val savedTenant1 = tenantRepository.save(tenantPrototype.copy())
             val savedTenant2 = tenantRepository.save(tenantPrototype.copy(reference = "qalipsis-two"))
-            val instant = Instant.now()
+            val instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
             val factory1 =
                 factoryRepository.save(
                     factoryPrototype.copy(
@@ -393,7 +393,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             // given
             val savedTenant1 = tenantRepository.save(tenantPrototype.copy())
             val savedTenant2 = tenantRepository.save(tenantPrototype.copy(reference = "qalipsis-two"))
-            val instant = Instant.now()
+            val instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
             val factory1 =
                 factoryRepository.save(
                     factoryPrototype.copy(
@@ -505,7 +505,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             // given
             val savedTenant1 = tenantRepository.save(tenantPrototype.copy())
             val savedTenant2 = tenantRepository.save(tenantPrototype.copy(reference = "qalipsis-two"))
-            val instant = Instant.now()
+            val instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
             val factory1 =
                 factoryRepository.save(
                     factoryPrototype.copy(
@@ -611,7 +611,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             // given
             val savedTenant1 = tenantRepository.save(tenantPrototype.copy())
             val savedTenant2 = tenantRepository.save(tenantPrototype.copy(reference = "qalipsis-two"))
-            val instant = Instant.now()
+            val instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
             val factory1 =
                 factoryRepository.save(
                     factoryPrototype.copy(
@@ -717,7 +717,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             // given
             val savedTenant1 = tenantRepository.save(tenantPrototype.copy())
             val savedTenant2 = tenantRepository.save(tenantPrototype.copy(reference = "qalipsis-two"))
-            val instant = Instant.now()
+            val instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
             val factory1 =
                 factoryRepository.save(
                     factoryPrototype.copy(
@@ -833,13 +833,13 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 listOf(
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(110),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(110),
                         latency = 654,
                         state = FactoryStateValue.IDLE
                     ),
                     FactoryStateEntity(
                         factoryId = factory2.id,
-                        healthTimestamp = Instant.now(),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                         latency = 123,
                         state = FactoryStateValue.IDLE
                     )
@@ -847,9 +847,9 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             ).count()
             scenarioRepository.saveAll(
                 listOf(
-                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now(), 500),
-                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now(), 100),
-                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now(), 500)
+                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500),
+                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 100),
+                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500)
                 )
             ).count()
 
@@ -905,13 +905,13 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 listOf(
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(110),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(110),
                         latency = 654,
                         state = FactoryStateValue.IDLE
                     ),
                     FactoryStateEntity(
                         factoryId = factory2.id,
-                        healthTimestamp = Instant.now(),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                         latency = 123,
                         state = FactoryStateValue.IDLE
                     )
@@ -919,9 +919,9 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             ).count()
             scenarioRepository.saveAll(
                 listOf(
-                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now(), 500),
-                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now(), 100),
-                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now(), 500)
+                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500),
+                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 100),
+                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500)
                 )
             ).count()
 
@@ -978,13 +978,13 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 listOf(
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(110),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(110),
                         latency = 654,
                         state = FactoryStateValue.IDLE
                     ),
                     FactoryStateEntity(
                         factoryId = factory2.id,
-                        healthTimestamp = Instant.now(),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                         latency = 123,
                         state = FactoryStateValue.IDLE
                     )
@@ -992,9 +992,9 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             ).count()
             scenarioRepository.saveAll(
                 listOf(
-                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now(), 500),
-                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now(), 100),
-                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now(), 500)
+                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500),
+                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 100),
+                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500)
                 )
             ).count()
 
@@ -1002,7 +1002,7 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 CampaignEntity(
                     key = "the-campaign-1",
                     name = "This is a campaign",
-                    end = Instant.now(),
+                    end = Instant.now().truncatedTo(ChronoUnit.MICROS),
                     tenantId = savedTenant2.id,
                     scheduledMinions = 345,
                     configurer = 1
@@ -1061,13 +1061,13 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 listOf(
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(110),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(110),
                         latency = 654,
                         state = FactoryStateValue.IDLE
                     ),
                     FactoryStateEntity(
                         factoryId = factory2.id,
-                        healthTimestamp = Instant.now(),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                         latency = 123,
                         state = FactoryStateValue.IDLE
                     )
@@ -1075,9 +1075,9 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             ).count()
             scenarioRepository.saveAll(
                 listOf(
-                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now(), 500),
-                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now(), 100),
-                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now(), 500)
+                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500),
+                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 100),
+                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500)
                 )
             ).count()
 
@@ -1143,13 +1143,13 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 listOf(
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(110),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(110),
                         latency = 654,
                         state = FactoryStateValue.IDLE
                     ),
                     FactoryStateEntity(
                         factoryId = factory2.id,
-                        healthTimestamp = Instant.now(),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                         latency = 123,
                         state = FactoryStateValue.IDLE
                     )
@@ -1157,9 +1157,9 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             ).count()
             scenarioRepository.saveAll(
                 listOf(
-                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now(), 500),
-                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now(), 100),
-                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now(), 500, enabled = false)
+                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500),
+                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 100),
+                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500, enabled = false)
                 )
             ).count()
 
@@ -1203,19 +1203,19 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 listOf(
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(110),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(110),
                         latency = 654,
                         state = FactoryStateValue.IDLE
                     ),
                     FactoryStateEntity(
                         factoryId = factory1.id,
-                        healthTimestamp = Instant.now() - Duration.ofSeconds(80),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(80),
                         latency = 654,
                         state = FactoryStateValue.UNHEALTHY
                     ),
                     FactoryStateEntity(
                         factoryId = factory2.id,
-                        healthTimestamp = Instant.now(),
+                        healthTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                         latency = 123,
                         state = FactoryStateValue.IDLE
                     )
@@ -1223,9 +1223,9 @@ internal class FactoryRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             ).count()
             scenarioRepository.saveAll(
                 listOf(
-                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now(), 500),
-                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now(), 100),
-                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now(), 500)
+                    ScenarioEntity(factory1.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500),
+                    ScenarioEntity(factory1.id, "scenario-2", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 100),
+                    ScenarioEntity(factory2.id, "scenario-1", null, "0.1", Instant.now().truncatedTo(ChronoUnit.MICROS), 500)
                 )
             ).count()
 

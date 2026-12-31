@@ -21,9 +21,9 @@
 
 package io.qalipsis.core.scenario.descriptor.expression
 
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.SerializationFeature
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import io.qalipsis.api.scenario.descriptor.expression.EvaluationScope
 import io.qalipsis.core.scenario.descriptor.expression.cel.CelExpressionEngine
 import org.openjdk.jmh.annotations.Benchmark
@@ -38,8 +38,8 @@ import org.openjdk.jmh.annotations.State
 internal class ExpressionJmH {
 
     private val engine = CelExpressionEngine()
-    private val mapper = jacksonObjectMapper().registerModule(JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    private val mapper = jacksonObjectMapper()
+        .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
 
     private val numbers = EvaluationScope(12)
     private val order = EvaluationScope(Samples.order)

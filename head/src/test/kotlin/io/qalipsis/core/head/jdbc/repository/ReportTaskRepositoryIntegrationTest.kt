@@ -89,10 +89,10 @@ internal class ReportTaskRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             reportId = reportEntity.id,
             reference = "report-1",
             tenantReference = tenant.reference,
-            creationTimestamp = Instant.now(),
+            creationTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
             creator = savedUser.username,
             status = ReportTaskStatus.PENDING,
-            updateTimestamp = Instant.now()
+            updateTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS)
         )
     }
 
@@ -185,12 +185,12 @@ internal class ReportTaskRepositoryIntegrationTest : AbstractPostgreSQLTest() {
     fun `should return the updated Report task matching the task, creator and tenant reference`() =
         testDispatcherProvider.run {
             //given
-            val updateTimestamp = Instant.now().plusSeconds(15)
+            val updateTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS).plusSeconds(15)
             val saved = reportTaskRepository.save(reportTaskPrototype)
             reportTaskRepository.update(
                 reportTaskPrototype.copy(
                     id = saved.id,
-                    updateTimestamp = Instant.now().plusSeconds(3),
+                    updateTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS).plusSeconds(3),
                     status = ReportTaskStatus.PROCESSING
                 )
             )
@@ -226,8 +226,8 @@ internal class ReportTaskRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         testDispatcherProvider.run {
             //given
             val updateTimestamp = Instant.parse("2023-03-18T13:01:07.445312Z")
-            val updateTimestamp2 = Instant.now().minus(5, ChronoUnit.DAYS)
-            val updateTimestamp3 = Instant.now().minus(30, ChronoUnit.DAYS).plusSeconds(1)
+            val updateTimestamp2 = Instant.now().truncatedTo(ChronoUnit.MICROS).minus(5, ChronoUnit.DAYS)
+            val updateTimestamp3 = Instant.now().truncatedTo(ChronoUnit.MICROS).minus(30, ChronoUnit.DAYS).plusSeconds(1)
             reportTaskRepository.save(
                 reportTaskPrototype.copy(
                     updateTimestamp = updateTimestamp,
@@ -245,7 +245,7 @@ internal class ReportTaskRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             assertThat(fetchedBeforeDeletion).isEqualTo(3)
 
             //when
-            reportTaskRepository.deleteAllByUpdateTimestampLessThan(Instant.now().minus(30, ChronoUnit.DAYS))
+            reportTaskRepository.deleteAllByUpdateTimestampLessThan(Instant.now().truncatedTo(ChronoUnit.MICROS).minus(30, ChronoUnit.DAYS))
 
             //then
             val fetchedAfterDeletion = reportTaskRepository.findAll().toList()

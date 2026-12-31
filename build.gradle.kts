@@ -43,6 +43,12 @@ plugins {
     id("com.palantir.git-version")
 }
 
+// KAPT only runs the processors of Micronaut in the JVM of Gradle when it is the one of the toolchain: in a worker
+// process, the JavaParser embedded in Gradle hides the one required by Micronaut.
+check(JavaVersion.current() >= JavaVersion.VERSION_25) {
+    "Gradle has to run with Java 25 or later to build QALIPSIS, but it runs with Java ${JavaVersion.current()}"
+}
+
 description = "QALIPSIS OSS"
 
 /**
@@ -251,7 +257,7 @@ fun Project.configureNotPlatform() {
 
     kotlin {
         javaToolchains {
-            jvmToolchain(11)
+            jvmToolchain(25)
         }
     }
 

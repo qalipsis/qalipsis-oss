@@ -29,8 +29,8 @@ import io.micronaut.data.annotation.Version
 import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.core.campaigns.DirectedAcyclicGraphSummary
 import java.time.Instant
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Size
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
 
 /**
  * Entity to encapsulate data of directed_acyclic_graph table

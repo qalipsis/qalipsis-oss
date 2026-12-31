@@ -21,7 +21,7 @@ package io.qalipsis.api.query
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.constraints.PositiveDuration
 import java.time.Duration
-import javax.validation.Valid
+import jakarta.validation.Valid
 
 /**
  * Description of a query to be executed on events or meters.

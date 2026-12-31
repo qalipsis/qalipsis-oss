@@ -19,6 +19,11 @@ datasources:
     password: ${datasource.password}
     maximum-pool-size: 4
 
+micronaut:
+  data:
+    # The entities have an identifier before their creation: the repositories update them when this is disabled.
+    save-as-insert: true
+
 r2dbc:
   datasources:
     default:

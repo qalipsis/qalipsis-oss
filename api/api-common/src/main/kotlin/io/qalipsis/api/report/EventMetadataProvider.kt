@@ -22,8 +22,8 @@ import io.micronaut.context.annotation.Requires
 import io.micronaut.validation.Validated
 import io.qalipsis.api.query.QueryDescription
 import java.time.Instant
-import javax.validation.constraints.Max
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Positive
 
 /**
  * Interface of data provider for [io.qalipsis.api.events.Event]s.

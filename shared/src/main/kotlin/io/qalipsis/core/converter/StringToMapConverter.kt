@@ -22,7 +22,7 @@
 package io.qalipsis.core.converter
 
 import io.micronaut.core.convert.ConversionContext
-import io.micronaut.core.convert.ConversionService
+import io.micronaut.core.convert.MutableConversionService
 import io.micronaut.core.convert.TypeConverter
 import io.micronaut.core.convert.TypeConverterRegistrar
 import io.qalipsis.api.logging.LoggerHelper.logger
@@ -40,14 +40,11 @@ import java.util.Optional
 class StringToMapConverter : TypeConverter<CharSequence, Map<String, String>>, TypeConverterRegistrar {
 
     override fun convert(
-        `object`: CharSequence?,
+        `object`: CharSequence,
         targetType: Class<Map<String, String>>,
-        context: ConversionContext?
+        context: ConversionContext
     ): Optional<Map<String, String>> {
-        return if (`object` == null) {
-            log.error { "Cannot parse null value as map" }
-            Optional.empty()
-        } else if (`object`.isBlank()) {
+        return if (`object`.isBlank()) {
             Optional.of(emptyMap())
         } else {
             try {
@@ -63,7 +60,7 @@ class StringToMapConverter : TypeConverter<CharSequence, Map<String, String>>, T
         }
     }
 
-    override fun register(conversionService: ConversionService<*>) {
+    override fun register(conversionService: MutableConversionService) {
         @Suppress("UNCHECKED_CAST")
         conversionService.addConverter(
             CharSequence::class.java,

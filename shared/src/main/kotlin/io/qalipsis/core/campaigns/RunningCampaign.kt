@@ -28,8 +28,8 @@ import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.core.executionprofile.ExecutionProfileConfiguration
 import kotlinx.serialization.Serializable
 import java.util.concurrent.ConcurrentHashMap
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotEmpty
 
 /**
  * Configuration of a running campaign in QALIPSIS.

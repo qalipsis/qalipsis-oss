@@ -29,9 +29,9 @@ import io.micronaut.data.annotation.Version
 import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.api.report.ExecutionStatus
 import java.time.Instant
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.PositiveOrZero
-import javax.validation.constraints.Size
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.Size
 
 /**
  * Entity to encapsulate data of scenario report table.

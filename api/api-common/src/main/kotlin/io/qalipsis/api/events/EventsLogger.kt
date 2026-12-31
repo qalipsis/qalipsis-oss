@@ -19,8 +19,8 @@
 package io.qalipsis.api.events
 
 import java.time.Instant
-import javax.annotation.PostConstruct
-import javax.annotation.PreDestroy
+import jakarta.annotation.PostConstruct
+import jakarta.annotation.PreDestroy
 
 /**
  * Logger for events in order to track what exactly happens in Qalipsis.

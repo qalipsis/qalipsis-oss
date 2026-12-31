@@ -18,42 +18,34 @@
 
 package io.qalipsis.api.messaging.deserializer
 
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
-import io.micronaut.jackson.modules.BeanIntrospectionModule
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import kotlin.reflect.KClass
 
 /**
  * Implementation of [MessageDeserializer] used to deserialize a JSON body to a desired type.
  *
+ * The support of the Java time and optional types is built into Jackson; the Kotlin module is registered.
+ *
  * @param targetClass desired class to deserialize the JSON body to.
- * @param mapperConfiguration configures the [JsonMapper] used in the deserialization with additional properties.
+ * @param mapperConfiguration configures the builder of the [JsonMapper] used in the deserialization with additional
+ * properties or modules.
  */
 class MessageJsonDeserializer<V : Any>(
     private val targetClass: KClass<V>,
-    mapperConfiguration: (JsonMapper.() -> Unit)? = null
+    mapperConfiguration: (JsonMapper.Builder.() -> Unit)? = null
 ) : MessageDeserializer<V> {
 
-    private val mapper = JsonMapper()
-
-    init {
-        mapper.registerModule(BeanIntrospectionModule())
-        mapper.registerModule(JavaTimeModule())
-        mapper.registerModule(KotlinModule.Builder().build())
-        mapper.registerModule(Jdk8Module())
-
-        mapperConfiguration?.let {
-            mapper.mapperConfiguration()
-        }
-    }
+    private val mapper = JsonMapper.builder()
+        .addModule(KotlinModule.Builder().build())
+        // Default of Jackson 2, kept for compatibility.
+        .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .apply { mapperConfiguration?.invoke(this) }
+        .build()
 
     /**
      * Deserializes the [body] using the jackson Json library to the specified class [V].
      */
-    override fun deserialize(body: ByteArray): V {
-
-        return mapper.readValue(body, targetClass.java)
-    }
+    override fun deserialize(body: ByteArray): V = mapper.readValue(body, targetClass.java)
 }

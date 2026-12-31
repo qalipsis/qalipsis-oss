@@ -21,12 +21,11 @@
 
 package io.qalipsis.core.serialization
 
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jdk8.Jdk8Module
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jsonMapper
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.SerializationFeature
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import jakarta.inject.Singleton
 
 /**
@@ -43,19 +42,17 @@ class JacksonJsonRecordSerializer(
     override val order: Int = 0
 
     private val mapper = jsonMapper {
-        addModule(JavaTimeModule())
         addModule(kotlinModule {})
-        addModule(Jdk8Module())
 
         disable(SerializationFeature.FAIL_ON_SELF_REFERENCES)
-        disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-        disable(SerializationFeature.WRITE_DURATIONS_AS_TIMESTAMPS)
+        disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+        disable(DateTimeFeature.WRITE_DURATIONS_AS_TIMESTAMPS)
         disable(SerializationFeature.WRITE_CHAR_ARRAYS_AS_JSON_ARRAYS)
-        disable(SerializationFeature.WRITE_DATE_TIMESTAMPS_AS_NANOSECONDS)
+        disable(DateTimeFeature.WRITE_DATE_TIMESTAMPS_AS_NANOSECONDS)
 
         disable(DeserializationFeature.FAIL_ON_IGNORED_PROPERTIES)
         disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
-        disable(DeserializationFeature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS)
+        disable(DateTimeFeature.READ_DATE_TIMESTAMPS_AS_NANOSECONDS)
 
         enable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
         enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)

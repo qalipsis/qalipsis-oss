@@ -22,9 +22,9 @@ import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.context.CampaignKey
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
-import javax.validation.Valid
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.PositiveOrZero
 
 /**
  * Aggregated report of all the scenarios of a campaign.

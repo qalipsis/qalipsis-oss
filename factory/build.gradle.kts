@@ -66,7 +66,6 @@ jmh {
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
 
-    compileOnly("org.graalvm.nativeimage:svm")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
 
     implementation(project(":qalipsis-shared"))
@@ -77,10 +76,10 @@ dependencies {
     implementation("com.google.guava:guava")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("cool.graph:cuid-java:0.1.1")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("io.micronaut.micrometer:micronaut-micrometer-core")
     implementation("jakarta.annotation:jakarta.annotation-api")
-    implementation("io.micronaut:micronaut-validation")
+    implementation("io.micronaut.validation:micronaut-validation")
     implementation("io.micronaut:micronaut-runtime")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8")
@@ -94,7 +93,7 @@ dependencies {
 
     kapt(platform(project(":qalipsis-dev-platform")))
     kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
+    kapt("io.micronaut.validation:micronaut-validation-processor")
     kapt("io.micronaut:micronaut-graal")
     kapt(project(":qalipsis-api-processors"))
     kapt("io.aeris-consulting:catadioptre-annotations")

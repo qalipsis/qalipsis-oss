@@ -22,7 +22,7 @@
 package io.qalipsis.core.converter
 
 import io.micronaut.core.convert.ConversionContext
-import io.micronaut.core.convert.ConversionService
+import io.micronaut.core.convert.MutableConversionService
 import io.micronaut.core.convert.TypeConverter
 import io.micronaut.core.convert.TypeConverterRegistrar
 import io.qalipsis.api.logging.LoggerHelper.logger
@@ -41,9 +41,9 @@ import java.util.Optional
 class StringToInstantConverter : TypeConverter<CharSequence, Instant>, TypeConverterRegistrar {
 
     override fun convert(
-        `object`: CharSequence?,
-        targetType: Class<Instant>?,
-        context: ConversionContext?
+        `object`: CharSequence,
+        targetType: Class<Instant>,
+        context: ConversionContext
     ): Optional<Instant> {
         return try {
             Optional.of(Instant.parse(`object`))
@@ -57,7 +57,7 @@ class StringToInstantConverter : TypeConverter<CharSequence, Instant>, TypeConve
         }
     }
 
-    override fun register(conversionService: ConversionService<*>) {
+    override fun register(conversionService: MutableConversionService) {
         conversionService.addConverter(CharSequence::class.java, Instant::class.java, this)
     }
 

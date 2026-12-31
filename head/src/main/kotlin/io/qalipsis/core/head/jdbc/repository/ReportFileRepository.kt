@@ -63,7 +63,7 @@ interface ReportFileRepository : CoroutineCrudRepository<ReportFileEntity, Long>
         )
     """
     )
-    fun retrieveReportFileByTenantAndReference(
+    suspend fun retrieveReportFileByTenantAndReference(
         tenant: String,
         reportTaskReference: Long,
         username: String

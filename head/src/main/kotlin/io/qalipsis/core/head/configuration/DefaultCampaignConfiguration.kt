@@ -24,7 +24,7 @@ package io.qalipsis.core.head.configuration
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.qalipsis.api.constraints.PositiveDuration
 import java.time.Duration
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 
 /**
  * Default values that can be used to create a new campaign.

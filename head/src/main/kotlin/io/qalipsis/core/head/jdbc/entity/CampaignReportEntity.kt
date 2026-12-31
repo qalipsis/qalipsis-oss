@@ -29,8 +29,8 @@ import io.micronaut.data.annotation.Version
 import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.api.report.ExecutionStatus
 import java.time.Instant
-import javax.validation.constraints.NotNull
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.PositiveOrZero
 
 /**
  * Details of a campaign report.

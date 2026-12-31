@@ -22,11 +22,10 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.prop
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.databind.JsonMappingException
-import com.fasterxml.jackson.databind.json.JsonMapper
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.KotlinModule
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.DatabindException
+import tools.jackson.databind.json.JsonMapper
+import tools.jackson.module.kotlin.KotlinModule
 import org.junit.jupiter.api.Test
 import java.time.Instant
 
@@ -36,7 +35,7 @@ internal class MessageJsonDeserializerTest {
 
     companion object {
         private val mapper =
-            JsonMapper().registerModule(JavaTimeModule()).registerModule(KotlinModule.Builder().build())
+            JsonMapper.builder().addModule(KotlinModule.Builder().build()).build()
     }
 
     @Test
@@ -63,7 +62,7 @@ internal class MessageJsonDeserializerTest {
         val userString = """{"id":1, "name":"bob", "createdAt":"$instantString", "email":"bob@mail.com"}"""
             .trimMargin()
 
-        org.junit.jupiter.api.assertThrows<JsonMappingException> {
+        org.junit.jupiter.api.assertThrows<DatabindException> {
             deserializer.deserialize(userString.toByteArray())
         }
     }

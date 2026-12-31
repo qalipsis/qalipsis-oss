@@ -61,7 +61,6 @@ dependencies {
 
     compileOnly("io.aeris-consulting:catadioptre-annotations")
     compileOnly("io.swagger.core.v3:swagger-annotations")
-    compileOnly("org.graalvm.nativeimage:svm")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive")
     implementation(project(":qalipsis-api-common"))
@@ -71,17 +70,19 @@ dependencies {
     implementation("com.google.guava:guava")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("cool.graph:cuid-java")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("io.micronaut.micrometer:micronaut-micrometer-core")
     implementation("jakarta.annotation:jakarta.annotation-api")
-    implementation("io.micronaut:micronaut-validation")
+    implementation("io.micronaut.validation:micronaut-validation")
     implementation("io.micronaut:micronaut-runtime")
+    // Since Micronaut 4, the YAML configuration files are only read when SnakeYAML is in the classpath.
+    runtimeOnly("org.yaml:snakeyaml")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json")
 
     kapt(platform(project(":qalipsis-dev-platform")))
     kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
+    kapt("io.micronaut.validation:micronaut-validation-processor")
     kapt("io.micronaut:micronaut-graal")
     kapt(project(":qalipsis-api-processors"))
     kapt("io.aeris-consulting:catadioptre-annotations")

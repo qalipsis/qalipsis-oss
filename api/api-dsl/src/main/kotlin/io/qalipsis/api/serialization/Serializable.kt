@@ -19,7 +19,7 @@
 package io.qalipsis.api.serialization
 
 import io.qalipsis.api.serialization.Serializable.Format.AUTO
-import javax.validation.constraints.NotEmpty
+import jakarta.validation.constraints.NotEmpty
 import kotlin.reflect.KClass
 
 /**

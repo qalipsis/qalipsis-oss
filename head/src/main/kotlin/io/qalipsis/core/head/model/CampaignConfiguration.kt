@@ -24,20 +24,21 @@ package io.qalipsis.core.head.model
 import com.fasterxml.jackson.annotation.JsonCreator
 import io.micronaut.core.annotation.Creator
 import io.micronaut.core.annotation.Introspected
+import io.qalipsis.api.constraints.PositiveOrZeroDuration
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.core.head.campaign.scheduler.Scheduling
 import io.qalipsis.core.head.model.configuration.ExternalExecutionProfileConfiguration
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Duration
 import java.time.Instant
-import javax.validation.Valid
-import javax.validation.constraints.Max
-import javax.validation.constraints.Min
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.Positive
-import javax.validation.constraints.PositiveOrZero
-import javax.validation.constraints.Size
+import jakarta.validation.Valid
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.Size
 
 /**
  * Model to create a new campaign configuration.
@@ -78,7 +79,7 @@ data class CampaignConfiguration(
         required = false,
         example = "PT2M"
     )
-    @field:PositiveOrZero
+    @field:PositiveOrZeroDuration
     val timeout: Duration? = null,
 
     @field:Schema(description = "Limit duration of the whole campaign before it is aborted", required = false)
@@ -159,7 +160,6 @@ data class ScenarioRequest(
         example = """{"profile": "STAGE", "stages": [{"minionsCount": 100, "rampUpDurationMs": 10000, "totalDurationMs": 60000, "resolutionMs": 100}], "completion": "GRACEFUL"}"""
     )
     @field:Valid
-    @field:NotEmpty
     val executionProfile: ExternalExecutionProfileConfiguration? = null,
 
     @field:Schema(description = "Distribution of the execution by zone", example = """{"fr": 40, "us": 20, "cn": 30}""")

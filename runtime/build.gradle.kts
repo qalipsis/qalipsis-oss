@@ -58,7 +58,6 @@ repositories {
 }
 
 dependencies {
-    compileOnly("org.graalvm.nativeimage:svm")
     compileOnly(project(":qalipsis-factory"))
     compileOnly(project(":qalipsis-head"))
 
@@ -76,13 +75,12 @@ dependencies {
     api("jakarta.annotation:jakarta.annotation-api")
     api("io.micronaut.micrometer:micronaut-micrometer-core")
     api("io.micronaut:micronaut-management")
-    api("io.micronaut:micronaut-validation")
+    api("io.micronaut.validation:micronaut-validation")
     api("io.micronaut:micronaut-runtime")
     api("io.micronaut.cache:micronaut-cache-core")
 
     kapt(platform(project(":qalipsis-dev-platform")))
     kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
     kapt("io.micronaut:micronaut-graal")
 
     testFixturesImplementation(platform(project(":qalipsis-dev-platform")))

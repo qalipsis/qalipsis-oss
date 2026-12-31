@@ -73,10 +73,9 @@ dependencies {
     implementation("dev.cel:runtime")
     implementation("com.google.re2j:re2j")
     implementation("io.micronaut:micronaut-core")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
-    implementation("io.micronaut:micronaut-validation")
+    implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
+    implementation("io.micronaut.validation:micronaut-validation")
 
     kapt(platform(project(":qalipsis-dev-platform")))
     kapt("io.micronaut:micronaut-inject-java")

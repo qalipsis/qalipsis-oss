@@ -24,7 +24,7 @@ package io.qalipsis.core.head.report.meters
 import io.micronaut.test.annotation.MockBean
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
-import io.micronaut.transaction.jdbc.DelegatingDataSource
+import io.micronaut.data.connection.jdbc.advice.DelegatingDataSource
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.postgres.PostgresRuntimeConfiguration
 import io.qalipsis.core.postgres.PostgresRuntimeConfiguration.testProperties

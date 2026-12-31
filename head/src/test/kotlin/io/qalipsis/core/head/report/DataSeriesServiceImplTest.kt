@@ -1074,7 +1074,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("displayName")))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("data_series_entity_.display_name")))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), pageable, 2)
             coEvery {
                 dataSeriesRepository.searchDataSeries(
@@ -1129,7 +1129,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("fieldName", true)))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("data_series_entity_.field_name", true)))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), pageable, 2)
             coEvery {
                 dataSeriesRepository.searchDataSeries(
@@ -1186,7 +1186,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("displayName")))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("data_series_entity_.display_name")))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), Pageable.from(0, 20), 2)
             coEvery {
                 dataSeriesRepository.searchDataSeries(
@@ -1250,7 +1250,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("fieldName", true)))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("data_series_entity_.field_name", true)))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), Pageable.from(0, 20), 2)
             coEvery {
                 dataSeriesRepository.searchDataSeries(
@@ -1320,7 +1320,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("displayName")))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("data_series_entity_.display_name")))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), pageable, 2)
             coEvery {
                 dataSeriesRepository.searchDataSeriesForDataNames(
@@ -1409,7 +1409,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("displayName")))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("data_series_entity_.display_name")))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), pageable, 2)
             coEvery {
                 dataSeriesRepository.searchDataSeriesForDataNames(
@@ -1498,7 +1498,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("fieldName", true)))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("data_series_entity_.field_name", true)))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), pageable, 2)
             coEvery {
                 dataSeriesRepository.searchDataSeriesForDataNames(
@@ -1603,7 +1603,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("displayName")))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order("data_series_entity_.display_name")))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), Pageable.from(0, 20), 2)
             coEvery {
                 dataSeriesRepository.searchDataSeriesForDataNames(
@@ -1711,7 +1711,7 @@ internal class DataSeriesServiceImplTest {
                 mockk { every { id } returns 12L; every { displayName } returns "User 1" },
                 mockk { every { id } returns 34L; every { displayName } returns "User 2" }
             )
-            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("fieldName", true)))
+            val pageable = Pageable.from(0, 20, Sort.of(Sort.Order.asc("data_series_entity_.field_name", true)))
             val page = Page.of(listOf(dataSeriesEntity1, dataSeriesEntity2), Pageable.from(0, 20), 2)
             coEvery {
                 dataSeriesRepository.searchDataSeriesForDataNames(

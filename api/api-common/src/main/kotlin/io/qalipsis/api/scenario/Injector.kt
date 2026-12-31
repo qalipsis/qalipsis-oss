@@ -34,25 +34,25 @@ interface Injector {
     /**
      * Provides an access to the Micronaut ConversionService
      */
-    val conversionService: ConversionService<*>
+    val conversionService: ConversionService
 
-    fun <T> getProperty(@NonNull name: String, @NonNull requiredType: Class<T>): Optional<T>
+    fun <T : Any> getProperty(@NonNull name: String, @NonNull requiredType: Class<T>): Optional<T>
 
-    fun <T> getProperty(@NonNull name: String, @NonNull requiredType: Class<T>, @Nullable defaultValue: T): T
+    fun <T : Any> getProperty(@NonNull name: String, @NonNull requiredType: Class<T>, @Nullable defaultValue: T): T
 
-    fun <T> getRequiredProperty(@NonNull name: String, @NonNull requiredType: Class<T>): T
+    fun <T : Any> getRequiredProperty(@NonNull name: String, @NonNull requiredType: Class<T>): T
 
-    fun <T> getBean(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): T
+    fun <T : Any> getBean(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): T
 
-    fun <T> getBean(@NonNull beanType: Class<T>): T
+    fun <T : Any> getBean(@NonNull beanType: Class<T>): T
 
-    fun <T> findBean(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): Optional<T>
+    fun <T : Any> findBean(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): Optional<T>
 
-    fun <T> findBean(@NonNull beanType: Class<T>): Optional<T>
+    fun <T : Any> findBean(@NonNull beanType: Class<T>): Optional<T>
 
-    fun <T> getBeansOfType(@NonNull beanType: Class<T>): Collection<T>
+    fun <T : Any> getBeansOfType(@NonNull beanType: Class<T>): Collection<T>
 
-    fun <T> getBeansOfType(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): Collection<T>
+    fun <T : Any> getBeansOfType(@NonNull beanType: Class<T>, @Nullable qualifier: Qualifier<T>): Collection<T>
 
     /**
      * Provides the value of the configuration property [name] that the running campaign sets for the scenario

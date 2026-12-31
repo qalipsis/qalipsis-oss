@@ -24,9 +24,9 @@ package io.qalipsis.core.head.model
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.core.head.report.SharingMode
 import io.swagger.v3.oas.annotations.media.Schema
-import javax.validation.Valid
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Size
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
 
 /**
  * The optional properties are nullable because the JSON deserialization relies on the bean introspection, which

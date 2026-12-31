@@ -50,7 +50,7 @@ interface ReportRepository : CoroutineCrudRepository<ReportEntity, Long> {
      * fetched separately using [ReportDataComponentRepository.findByIdInOrderById] once the report was fetched.
      */
     @Join(value = "dataComponents", type = Join.Type.LEFT_FETCH)
-    fun findByIdIn(ids: Collection<Long>): Collection<ReportEntity>
+    suspend fun findByIdIn(ids: Collection<Long>): Collection<ReportEntity>
 
     /**
      * Find a report in a tenant by its reference.

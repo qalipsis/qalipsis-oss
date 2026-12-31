@@ -48,7 +48,7 @@ import io.qalipsis.core.head.jdbc.repository.ScenarioRepository
 import io.qalipsis.core.head.jdbc.repository.TenantRepositoryForTest
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import io.micronaut.data.exceptions.DataAccessException
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.toList
@@ -167,7 +167,7 @@ internal class DirectedAcyclicGraphRepositoryIntegrationTest : AbstractPostgreSQ
 
     @Test
     internal fun `should not save selector on a missing dag`() = testDispatcherProvider.run {
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             selectorRepository.save(DirectedAcyclicGraphTagEntity(-1, "key-1", "value-1"))
         }
     }
@@ -175,7 +175,7 @@ internal class DirectedAcyclicGraphRepositoryIntegrationTest : AbstractPostgreSQ
     @Test
     internal fun `should not save dags twice with the same name`() = testDispatcherProvider.run {
         repository.save(dag.copy())
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             repository.save(dag.copy())
         }
     }
@@ -187,7 +187,7 @@ internal class DirectedAcyclicGraphRepositoryIntegrationTest : AbstractPostgreSQ
 
         // when
         selectorRepository.save(DirectedAcyclicGraphTagEntity(saved.id, "key-1", "value-1"))
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             selectorRepository.save(DirectedAcyclicGraphTagEntity(saved.id, "key-1", "value-1"))
         }
     }

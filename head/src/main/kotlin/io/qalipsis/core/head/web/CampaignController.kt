@@ -63,11 +63,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.annotation.Nullable
-import javax.validation.Valid
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.Positive
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.PositiveOrZero
 
 
 /**
@@ -197,19 +197,19 @@ class CampaignController(
             description = "Zero-based page index to retrieve.",
             required = false,
             `in` = ParameterIn.QUERY
-        ) @Nullable @QueryValue(defaultValue = "0") @PositiveOrZero page: String,
+        ) @QueryValue(defaultValue = "0") @PositiveOrZero page: Int,
         @Parameter(
             description = "Number of campaigns per page.",
             required = false,
             `in` = ParameterIn.QUERY
-        ) @Nullable @QueryValue(defaultValue = "20") @Positive size: String,
+        ) @QueryValue(defaultValue = "20") @Positive size: Int,
         @Parameter(
             description = "List of campaign statuses to exclude.",
             required = false,
             `in` = ParameterIn.QUERY
         ) @Nullable @QueryValue(defaultValue = "") excludedStatuses: Collection<ExecutionStatus>,
     ): Page<Campaign> {
-        return campaignService.search(tenant, filter.asFilters(), sort, page.toInt(), size.toInt(), excludedStatuses)
+        return campaignService.search(tenant, filter.asFilters(), sort, page, size, excludedStatuses)
     }
 
     /**

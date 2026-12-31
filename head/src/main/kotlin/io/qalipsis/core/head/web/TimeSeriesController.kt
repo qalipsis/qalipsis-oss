@@ -54,12 +54,12 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.annotation.Nullable
 import java.time.Duration
 import java.time.Instant
-import javax.validation.constraints.Max
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.Pattern
-import javax.validation.constraints.Positive
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.PositiveOrZero
 
 
 @Validated
@@ -329,7 +329,7 @@ class TimeSeriesController(
      * Returns the data as body and the applied time window, when known, as headers, so that the callers know
      * the actual bucket size and bounds of the data, which might differ from the requested ones.
      */
-    private fun <T> TimeSeriesQueryResult<T>.toHttpResponse(): HttpResponse<T> =
+    private fun <T : Any> TimeSeriesQueryResult<T>.toHttpResponse(): HttpResponse<T> =
         HttpResponse.ok(data).apply {
             appliedWindow?.let { window ->
                 header(APPLIED_FROM_HEADER, window.from.toString())

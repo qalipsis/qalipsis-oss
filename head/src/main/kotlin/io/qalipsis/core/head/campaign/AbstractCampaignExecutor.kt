@@ -52,7 +52,7 @@ import io.qalipsis.core.head.orchestration.CampaignReportStateKeeper
 import kotlinx.coroutines.CoroutineScope
 import org.slf4j.event.Level
 import java.time.Instant
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Service in charge of keeping track of the campaigns executions across the whole cluster.

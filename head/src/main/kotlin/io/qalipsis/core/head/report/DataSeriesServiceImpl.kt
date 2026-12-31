@@ -206,7 +206,7 @@ class DataSeriesServiceImpl(
     ): QalipsisPage<DataSeries> {
         val sorting = sort?.let { SortingUtil.sort(DataSeriesEntity::class, it) }
             ?: Sort.of(Sort.Order(DataSeriesEntity::displayName.name))
-        val pageable = Pageable.from(page, size, sorting)
+        val pageable = Pageable.from(page, size, SortingUtil.columnNames(sorting, "data_series_entity_"))
 
         val dataSeriesEntityPage = if (campaignKey?.isNotBlank() == true) {
             // If a campaign key is provided, search for data series related to events or meters recorded on the campaign.

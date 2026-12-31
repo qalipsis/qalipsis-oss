@@ -31,8 +31,8 @@ import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.api.report.ExecutionStatus
 import io.qalipsis.core.head.model.CampaignConfiguration
 import java.time.Instant
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Size
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Size
 
 /**
  * Details of a campaign.

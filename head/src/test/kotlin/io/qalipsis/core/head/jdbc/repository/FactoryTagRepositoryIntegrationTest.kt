@@ -36,7 +36,7 @@ import io.qalipsis.core.head.jdbc.entity.FactoryEntity
 import io.qalipsis.core.head.jdbc.entity.FactoryTagEntity
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import io.micronaut.data.exceptions.DataAccessException
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.toList
@@ -45,6 +45,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /**
  * @author rklymenko
@@ -55,7 +56,7 @@ internal class FactoryTagRepositoryIntegrationTest : AbstractPostgreSQLTest() {
     val testDispatcherProvider = TestDispatcherProvider()
 
     private val factory = FactoryEntity(
-        nodeId = "the-node", registrationTimestamp = Instant.now(), registrationNodeId = "test",
+        nodeId = "the-node", registrationTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS), registrationNodeId = "test",
         unicastChannel = "unicast-channel",
         tags = listOf(
             FactoryTagEntity(-1, "key-1", "value-1"),
@@ -133,7 +134,7 @@ internal class FactoryTagRepositoryIntegrationTest : AbstractPostgreSQLTest() {
 
     @Test
     internal fun `should not save tag on a missing factory`() = testDispatcherProvider.run {
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             tagRepository.save(FactoryTagEntity(-1, "key-1", "value-1"))
         }
     }
@@ -146,7 +147,7 @@ internal class FactoryTagRepositoryIntegrationTest : AbstractPostgreSQLTest() {
 
         // when
         tagRepository.save(FactoryTagEntity(saved.id, "key-1", "value-1"))
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             tagRepository.save(FactoryTagEntity(saved.id, "key-1", "value-1"))
         }
     }

@@ -43,14 +43,15 @@ dependencies {
     implementation(project(":qalipsis-api-dev"))
 
     compileOnly("io.swagger.core.v3:swagger-annotations")
+    compileOnly("com.fasterxml.jackson.core:jackson-annotations")
     compileOnly("io.micronaut:micronaut-core")
     compileOnly("io.micronaut:micronaut-http-server-netty")
     compileOnly("io.micronaut:micronaut-inject-java")
-    compileOnly("io.micronaut:micronaut-validation")
+    compileOnly("io.micronaut.validation:micronaut-validation")
 
     kapt(platform(project(":qalipsis-dev-platform")))
     kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
+    kapt("io.micronaut.validation:micronaut-validation-processor")
     kapt("io.micronaut:micronaut-graal")
 
 }

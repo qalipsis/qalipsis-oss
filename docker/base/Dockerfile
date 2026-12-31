@@ -15,7 +15,7 @@
 # limitations under the License.
 #
 
-ARG JAVA_VERSION=21
+ARG JAVA_VERSION=25
 FROM eclipse-temurin:${JAVA_VERSION}
 
 # The license applies to the QALIPSIS files of this image; the JRE and the operating system packages

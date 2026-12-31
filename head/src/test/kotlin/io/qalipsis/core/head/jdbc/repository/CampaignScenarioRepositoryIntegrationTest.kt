@@ -50,6 +50,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 /**
  * @author Joël Valère
@@ -76,9 +77,9 @@ internal class CampaignScenarioRepositoryIntegrationTest : AbstractPostgreSQLTes
             key = "the-campaign-id",
             name = "This is my new campaign",
             speedFactor = 123.0,
-            start = Instant.now() - Duration.ofSeconds(173),
+            start = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(173),
             scheduledMinions = 12,
-            end = Instant.now(),
+            end = Instant.now().truncatedTo(ChronoUnit.MICROS),
             result = ExecutionStatus.SUCCESSFUL,
             configurer = 1L // Default user.
         )
@@ -115,8 +116,8 @@ internal class CampaignScenarioRepositoryIntegrationTest : AbstractPostgreSQLTes
             campaignScenarioRepository.save(CampaignScenarioEntity(campaign2.id, "the-scenario", minionsCount = 231))
 
         // when
-        val beforeCall = Instant.now()
-        val start = Instant.now().plusSeconds(12)
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        val start = Instant.now().truncatedTo(ChronoUnit.MICROS).plusSeconds(12)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignScenarioRepository.start("my-tenant", "1", "the-scenario", start)
 
@@ -141,13 +142,13 @@ internal class CampaignScenarioRepositoryIntegrationTest : AbstractPostgreSQLTes
             CampaignScenarioEntity(
                 campaign1.id,
                 "the-scenario",
-                start = Instant.now(),
+                start = Instant.now().truncatedTo(ChronoUnit.MICROS),
                 minionsCount = 231
             )
         )
 
         // when
-        val start = Instant.now().plusSeconds(12)
+        val start = Instant.now().truncatedTo(ChronoUnit.MICROS).plusSeconds(12)
         campaignScenarioRepository.start("my-tenant", "1", "the-scenario", start)
 
         // then
@@ -177,7 +178,7 @@ internal class CampaignScenarioRepositoryIntegrationTest : AbstractPostgreSQLTes
             campaignScenarioRepository.save(CampaignScenarioEntity(campaign2.id, "the-scenario", minionsCount = 231))
 
         // when
-        val beforeCall = Instant.now()
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignScenarioRepository.complete("my-tenant", "1", "the-scenario")
 
@@ -202,13 +203,13 @@ internal class CampaignScenarioRepositoryIntegrationTest : AbstractPostgreSQLTes
             CampaignScenarioEntity(
                 campaign1.id,
                 "the-scenario",
-                end = Instant.now(),
+                end = Instant.now().truncatedTo(ChronoUnit.MICROS),
                 minionsCount = 231
             )
         )
 
         // when
-        val beforeCall = Instant.now()
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignScenarioRepository.complete("my-tenant", "1", "the-scenario")
 

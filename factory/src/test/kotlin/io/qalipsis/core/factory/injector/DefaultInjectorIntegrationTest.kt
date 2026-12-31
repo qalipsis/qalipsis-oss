@@ -68,7 +68,7 @@ internal class DefaultInjectorIntegrationTest {
     private lateinit var applicationContext: ApplicationContext
 
     @Inject
-    private lateinit var conversionService: ConversionService<*>
+    private lateinit var conversionService: ConversionService
 
     private val defaultInjector: DefaultInjector by lazy {
         DefaultInjector(applicationContext, conversionService, emptyList(), campaignConfiguration)

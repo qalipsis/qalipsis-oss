@@ -37,12 +37,14 @@ import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.head.campaign.CampaignConfigurationProvider
 import io.qalipsis.core.head.model.DefaultValuesCampaignConfiguration
 import io.swagger.v3.oas.annotations.Operation
+import io.swagger.v3.oas.annotations.media.Content
+import io.swagger.v3.oas.annotations.media.Schema
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.enums.ParameterIn
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 
 /**
@@ -68,15 +70,19 @@ class ConfigurationController(
         summary = "Retrieve security configuration",
         description = "Returns the security strategy and its configuration to be applied in the frontend.",
         responses = [
-            ApiResponse(responseCode = "200", description = "Security configuration retrieved successfully.")
+            ApiResponse(
+                responseCode = "200",
+                description = "Security configuration retrieved successfully.",
+                content = [Content(schema = Schema(implementation = SecurityConfiguration::class))]
+            )
         ]
     )
     @Secured(SecurityRule.IS_ANONYMOUS)
     @Timed("configuration-security")
     @LogInputAndOutput
-    suspend fun retrieveSecurity(): SecurityConfiguration {
-        return securityConfiguration
-    }
+    // The declared type is the one Micronaut serializes: Any lets the editions return their own security configurations,
+    // with their own type identifiers.
+    suspend fun retrieveSecurity(): Any = securityConfiguration
 
     /**
      * REST endpoint to return the default and validation values to create a new campaign.

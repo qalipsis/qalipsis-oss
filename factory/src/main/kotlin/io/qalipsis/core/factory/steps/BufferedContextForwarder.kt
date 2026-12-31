@@ -45,7 +45,7 @@ import jakarta.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.time.Duration
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 
 /**
  * Implementation of [ContextForwarder] using Redis Streams to transport the [TransportableContext]s between

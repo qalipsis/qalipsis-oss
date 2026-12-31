@@ -329,13 +329,7 @@ internal class QalipsisBootstrapIntegrationTest {
             )
         )
         assertEquals(0, exitCode)
-        assertThat(
-            qalipsisBootstrap.applicationContext.environment.getRequiredProperty(
-                "property.test",
-                String::class.java
-            )
-        )
-            .isEqualTo(randomValue)
+        assertThat(TestPropertyRecorder.recordedValue).isEqualTo(randomValue)
     }
 
     @Test

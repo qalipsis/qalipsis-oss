@@ -839,7 +839,7 @@ internal class TimeSeriesControllerIntegrationTest {
         coVerifyOnce {
             widgetService.aggregateCampaignResult(
                 tenant = Defaults.TENANT,
-                from = Instant.parse("2022-10-29T00:00:00.00Z"),
+                from = start,
                 until = null,
                 timeOffset = timeOffset,
                 aggregationTimeframe = Duration.ofHours(24)

@@ -40,7 +40,7 @@ internal class JsonRecordDistributionSerializerTest {
     fun `should serialize record`() {
         // when
         val serializedRecord =
-            """{"value":"{\"campaignKey\":\"test-tenant-1:cm7eyk68z00040p71uucrxv87\",\"status\":\"FAILED\",\"nodeId\":\"test-tenant-1:cm7eyk68z00040p71uucrxv87_my-new-scenario_default_1\",\"tenant\":\"test-tenant-1\",\"error\":\"A factory could not be started successfully\"}","type":"io.qalipsis.core.feedbacks.FactoryAssignmentFeedback","metadata":{},"serializer":"json-debug"}"""
+            """{"value":"{\"campaignKey\":\"test-tenant-1:cm7eyk68z00040p71uucrxv87\",\"status\":\"FAILED\",\"error\":\"A factory could not be started successfully\",\"nodeId\":\"test-tenant-1:cm7eyk68z00040p71uucrxv87_my-new-scenario_default_1\",\"tenant\":\"test-tenant-1\"}","type":"io.qalipsis.core.feedbacks.FactoryAssignmentFeedback","metadata":{},"serializer":"json-debug"}"""
 
         val serialized = serializer.serialize(
             FactoryAssignmentFeedback(

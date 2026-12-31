@@ -32,7 +32,7 @@ import io.micronaut.data.model.DataType
 import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.core.head.model.Factory
 import java.time.Instant
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Entity to encapsulate data of factory table.

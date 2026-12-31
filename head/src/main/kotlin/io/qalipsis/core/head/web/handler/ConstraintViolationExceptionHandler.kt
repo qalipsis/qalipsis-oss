@@ -30,10 +30,10 @@ import io.micronaut.http.annotation.Produces
 import io.micronaut.http.server.exceptions.ExceptionHandler
 import io.micronaut.validation.exceptions.ConstraintExceptionHandler
 import jakarta.inject.Singleton
-import javax.validation.ConstraintViolation
-import javax.validation.ConstraintViolationException
-import javax.validation.ElementKind
-import javax.validation.Path
+import jakarta.validation.ConstraintViolation
+import jakarta.validation.ConstraintViolationException
+import jakarta.validation.ElementKind
+import jakarta.validation.Path
 
 /**
  * Exception handler for the Micronaut data exception, when a required argument is not set.

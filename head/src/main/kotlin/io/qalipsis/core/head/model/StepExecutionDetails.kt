@@ -26,9 +26,9 @@ import io.qalipsis.api.report.ExecutionStatus
 import io.qalipsis.api.report.ReportMessage
 import io.qalipsis.api.report.TimeSeriesMeter
 import io.swagger.v3.oas.annotations.media.Schema
-import javax.validation.Valid
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.PositiveOrZero
 
 /**
  * Execution details of a single step within a scenario, used in the campaign HTML report.

@@ -58,6 +58,7 @@ import io.qalipsis.core.head.jdbc.repository.CampaignRepository.CampaignKeyAndNa
 import io.qalipsis.core.head.model.CampaignConfiguration
 import io.qalipsis.core.head.model.ScenarioRequest
 import io.qalipsis.core.head.report.CampaignData
+import io.qalipsis.core.head.utils.SortingUtil
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import jakarta.inject.Inject
@@ -105,8 +106,8 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             key = "the-campaign-id",
             name = "This is my new campaign",
             speedFactor = 123.0,
-            start = Instant.now() - Duration.ofSeconds(173),
-            end = Instant.now(),
+            start = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(173),
+            end = Instant.now().truncatedTo(ChronoUnit.MICROS),
             scheduledMinions = 123,
             result = SUCCESSFUL,
             configurer = 1L, // Default user.
@@ -155,7 +156,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
     @Test
     fun `should update the aborter and the result`() = testDispatcherProvider.run {
         // given
-        val instant = Instant.now()
+        val instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
         val tenant = tenantRepository.save(TenantEntityForTest(reference = "my-tenant"))
         val aborter = userRepository.save(UserEntityForTest(username = "John Doe"))
         val saved = campaignRepository.save(
@@ -263,7 +264,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             factoryRepository.save(
                 FactoryEntity(
                     nodeId = "the-node-id",
-                    registrationTimestamp = Instant.now(),
+                    registrationTimestamp = Instant.now().truncatedTo(ChronoUnit.MICROS),
                     registrationNodeId = "the-registration-node-id",
                     unicastChannel = "unicast-channel",
                     tenantId = tenant.id
@@ -291,7 +292,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             campaignRepository.save(
                 campaignPrototype.copy(
                     key = "1",
-                    start = Instant.now(),
+                    start = Instant.now().truncatedTo(ChronoUnit.MICROS),
                     tenantId = tenant.id,
                     end = null,
                     result = null
@@ -319,7 +320,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             )
 
         // when
-        val beforeCall = Instant.now()
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignRepository.prepare("my-tenant", "2")
 
@@ -354,7 +355,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             campaignRepository.save(
                 campaignPrototype.copy(
                     key = "1",
-                    start = Instant.now(),
+                    start = Instant.now().truncatedTo(ChronoUnit.MICROS),
                     tenantId = tenant.id,
                     end = null,
                     result = null
@@ -382,8 +383,8 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             )
 
         // when
-        val beforeCall = Instant.now()
-        val start = Instant.now().plusSeconds(12)
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        val start = Instant.now().truncatedTo(ChronoUnit.MICROS).plusSeconds(12)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignRepository.start("my-tenant", "2", start, start.plusSeconds(123), null)
 
@@ -417,7 +418,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             campaignRepository.save(
                 campaignPrototype.copy(
                     key = "1",
-                    start = Instant.now(),
+                    start = Instant.now().truncatedTo(ChronoUnit.MICROS),
                     tenantId = tenant.id,
                     end = null,
                     result = null
@@ -445,8 +446,8 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             )
 
         // when
-        val beforeCall = Instant.now()
-        val start = Instant.now().plusSeconds(12)
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        val start = Instant.now().truncatedTo(ChronoUnit.MICROS).plusSeconds(12)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignRepository.start("my-tenant", "2", start, null, null)
 
@@ -478,7 +479,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         // given
         val tenant = tenantRepository.save(tenantPrototype.copy())
         val alreadyClosedCampaign =
-            campaignRepository.save(campaignPrototype.copy(key = "1", end = Instant.now(), tenantId = tenant.id))
+            campaignRepository.save(campaignPrototype.copy(key = "1", end = Instant.now().truncatedTo(ChronoUnit.MICROS), tenantId = tenant.id))
         val openCampaign = campaignRepository.save(campaignPrototype.copy(key = "2", end = null, tenantId = tenant.id))
         val otherOpenCampaign =
             campaignRepository.save(
@@ -491,7 +492,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             )
 
         // when
-        val beforeCall = Instant.now()
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignRepository.complete("my-tenant", "2", FAILED, "The campaign fails")
 
@@ -523,7 +524,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         // given
         val tenant = tenantRepository.save(tenantPrototype.copy())
         val alreadyClosedCampaign =
-            campaignRepository.save(campaignPrototype.copy(key = "1", end = Instant.now(), tenantId = tenant.id))
+            campaignRepository.save(campaignPrototype.copy(key = "1", end = Instant.now().truncatedTo(ChronoUnit.MICROS), tenantId = tenant.id))
         val openCampaign = campaignRepository.save(
             campaignPrototype.copy(
                 key = "2", end = null, tenantId = tenant.id,
@@ -541,7 +542,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             )
 
         // when
-        val beforeCall = Instant.now()
+        val beforeCall = Instant.now().truncatedTo(ChronoUnit.MICROS)
         delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
         campaignRepository.complete("my-tenant", "2", SUCCESSFUL, null)
 
@@ -611,7 +612,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         testDispatcherProvider.run {
             // given
             val tenant = tenantRepository.save(tenantPrototype.copy(reference = "my-tenant-2"))
-            val now = Instant.now()
+            val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
             val neverStarted = campaignRepository.save(
                 campaignPrototype.copy(
                     key = "never-started", creation = now - Duration.ofHours(2), start = null, end = null,
@@ -636,6 +637,22 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             assertThat(page.content.map(CampaignEntity::key))
                 .isEqualTo(listOf(recentStarted.key, neverStarted.key, olderStarted.key))
         }
+
+    @Test
+    fun `should find all campaigns in tenant sorted by end`() = testDispatcherProvider.run {
+        // given
+        val tenant = tenantRepository.save(tenantPrototype.copy(reference = "my-tenant-2"))
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
+        campaignRepository.save(campaignPrototype.copy(key = "older", end = now - Duration.ofHours(1), tenantId = tenant.id))
+        campaignRepository.save(campaignPrototype.copy(key = "recent", end = now, tenantId = tenant.id))
+
+        // when
+        val sorting = SortingUtil.columnNames(SortingUtil.sort(CampaignEntity::class, "end:desc")!!, "campaign_entity_")
+        val page = campaignRepository.findAll("my-tenant-2", Pageable.from(0, 2, sorting), emptyList())
+
+        // then
+        assertThat(page.content.map(CampaignEntity::key)).isEqualTo(listOf("recent", "older"))
+    }
 
     @Test
     fun `should find all campaigns in tenant with filter and paging`() =
@@ -1024,7 +1041,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             //given
             val tenant = tenantRepository.save(TenantEntityForTest(reference = "tenant-ref"))
             val tenant2 = tenantRepository.save(TenantEntityForTest(reference = "tenant-ref2"))
-            val instant = Instant.now()
+            val instant = Instant.now().truncatedTo(ChronoUnit.MICROS)
             campaignRepository.save(
                 campaignPrototype.copy(
                     key = "key-1",
@@ -1348,7 +1365,7 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                         tenantId = tenant.id,
                         key = "camp-3",
                         start = Instant.EPOCH,
-                        end = Instant.now() + Duration.ofDays(365)
+                        end = Instant.now().truncatedTo(ChronoUnit.MICROS) + Duration.ofDays(365)
                     )
                 )
             ).count()
@@ -1383,13 +1400,13 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                         tenantId = tenant.id,
                         key = "camp-3",
                         start = Instant.EPOCH,
-                        end = Instant.now() + Duration.ofDays(365)
+                        end = Instant.now().truncatedTo(ChronoUnit.MICROS) + Duration.ofDays(365)
                     )
                 )
             ).count()
 
             // when
-            val justBeforeQuery = Instant.now()
+            val justBeforeQuery = Instant.now().truncatedTo(ChronoUnit.MICROS)
             delay(50) // Adds a delay because it happens that the time in the DB container is slightly in the past.
             val result = campaignRepository.findInstantsAndDuration("my-tenant", setOf("camp-1", "camp-2"))
 
@@ -2712,8 +2729,8 @@ internal class CampaignRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 zones = setOf("at", "fr"),
                 name = "This is my new campaign",
                 speedFactor = 123.0,
-                start = Instant.now() - Duration.ofSeconds(173),
-                end = Instant.now(),
+                start = Instant.now().truncatedTo(ChronoUnit.MICROS) - Duration.ofSeconds(173),
+                end = Instant.now().truncatedTo(ChronoUnit.MICROS),
                 scheduledMinions = 123,
                 result = SUCCESSFUL,
                 configurer = 1L, // Default user.

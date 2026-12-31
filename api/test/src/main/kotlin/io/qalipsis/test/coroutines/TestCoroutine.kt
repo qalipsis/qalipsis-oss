@@ -52,11 +52,11 @@ class TestDispatcherProvider :
         return normalDispatcherProvider.unconfined()
     }
 
-    override fun afterAll(context: ExtensionContext?) {
+    override fun afterAll(context: ExtensionContext) {
         Dispatchers.resetMain()
     }
 
-    override fun beforeAll(p0: ExtensionContext?) {
+    override fun beforeAll(p0: ExtensionContext) {
         Dispatchers.setMain(normalDispatcherProvider.default())
     }
 
@@ -134,7 +134,7 @@ class TestCoroutineScopeProvider : AfterAllCallback, CoroutineScopeProvider, Dis
 
     override fun close() = Unit
 
-    override fun afterAll(context: ExtensionContext?) {
+    override fun afterAll(context: ExtensionContext) {
         listOf(globalContext, campaignContext, ioContext, backgroundContext, orchestrationContext)
             .forEach { kotlin.runCatching { it.close() } }
     }

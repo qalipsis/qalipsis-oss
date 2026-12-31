@@ -21,7 +21,7 @@ package io.qalipsis.api.report
 import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.context.StepName
 import io.swagger.v3.oas.annotations.media.Schema
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Message for a [ScenarioReport].

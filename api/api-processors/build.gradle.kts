@@ -35,13 +35,13 @@ dependencies {
 
     implementation("com.squareup:javapoet:1.13.0")
     implementation("com.squareup:kotlinpoet:2.3.0")
-    implementation("org.yaml:snakeyaml:2.2")
+    implementation("org.yaml:snakeyaml")
 
     api("io.micronaut:micronaut-inject-java")
     api("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm")
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json")
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
-    api("io.micronaut:micronaut-validation")
+    api("io.micronaut.validation:micronaut-validation")
     api("io.micronaut:micronaut-inject")
     api("io.micronaut:micronaut-graal")
 
@@ -59,7 +59,7 @@ dependencies {
     testImplementation("io.micronaut.test:micronaut-test-junit5")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
-    testImplementation("javax.annotation:javax.annotation-api")
+    testImplementation("jakarta.annotation:jakarta.annotation-api")
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.micronaut:micronaut-inject")
     testImplementation(testFixtures(project(":qalipsis-api-common")))

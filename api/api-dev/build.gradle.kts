@@ -55,9 +55,7 @@ dependencies {
     api(platform(project(":qalipsis-dev-platform")))
     compileOnly("io.aeris-consulting:catadioptre-annotations")
 
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     compileOnly("io.micronaut:micronaut-runtime")
 
     testImplementation(project(":qalipsis-test"))
