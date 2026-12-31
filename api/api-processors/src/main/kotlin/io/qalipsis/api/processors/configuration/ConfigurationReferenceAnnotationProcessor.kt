@@ -18,7 +18,6 @@
 
 package io.qalipsis.api.processors.configuration
 
-import java.io.File
 import javax.annotation.processing.AbstractProcessor
 import javax.annotation.processing.RoundEnvironment
 import javax.annotation.processing.SupportedAnnotationTypes
@@ -84,10 +83,6 @@ internal class ConfigurationReferenceAnnotationProcessor : AbstractProcessor() {
 
     private val allProperties = mutableMapOf<String, ConfigurationProperty>()
 
-    private val overrideReader = ConfigurationOverrideReader()
-
-    private val tableGenerator = AsciidocTableGenerator()
-
     override fun getSupportedSourceVersion(): SourceVersion = SourceVersion.latestSupported()
 
     override fun process(annotations: MutableSet<out TypeElement>, roundEnv: RoundEnvironment): Boolean {
@@ -101,20 +96,12 @@ internal class ConfigurationReferenceAnnotationProcessor : AbstractProcessor() {
         } else {
             if (allProperties.isEmpty()) return false
 
-            val resourcesDir = processingEnv.options[OPTION_RESOURCES_DIR] ?: ""
-            val overrides = overrideReader.read(resourcesDir)
-
-            val finalProperties = applyOverrides(allProperties.values.toList(), overrides.properties)
-            if (finalProperties.isEmpty()) return false
-
-            val output = tableGenerator.generate(finalProperties, overrides.groups)
-            val dir = File(outputDir)
-            dir.mkdirs()
-            File(dir, "configuration-reference.adoc").writeText(output)
-
+            val generated = ConfigurationReferenceSupport.write(
+                allProperties.values, outputDir, processingEnv.options[OPTION_RESOURCES_DIR].orEmpty()
+            )
+            if (generated == 0) return false
             processingEnv.messager.printMessage(
-                Diagnostic.Kind.NOTE,
-                "Generated configuration reference with ${finalProperties.size} properties in $outputDir"
+                Diagnostic.Kind.NOTE, "Generated configuration reference with $generated properties in $outputDir"
             )
             allProperties.clear()
         }
@@ -241,10 +228,10 @@ internal class ConfigurationReferenceAnnotationProcessor : AbstractProcessor() {
             val path = if (prefix.isEmpty()) kebabName else "$prefix.$kebabName"
             if (!processedPaths.add(path)) continue
 
-            val typeName = simplifyTypeName(method.returnType.toString())
+            val typeName = ConfigurationReferenceSupport.simplifyTypeName(method.returnType.toString())
             val defaultValue = extractBindableDefault(method)
-            val description = cleanDocComment(processingEnv.elementUtils.getDocComment(method))
-                ?: cleanDocComment(findFieldDocComment(typeElement, fieldName))
+            val description = ConfigurationReferenceSupport.cleanDocComment(processingEnv.elementUtils.getDocComment(method))
+                ?: ConfigurationReferenceSupport.cleanDocComment(findFieldDocComment(typeElement, fieldName))
 
             allProperties.putIfAbsent(
                 path,
@@ -282,8 +269,8 @@ internal class ConfigurationReferenceAnnotationProcessor : AbstractProcessor() {
             val path = if (prefix.isEmpty()) kebabName else "$prefix.$kebabName"
             if (!processedPaths.add(path)) continue
 
-            val typeName = simplifyTypeName(field.asType().toString())
-            val description = cleanDocComment(processingEnv.elementUtils.getDocComment(field))
+            val typeName = ConfigurationReferenceSupport.simplifyTypeName(field.asType().toString())
+            val description = ConfigurationReferenceSupport.cleanDocComment(processingEnv.elementUtils.getDocComment(field))
 
             allProperties.putIfAbsent(
                 path,
@@ -341,8 +328,8 @@ internal class ConfigurationReferenceAnnotationProcessor : AbstractProcessor() {
             }
 
             if (name != null) {
-                val typeName = simplifyTypeName(element.asType().toString())
-                val description = cleanDocComment(processingEnv.elementUtils.getDocComment(element))
+                val typeName = ConfigurationReferenceSupport.simplifyTypeName(element.asType().toString())
+                val description = ConfigurationReferenceSupport.cleanDocComment(processingEnv.elementUtils.getDocComment(element))
 
                 allProperties.putIfAbsent(
                     name,
@@ -374,10 +361,10 @@ internal class ConfigurationReferenceAnnotationProcessor : AbstractProcessor() {
             }
 
             if (expression != null) {
-                val (path, defaultValue) = parseValueExpression(expression)
+                val (path, defaultValue) = ConfigurationReferenceSupport.parseValueExpression(expression)
                 if (path != null) {
-                    val typeName = simplifyTypeName(element.asType().toString())
-                    val description = cleanDocComment(processingEnv.elementUtils.getDocComment(element))
+                    val typeName = ConfigurationReferenceSupport.simplifyTypeName(element.asType().toString())
+                    val description = ConfigurationReferenceSupport.cleanDocComment(processingEnv.elementUtils.getDocComment(element))
 
                     allProperties.putIfAbsent(
                         path,
@@ -393,92 +380,5 @@ internal class ConfigurationReferenceAnnotationProcessor : AbstractProcessor() {
         }
     }
 
-    /**
-     * Parses a `@Value` expression like `"${path:default}"` into a pair of (path, default).
-     */
-    private fun parseValueExpression(expression: String): Pair<String?, String?> {
-        val match = VALUE_EXPRESSION_REGEX.find(expression) ?: return null to null
-        val path = match.groupValues[1]
-        val defaultValue = match.groupValues[2].ifEmpty { null }
-        return path to defaultValue
-    }
-
-    /**
-     * Applies overrides: ignore properties, replace descriptions, and add extra entries.
-     */
-    private fun applyOverrides(
-        properties: List<ConfigurationProperty>,
-        overrides: Map<String, PropertyOverride>
-    ): List<ConfigurationProperty> {
-        val result = mutableListOf<ConfigurationProperty>()
-
-        for (prop in properties) {
-            val override = overrides[prop.path]
-            if (override != null) {
-                if (override.ignore) continue
-                result.add(
-                    prop.copy(
-                        description = override.description ?: prop.description,
-                        defaultValue = override.default ?: prop.defaultValue,
-                        type = override.type ?: prop.type
-                    )
-                )
-            } else {
-                result.add(prop)
-            }
-        }
-
-        // Add extra entries from overrides that are not found in code.
-        val existingPaths = result.map { it.path }.toSet()
-        for ((path, override) in overrides) {
-            if (path !in existingPaths && !override.ignore && override.type != null) {
-                result.add(
-                    ConfigurationProperty(
-                        path = path,
-                        type = override.type,
-                        defaultValue = override.default,
-                        description = override.description
-                    )
-                )
-            }
-        }
-
-        return result
-    }
-
-    /**
-     * Simplifies a fully qualified type name to its simple form.
-     * Strips annotation prefixes (e.g. `@Positive int` -> `int`) and package qualifiers.
-     */
-    private fun simplifyTypeName(typeName: String): String {
-        // Strip annotation prefixes like @Positive, @NotEmpty, etc.
-        val withoutAnnotations = typeName.replace(Regex("""@[\w.]+ """), "")
-        return withoutAnnotations
-            .replace(Regex("""[\w.]+\.(\w+)"""), "$1")
-    }
-
-    /**
-     * Cleans up a doc comment string: strips leading `*`, whitespace, and `@param`/`@author` tags.
-     * Returns null if the comment is blank or null.
-     */
-    private fun cleanDocComment(docComment: String?): String? {
-        if (docComment.isNullOrBlank()) return null
-
-        val lines = docComment.lines()
-            .map { it.trimStart().removePrefix("*").trimStart() }
-            .dropWhile { it.isBlank() }
-
-        val result = StringBuilder()
-        for (line in lines) {
-            // Stop at tag lines.
-            if (line.startsWith("@")) break
-            if (line.isBlank() && result.isNotEmpty()) break
-            if (result.isNotEmpty()) result.append(" ")
-            result.append(line.trim())
-        }
-
-        return result.toString().ifBlank { null }
-    }
 }
 
-private val VALUE_EXPRESSION_REGEX = Regex("""\$\{([^:}]+)(?::([^}]*))?}""")

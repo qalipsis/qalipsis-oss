@@ -19,21 +19,13 @@
 plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     `java-test-fixtures`
 }
 
 description = "QALIPSIS API - Common module"
-
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around"
-    )
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-kapt.useBuildCache = false
 
 dependencies {
     compileOnly("io.swagger.core.v3:swagger-annotations")
@@ -51,11 +43,10 @@ dependencies {
     api("jakarta.annotation:jakarta.annotation-api")
     api("io.micronaut.validation:micronaut-validation")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut.validation:micronaut-validation-processor")
-    kapt("io.micronaut:micronaut-graal")
-    kapt("io.aeris-consulting:catadioptre-annotations")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
 
     implementation("cool.graph:cuid-java")
     implementation("tools.jackson.core:jackson-databind")

@@ -22,31 +22,12 @@ import org.apache.tools.ant.taskdefs.condition.Os
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
     kotlin("plugin.allopen")
     `java-test-fixtures`
 }
 
 description = "QALIPSIS Runtime"
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
-
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "jakarta.inject.Singleton",
-        "io.micronaut.context.annotation.Factory",
-        "io.qalipsis.api.annotations.StepConverter",
-        "io.qalipsis.api.annotations.StepDecorator",
-        "io.qalipsis.api.annotations.PluginComponent",
-        "io.micronaut.context.annotation.Bean",
-        "io.micronaut.validation.Validated",
-        "org.openjdk.jmh.annotations.State"
-    )
-}
 
 sourceSets.create("localRun")
 
@@ -79,9 +60,10 @@ dependencies {
     api("io.micronaut:micronaut-runtime")
     api("io.micronaut.cache:micronaut-cache-core")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-graal")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut:micronaut-graal")
+    ksp(project(":qalipsis-api-processors"))
 
     testFixturesImplementation(platform(project(":qalipsis-dev-platform")))
     testFixturesImplementation("io.aeris-consulting:catadioptre-kotlin")
@@ -100,9 +82,9 @@ dependencies {
         exclude(group = "org.jetbrains.kotlin")
     }
 
-    kaptTest(platform(project(":qalipsis-dev-platform")))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest(project(":qalipsis-api-processors"))
+    kspTest(platform(project(":qalipsis-dev-platform")))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest(project(":qalipsis-api-processors"))
 
     if (Os.isFamily(Os.FAMILY_MAC)) {
         testRuntimeOnly("io.netty:netty-resolver-dns-native-macos::osx-aarch_64")
@@ -127,7 +109,7 @@ tasks {
         )
         classpath =
             sourceSets["main"].runtimeClasspath + sourceSets["localRun"].runtimeClasspath +
-                    files("build/classes/kotlin/test", "build/classes/java/test", "build/tmp/kapt3/classes/test") +
+                    sourceSets["test"].output +
                     project(":qalipsis-head").sourceSets["main"].runtimeClasspath +
                     project(":qalipsis-factory").sourceSets["main"].runtimeClasspath
         workingDir = File(projectDir, "workdir")
@@ -147,7 +129,7 @@ tasks {
         )
         classpath =
             sourceSets["main"].runtimeClasspath + sourceSets["localRun"].runtimeClasspath +
-                    files("build/classes/kotlin/test", "build/classes/java/test", "build/tmp/kapt3/classes/test") +
+                    sourceSets["test"].output +
                     project(":qalipsis-head").sourceSets["main"].runtimeClasspath +
                     project(":qalipsis-factory").sourceSets["main"].runtimeClasspath
         workingDir = File(projectDir, "workdir")

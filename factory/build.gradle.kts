@@ -21,7 +21,8 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     kotlin("plugin.serialization")
     `java-test-fixtures`
@@ -29,27 +30,6 @@ plugins {
 }
 
 description = "QALIPSIS Factory microservice"
-
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "jakarta.inject.Singleton",
-        "io.micronaut.context.annotation.Factory",
-        "io.qalipsis.api.annotations.StepConverter",
-        "io.qalipsis.api.annotations.StepDecorator",
-        "io.qalipsis.api.annotations.PluginComponent",
-        "io.micronaut.context.annotation.Bean",
-        "io.micronaut.validation.Validated",
-        "org.openjdk.jmh.annotations.State"
-    )
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
 
 jmh {
     includeTests.set(false)
@@ -91,13 +71,11 @@ dependencies {
     runtimeOnly(project(":qalipsis-scenario-descriptor"))
     runtimeOnly("io.micronaut.sql:micronaut-jdbc-hikari")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut.validation:micronaut-validation-processor")
-    kapt("io.micronaut:micronaut-graal")
-    kapt(project(":qalipsis-api-processors"))
-    kapt("io.aeris-consulting:catadioptre-annotations")
-    kapt("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
+    ksp(project(":qalipsis-api-processors"))
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-shared"))
@@ -112,9 +90,9 @@ dependencies {
     testImplementation(testFixtures(project(":qalipsis-shared")))
     testImplementation(project(":qalipsis-head"))
 
-    kaptTest(platform(project(":qalipsis-dev-platform")))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest(project(":qalipsis-api-processors"))
+    kspTest(platform(project(":qalipsis-dev-platform")))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest(project(":qalipsis-api-processors"))
 
     jmh(project(":qalipsis-test"))
     //jmh("org.openjdk.jmh:jmh-generator-annprocess:1.36")

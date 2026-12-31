@@ -18,30 +18,21 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
     kotlin("plugin.allopen")
 }
 
 description = "QALIPSIS API for the declarative scenarios"
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
-
-allOpen {
-    annotations("io.qalipsis.api.annotations.PluginComponent")
-}
 
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
     api(project(":qalipsis-api-common"))
     api(project(":qalipsis-api-dsl"))
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt(project(":qalipsis-api-processors"))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-graal")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp(project(":qalipsis-api-processors"))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut:micronaut-graal")
 
     testImplementation(project(":qalipsis-test"))
     testImplementation(testFixtures(project(":qalipsis-api-common")))

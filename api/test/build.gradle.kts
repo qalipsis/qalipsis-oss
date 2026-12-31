@@ -18,7 +18,7 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
 }
 
 description = "QALIPSIS Test Utils"

@@ -51,7 +51,7 @@ internal class ScenarioAnnotationProcessor : AbstractProcessor() {
 
     companion object {
 
-        const val SCENARIOS_DIR = "META-INF/services/qalipsis/scenarios"
+        const val SCENARIOS_DIR = ScenarioMetadata.SCENARIOS_DIR
 
         const val ANNOTATION_CLASS_NAME = "io.qalipsis.api.annotations.Scenario"
     }
@@ -114,7 +114,7 @@ internal class ScenarioAnnotationProcessor : AbstractProcessor() {
                 )
                 OutputStreamWriter(scenarioFile.openOutputStream(), StandardCharsets.UTF_8).use { writer ->
                     writer.write(
-                        buildJsonMetadata(
+                        ScenarioMetadata.json(
                             scenarioLoaderClassGenerator.scenarioName,
                             scenarioLoaderClassGenerator.scenarioDescription,
                             scenarioLoaderClassGenerator.scenarioVersion,
@@ -126,26 +126,6 @@ internal class ScenarioAnnotationProcessor : AbstractProcessor() {
             }
 
         return true
-    }
-
-    private fun buildJsonMetadata(name: String, description: String, version: String, loader: String): String {
-        return """
-            |{
-            |  "name": "${escapeJson(name)}",
-            |  "description": "${escapeJson(description)}",
-            |  "version": "${escapeJson(version)}",
-            |  "loader": "${escapeJson(loader)}"
-            |}
-        """.trimMargin()
-    }
-
-    private fun escapeJson(value: String): String {
-        return value
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t")
     }
 
 }

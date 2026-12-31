@@ -20,6 +20,7 @@ plugins {
     kotlin("jvm")
     kotlin("kapt")
     kotlin("plugin.serialization")
+    id("com.google.devtools.ksp")
 }
 
 description = "QALIPSIS compile time processors"
@@ -28,13 +29,32 @@ kapt {
     includeCompileClasspath = true
 }
 
+/**
+ * The tests of the processors of KAPT, kept for one release beside the ones of KSP: they compile the sources of the
+ * tests again, with KAPT instead of KSP.
+ */
+val kaptProcessorsTest: SourceSet by sourceSets.creating {
+    kotlin.srcDir("src/test/kotlin")
+    resources.srcDir("src/test/resources")
+    compileClasspath += sourceSets.main.get().output
+    runtimeClasspath += sourceSets.main.get().output
+}
+// The tests access the internal declarations of the main sources.
+kotlin.target.compilations.named(kaptProcessorsTest.name) {
+    associateWith(kotlin.target.compilations.getByName("main"))
+}
+configurations[kaptProcessorsTest.implementationConfigurationName].extendsFrom(configurations.testImplementation.get())
+configurations[kaptProcessorsTest.runtimeOnlyConfigurationName].extendsFrom(configurations.testRuntimeOnly.get())
+
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
     implementation(kotlin("reflect"))
     implementation(project(":qalipsis-api-dsl"))
 
+    compileOnly("com.google.devtools.ksp:symbol-processing-api")
     implementation("com.squareup:javapoet:1.13.0")
     implementation("com.squareup:kotlinpoet:2.3.0")
+    implementation("com.squareup:kotlinpoet-ksp:2.3.0")
     implementation("org.yaml:snakeyaml")
 
     api("io.micronaut:micronaut-inject-java")
@@ -45,12 +65,15 @@ dependencies {
     api("io.micronaut:micronaut-inject")
     api("io.micronaut:micronaut-graal")
 
-    kaptTest(platform(project(":qalipsis-dev-platform")))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest("io.micronaut:micronaut-inject")
-    kaptTest("org.jetbrains.kotlinx:kotlinx-serialization-json")
-    testAnnotationProcessor(platform(project(":qalipsis-dev-platform")))
-    testAnnotationProcessor("io.micronaut:micronaut-inject-java")
+    // The processors of KSP of the module run on its own tests.
+    kspTest(platform(project(":qalipsis-dev-platform")))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest(files(sourceSets.main.map { it.runtimeClasspath }))
+
+    "kapt${kaptProcessorsTest.name.replaceFirstChar(Char::uppercase)}"(platform(project(":qalipsis-dev-platform")))
+    "kapt${kaptProcessorsTest.name.replaceFirstChar(Char::uppercase)}"("io.micronaut:micronaut-inject-java")
+    "kapt${kaptProcessorsTest.name.replaceFirstChar(Char::uppercase)}"("io.micronaut:micronaut-inject")
+    "kapt${kaptProcessorsTest.name.replaceFirstChar(Char::uppercase)}"("org.jetbrains.kotlinx:kotlinx-serialization-json")
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-test"))
@@ -63,4 +86,19 @@ dependencies {
     testImplementation("io.micronaut:micronaut-runtime")
     testImplementation("io.micronaut:micronaut-inject")
     testImplementation(testFixtures(project(":qalipsis-api-common")))
+}
+
+tasks {
+    // The tests of the processors of KSP are not processed with KAPT.
+    matching { it.name == "kaptTestKotlin" || it.name == "kaptGenerateStubsTestKotlin" }.configureEach { enabled = false }
+
+    val kaptProcessorsTestTask = register<Test>("kaptProcessorsTest") {
+        description = "Runs the tests of the processors of KAPT."
+        group = "verification"
+        testClassesDirs = kaptProcessorsTest.output.classesDirs
+        classpath = kaptProcessorsTest.runtimeClasspath
+    }
+    named("check") {
+        dependsOn(kaptProcessorsTestTask)
+    }
 }

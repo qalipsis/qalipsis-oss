@@ -21,21 +21,10 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
 }
 
 description = "QALIPSIS shared library for the services implied in an advanced cluster"
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
 
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
@@ -49,10 +38,10 @@ dependencies {
     compileOnly("io.micronaut:micronaut-inject-java")
     compileOnly("io.micronaut.validation:micronaut-validation")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut.validation:micronaut-validation-processor")
-    kapt("io.micronaut:micronaut-graal")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
 
 }
 

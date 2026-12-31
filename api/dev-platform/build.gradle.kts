@@ -39,7 +39,8 @@ val commonsLang = "3.17.0"
 val bouncycastle = "1.87"
 
 val mockk = "1.14.13"
-val catadioptre = "0.6.3"
+val catadioptre = "1.0.0"
+val ksp = "2.3.16"
 val awaitility = "4.2.2"
 val assertk = "0.28.1"
 
@@ -92,6 +93,7 @@ dependencies {
         api("com.willowtreeapps.assertk:assertk-jvm:$assertk")
         api("io.aeris-consulting:catadioptre-kotlin:$catadioptre")
         api("io.aeris-consulting:catadioptre-annotations:$catadioptre")
+        api("com.google.devtools.ksp:symbol-processing-api:$ksp")
         api("org.awaitility:awaitility-kotlin:$awaitility")
     }
 }

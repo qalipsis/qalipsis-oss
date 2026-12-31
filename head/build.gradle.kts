@@ -21,34 +21,14 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     kotlin("plugin.serialization")
     kotlin("plugin.noarg")
 }
 
 description = "QALIPSIS Head microservice"
-
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "jakarta.inject.Singleton",
-        "io.micronaut.context.annotation.Factory",
-        "io.qalipsis.api.annotations.StepConverter",
-        "io.qalipsis.api.annotations.StepDecorator",
-        "io.qalipsis.api.annotations.PluginComponent",
-        "io.micronaut.context.annotation.Bean",
-        "io.micronaut.validation.Validated",
-        "org.openjdk.jmh.annotations.State"
-    )
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
 
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
@@ -108,15 +88,13 @@ dependencies {
     runtimeOnly("io.r2dbc:r2dbc-pool")
     runtimeOnly("org.postgresql:r2dbc-postgresql")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut.validation:micronaut-validation-processor")
-    kapt("io.micronaut:micronaut-graal")
-    kapt(project(":qalipsis-api-processors"))
-    kapt("io.aeris-consulting:catadioptre-annotations")
-    kapt("io.micronaut.data:micronaut-data-processor")
-    kapt("io.micronaut.openapi:micronaut-openapi")
-    kapt("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
+    ksp(project(":qalipsis-api-processors"))
+    ksp("io.micronaut.data:micronaut-data-processor")
+    ksp("io.micronaut.openapi:micronaut-openapi")
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-test"))
@@ -130,8 +108,8 @@ dependencies {
     testImplementation(testFixtures(project(":qalipsis-shared")))
     testImplementation("org.testcontainers:testcontainers")
 
-    kaptTest(platform(project(":qalipsis-dev-platform")))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest(project(":qalipsis-api-processors"))
+    kspTest(platform(project(":qalipsis-dev-platform")))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest(project(":qalipsis-api-processors"))
 }
 

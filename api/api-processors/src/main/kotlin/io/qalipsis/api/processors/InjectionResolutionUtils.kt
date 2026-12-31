@@ -98,7 +98,7 @@ internal class InjectionResolutionUtils(private val typeUtils: TypeUtils) {
             argumentValueType
         }
         val typeName = if (valueType is PrimitiveType) valueType.toString() else typeUtils.erase(valueType).toString()
-        return PARAMETER_TYPES.entries.firstOrNull { (_, typeNames) -> typeName in typeNames }?.key ?: STRING_PARAMETER_TYPE
+        return ScenarioMetadata.parameterType(typeName)
     }
 
     fun buildUnqualifiedResolution(paramType: TypeMirror): String {
@@ -147,18 +147,6 @@ internal class InjectionResolutionUtils(private val typeUtils: TypeUtils) {
         const val SECRET_TYPE = "io.qalipsis.api.scenario.Secret"
 
         const val CAMPAIGN_VALUE_TYPE = "java.util.function.Supplier"
-
-        private const val STRING_PARAMETER_TYPE = "string"
-
-        private val PARAMETER_TYPES = mapOf(
-            "integer" to setOf(
-                "int", "long", "short", "byte", "java.lang.Integer", "java.lang.Long", "java.lang.Short", "java.lang.Byte",
-                "java.math.BigInteger"
-            ),
-            "decimal" to setOf("float", "double", "java.lang.Float", "java.lang.Double", "java.math.BigDecimal"),
-            "boolean" to setOf("boolean", "java.lang.Boolean"),
-            "duration" to setOf("java.time.Duration"),
-        )
 
         @JvmStatic
         private val PRIMITIVES_TYPES = mapOf(

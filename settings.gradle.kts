@@ -25,6 +25,8 @@ pluginManagement {
         kotlin("plugin.allopen") version "2.4.10"
         kotlin("plugin.serialization") version "2.4.10"
         kotlin("plugin.noarg") version "2.4.10"
+        id("com.google.devtools.ksp") version "2.3.16"
+        id("io.aeris-consulting.catadioptre") version "1.0.0"
 
         id("org.jreleaser") version "1.27.0"
         id("com.github.jk1.dependency-license-report") version "3.1.6"
