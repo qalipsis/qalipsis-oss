@@ -68,6 +68,8 @@ dependencies {
 
     testFixturesImplementation(platform(project(":qalipsis-dev-platform")))
     testFixturesImplementation("io.aeris-consulting:catadioptre-kotlin")
+    testFixturesApi("org.testcontainers:testcontainers")
+    testFixturesApi("tools.jackson.module:jackson-module-kotlin")
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-head"))

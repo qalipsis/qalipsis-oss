@@ -26,6 +26,7 @@ import io.qalipsis.api.lang.alsoWhenNull
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.api.report.TimeSeriesValues
 import io.qalipsis.core.head.jdbc.entity.DataSeriesEntity
+import io.qalipsis.core.head.report.ReportServiceImpl.Companion.MINION_COUNT_DATA_SERIES_REFERENCE
 import jakarta.inject.Singleton
 import org.jfree.chart.ChartFactory
 import org.jfree.chart.JFreeChart
@@ -211,7 +212,7 @@ class ChartServiceImpl(private val lineStyleGenerator: LineStyleGenerator) : Cha
         dataSeriesDrawingConfigurations: Map<String, DataSeriesDrawingConfiguration>,
         campaignKeyToLineMap: Map<String, Int>,
     ): XYPlot {
-        dataSeriesDrawingConfigurations.forEach { (_, dataSeriesDrawingConfiguration) ->
+        dataSeriesDrawingConfigurations.forEach { (dataSeriesReference, dataSeriesDrawingConfiguration) ->
             val seriesIndex = dataSeriesDrawingConfiguration.seriesIndex
             // Set series collection in the plot accordingly: each index to the exact time series set that belongs to it.
             xyPlot.setDataset(seriesIndex, dataSeriesDrawingConfiguration.dataSet)
@@ -237,7 +238,7 @@ class ChartServiceImpl(private val lineStyleGenerator: LineStyleGenerator) : Cha
             xyPlot.setRenderer(seriesIndex, splineRenderer)
             // Set range axes values and colors.
             val colour = dataSeriesDrawingConfiguration.color
-            val rangeAxis = NumberAxis(if (seriesIndex == 0) "Minions count" else null).apply {
+            val rangeAxis = NumberAxis("Minions count".takeIf { dataSeriesReference == MINION_COUNT_DATA_SERIES_REFERENCE }).apply {
                 tickLabelPaint = colour
                 labelPaint = colour
                 axisLinePaint = colour

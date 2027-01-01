@@ -1,0 +1,2965 @@
+{
+  "reflection": [
+    {
+      "type": "boolean[]"
+    },
+    {
+      "type": "byte[]"
+    },
+    {
+      "type": "char[]"
+    },
+    {
+      "type": "com.hazelcast.aggregation.impl.AggregatorDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.aws.AwsDiscoveryStrategyFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.azure.AzureDiscoveryStrategyFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cache.impl.CacheDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cardinality.impl.CardinalityEstimatorDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.client.HazelcastClient"
+    },
+    {
+      "type": "com.hazelcast.client.impl.ClientDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.client.impl.ClientEndpointManager"
+    },
+    {
+      "type": "com.hazelcast.client.impl.ClientEndpointManagerImpl",
+      "fields": [
+        {
+          "name": "endpoints"
+        },
+        {
+          "name": "totalRegistrations"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cluster.Cluster"
+    },
+    {
+      "type": "com.hazelcast.collection.impl.collection.CollectionDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.collection.impl.queue.QueueDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.AbstractSymmetricEncryptionConfig",
+      "methods": [
+        {
+          "name": "setAlgorithm",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        },
+        {
+          "name": "setEnabled",
+          "parameterTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "name": "setSalt",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.CardinalityEstimatorConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.ClasspathYamlConfig"
+    },
+    {
+      "type": "com.hazelcast.config.Config",
+      "methods": [
+        {
+          "name": "addDurableExecutorConfig",
+          "parameterTypes": [
+            "com.hazelcast.config.DurableExecutorConfig"
+          ]
+        },
+        {
+          "name": "addExecutorConfig",
+          "parameterTypes": [
+            "com.hazelcast.config.ExecutorConfig"
+          ]
+        },
+        {
+          "name": "addPNCounterConfig",
+          "parameterTypes": [
+            "com.hazelcast.config.PNCounterConfig"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.DurableExecutorConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setCapacity",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setDurability",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setPoolSize",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setStatisticsEnabled",
+          "parameterTypes": [
+            "boolean"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.ExecutorConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setPoolSize",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setQueueCapacity",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setStatisticsEnabled",
+          "parameterTypes": [
+            "boolean"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.FlakeIdGeneratorConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.ListConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.MapConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.MultiMapConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.NetworkConfig",
+      "methods": [
+        {
+          "name": "setSymmetricEncryptionConfig",
+          "parameterTypes": [
+            "com.hazelcast.config.SymmetricEncryptionConfig"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.PNCounterConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        },
+        {
+          "name": "setReplicaCount",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setStatisticsEnabled",
+          "parameterTypes": [
+            "boolean"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.QueueConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.ReliableTopicConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.hazelcast.config.ReliableTopicConfig"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.ReplicatedMapConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.RingbufferConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.ScheduledExecutorConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.SetConfig",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.config.SymmetricEncryptionConfig",
+      "methods": [
+        {
+          "name": "setIterationCount",
+          "parameterTypes": [
+            "int"
+          ]
+        },
+        {
+          "name": "setPassword",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.core.HazelcastException",
+      "serializable": true
+    },
+    {
+      "type": "com.hazelcast.cp.event.impl.CpEventDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.MetadataRaftGroupManager",
+      "fields": [
+        {
+          "name": "activeMembers"
+        },
+        {
+          "name": "activeMembersCommitIndex"
+        },
+        {
+          "name": "groups"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.RaftNodeLifecycleAwareService"
+    },
+    {
+      "type": "com.hazelcast.cp.internal.RaftService",
+      "fields": [
+        {
+          "name": "destroyedGroupIds"
+        },
+        {
+          "name": "missingMembers"
+        },
+        {
+          "name": "nodes"
+        },
+        {
+          "name": "terminatedRaftNodeGroupIds"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.RaftServiceDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.RaftServiceDescriptorProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.datastructures.RaftDataServiceDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.datastructures.RaftDataServiceDescriptorProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.datastructures.atomiclong.AtomicLongDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.datastructures.atomicref.AtomicRefDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.datastructures.countdownlatch.CountDownLatchDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.datastructures.lock.LockDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.datastructures.semaphore.SemaphoreDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.raft.SnapshotAwareService"
+    },
+    {
+      "type": "com.hazelcast.cp.internal.raft.impl.RaftDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.cp.internal.session.RaftSessionServiceDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.durableexecutor.impl.DurableExecutorDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.executor.LocalExecutorStats"
+    },
+    {
+      "type": "com.hazelcast.executor.impl.DistributedExecutorService$Processor"
+    },
+    {
+      "type": "com.hazelcast.executor.impl.ExecutorDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.flakeidgen.impl.FlakeIdGeneratorDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.gcp.GcpDiscoveryStrategyFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.hibernate.serialization.Hibernate5CacheEntrySerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.hibernate.serialization.HibernateDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.instance.GeneratedBuildProperties",
+      "fields": [
+        {
+          "name": "BUILD"
+        },
+        {
+          "name": "COMMIT_ID"
+        },
+        {
+          "name": "DISTRIBUTION"
+        },
+        {
+          "name": "REVISION"
+        },
+        {
+          "name": "SERIALIZATION_VERSION"
+        },
+        {
+          "name": "VERSION"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.instance.GeneratedEnterpriseBuildProperties"
+    },
+    {
+      "type": "com.hazelcast.instance.LocalInstanceStats"
+    },
+    {
+      "type": "com.hazelcast.instance.impl.DefaultNodeExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.hazelcast.instance.impl.Node"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.ascii.TextProtocolsDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.cluster.ClusterClock"
+    },
+    {
+      "type": "com.hazelcast.internal.cluster.ClusterService"
+    },
+    {
+      "type": "com.hazelcast.internal.cluster.ClusterStateListener"
+    },
+    {
+      "type": "com.hazelcast.internal.cluster.impl.ClusterClockImpl",
+      "fields": [
+        {
+          "name": "maxClusterTimeDiff"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getClusterTimeDiff",
+          "parameterTypes": []
+        },
+        {
+          "name": "getClusterUpTime",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.cluster.impl.ClusterDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.cluster.impl.ClusterHeartbeatManager",
+      "fields": [
+        {
+          "name": "lastHeartbeat"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.cluster.impl.ClusterServiceImpl",
+      "methods": [
+        {
+          "name": "getSize",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.config.ConfigDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.crdt.CRDTDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.journal.EventJournalDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.locksupport.LockDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.longregister.LongRegisterDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.longregister.LongRegisterServiceDescriptorProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.management.ManagementDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.memory.DefaultMemoryStats"
+    },
+    {
+      "type": "com.hazelcast.internal.memory.MemoryStats",
+      "methods": [
+        {
+          "name": "getCommittedHeap",
+          "parameterTypes": []
+        },
+        {
+          "name": "getCommittedNative",
+          "parameterTypes": []
+        },
+        {
+          "name": "getFreeHeap",
+          "parameterTypes": []
+        },
+        {
+          "name": "getFreeNative",
+          "parameterTypes": []
+        },
+        {
+          "name": "getFreePhysical",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMaxHeap",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMaxMetadata",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMaxNative",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotalPhysical",
+          "parameterTypes": []
+        },
+        {
+          "name": "getUsedHeap",
+          "parameterTypes": []
+        },
+        {
+          "name": "getUsedMetadata",
+          "parameterTypes": []
+        },
+        {
+          "name": "getUsedNative",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.metrics.DynamicMetricsProvider"
+    },
+    {
+      "type": "com.hazelcast.internal.metrics.StaticMetricsProvider"
+    },
+    {
+      "type": "com.hazelcast.internal.metrics.managementcenter.MetricsDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.metrics.metricsets.GarbageCollectionMetricSet$GcStats",
+      "fields": [
+        {
+          "name": "majorCount"
+        },
+        {
+          "name": "majorTime"
+        },
+        {
+          "name": "minorCount"
+        },
+        {
+          "name": "minorTime"
+        },
+        {
+          "name": "unknownCount"
+        },
+        {
+          "name": "unknownTime"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.monitor.impl.GlobalIndexesStats"
+    },
+    {
+      "type": "com.hazelcast.internal.monitor.impl.LocalExecutorStatsImpl",
+      "fields": [
+        {
+          "name": "cancelled"
+        },
+        {
+          "name": "completed"
+        },
+        {
+          "name": "creationTime"
+        },
+        {
+          "name": "pending"
+        },
+        {
+          "name": "started"
+        },
+        {
+          "name": "totalExecutionTime"
+        },
+        {
+          "name": "totalStartLatency"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.monitor.impl.LocalMapStatsImpl",
+      "fields": [
+        {
+          "name": "backupCount"
+        },
+        {
+          "name": "backupEntryCount"
+        },
+        {
+          "name": "backupEntryMemoryCost"
+        },
+        {
+          "name": "creationTime"
+        },
+        {
+          "name": "dirtyEntryCount"
+        },
+        {
+          "name": "getCount"
+        },
+        {
+          "name": "heapCost"
+        },
+        {
+          "name": "hits"
+        },
+        {
+          "name": "indexedQueryCount"
+        },
+        {
+          "name": "lastAccessTime"
+        },
+        {
+          "name": "lastUpdateTime"
+        },
+        {
+          "name": "lockedEntryCount"
+        },
+        {
+          "name": "merkleTreesCost"
+        },
+        {
+          "name": "numberOfEvents"
+        },
+        {
+          "name": "numberOfOtherOperations"
+        },
+        {
+          "name": "ownedEntryCount"
+        },
+        {
+          "name": "ownedEntryMemoryCost"
+        },
+        {
+          "name": "putCount"
+        },
+        {
+          "name": "queryCount"
+        },
+        {
+          "name": "removeCount"
+        },
+        {
+          "name": "setCount"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getMaxGetLatency",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMaxPutLatency",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMaxRemoveLatency",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMaxSetLatency",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotalGetLatency",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotalPutLatency",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotalRemoveLatency",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotalSetLatency",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.monitor.impl.LocalTopicStatsImpl",
+      "fields": [
+        {
+          "name": "creationTime"
+        },
+        {
+          "name": "totalPublishes"
+        },
+        {
+          "name": "totalReceivedMessages"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.networking.InboundHandler[]"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.InboundPipeline"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.Networking"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.OutboundHandler[]"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.OutboundPipeline"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.AbstractChannel"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.MigratablePipeline"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.NioInboundPipeline"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.NioNetworking"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.NioOutboundPipeline"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.NioPipeline"
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.NioThread",
+      "fields": [
+        {
+          "name": "bytesTransceived"
+        },
+        {
+          "name": "completedTaskCount"
+        },
+        {
+          "name": "eventCount"
+        },
+        {
+          "name": "framesTransceived"
+        },
+        {
+          "name": "id"
+        },
+        {
+          "name": "priorityFramesTransceived"
+        },
+        {
+          "name": "processCount"
+        },
+        {
+          "name": "selectorIOExceptionCount"
+        },
+        {
+          "name": "selectorRebuildCount"
+        },
+        {
+          "name": "taskQueue"
+        }
+      ],
+      "methods": [
+        {
+          "name": "idleTimeMillis",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.networking.nio.iobalancer.IOBalancer"
+    },
+    {
+      "type": "com.hazelcast.internal.nio.ClassLoaderUtil$IrresolvableConstructor"
+    },
+    {
+      "type": "com.hazelcast.internal.nio.Connection"
+    },
+    {
+      "type": "com.hazelcast.internal.nio.ConnectionListenable"
+    },
+    {
+      "type": "com.hazelcast.internal.nio.ConnectionListener"
+    },
+    {
+      "type": "com.hazelcast.internal.partition.IPartitionService"
+    },
+    {
+      "type": "com.hazelcast.internal.partition.InternalPartitionService"
+    },
+    {
+      "type": "com.hazelcast.internal.partition.MigrationAwareService"
+    },
+    {
+      "type": "com.hazelcast.internal.partition.PartitionAwareService"
+    },
+    {
+      "type": "com.hazelcast.internal.partition.PartitionReplicaVersionManager"
+    },
+    {
+      "type": "com.hazelcast.internal.partition.impl.InternalPartitionServiceImpl",
+      "methods": [
+        {
+          "name": "getMaxAllowedBackupCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMigrationQueueSize",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.partition.impl.MigrationManager",
+      "methods": [
+        {
+          "name": "migrationActiveProbe",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.partition.impl.MigrationStats",
+      "fields": [
+        {
+          "name": "completedMigrations"
+        },
+        {
+          "name": "elapsedDestinationCommitTime"
+        },
+        {
+          "name": "elapsedMigrationOperationTime"
+        },
+        {
+          "name": "elapsedMigrationTime"
+        },
+        {
+          "name": "lastRepartitionTime"
+        },
+        {
+          "name": "plannedMigrations"
+        },
+        {
+          "name": "totalCompletedMigrations"
+        },
+        {
+          "name": "totalElapsedDestinationCommitTime"
+        },
+        {
+          "name": "totalElapsedMigrationOperationTime"
+        },
+        {
+          "name": "totalElapsedMigrationTime"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.partition.impl.PartitionDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.partition.impl.PartitionReplicaManager",
+      "fields": [
+        {
+          "name": "replicaSyncRequestsCounter"
+        },
+        {
+          "name": "replicaSyncSemaphore"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.partition.impl.PartitionStateManager",
+      "fields": [
+        {
+          "name": "memberGroupsSize"
+        },
+        {
+          "name": "partitionCount"
+        },
+        {
+          "name": "stateStamp"
+        }
+      ],
+      "methods": [
+        {
+          "name": "activePartitionCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "localPartitionCount",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.server.ServerConnection"
+    },
+    {
+      "type": "com.hazelcast.internal.server.ServerConnectionManager"
+    },
+    {
+      "type": "com.hazelcast.internal.server.tcp.TcpServer$MetricsProvider"
+    },
+    {
+      "type": "com.hazelcast.internal.server.tcp.TcpServerAcceptor"
+    },
+    {
+      "type": "com.hazelcast.internal.server.tcp.TcpServerConnection"
+    },
+    {
+      "type": "com.hazelcast.internal.server.tcp.TcpServerConnectionManager",
+      "methods": [
+        {
+          "name": "connectionCount",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.server.tcp.TcpServerConnectionManagerBase",
+      "fields": [
+        {
+          "name": "acceptedChannels"
+        },
+        {
+          "name": "connections"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.services.ClientAwareService"
+    },
+    {
+      "type": "com.hazelcast.internal.services.CoreService"
+    },
+    {
+      "type": "com.hazelcast.internal.services.GracefulShutdownAwareService"
+    },
+    {
+      "type": "com.hazelcast.internal.services.ManagedService"
+    },
+    {
+      "type": "com.hazelcast.internal.services.MembershipAwareService"
+    },
+    {
+      "type": "com.hazelcast.internal.services.PostJoinAwareService"
+    },
+    {
+      "type": "com.hazelcast.internal.services.PreJoinAwareService"
+    },
+    {
+      "type": "com.hazelcast.internal.services.TransactionalService"
+    },
+    {
+      "type": "com.hazelcast.internal.usercodedeployment.impl.UserCodeDeploymentSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.util.LatencyDistribution"
+    },
+    {
+      "type": "com.hazelcast.internal.util.collection.UtilCollectionSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.util.counters.MwCounter"
+    },
+    {
+      "type": "com.hazelcast.internal.util.counters.SwCounter$UnsafeSwCounter",
+      "fields": [
+        {
+          "name": "value"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.util.executor.CachedExecutorServiceDelegate"
+    },
+    {
+      "type": "com.hazelcast.internal.util.executor.CompletableFutureTask"
+    },
+    {
+      "type": "com.hazelcast.internal.util.executor.HazelcastManagedThread"
+    },
+    {
+      "type": "com.hazelcast.internal.util.executor.ManagedExecutorService",
+      "methods": [
+        {
+          "name": "getCompletedTaskCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getMaximumPoolSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPoolSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getQueueSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRemainingQueueCapacity",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.internal.util.executor.NamedThreadPoolExecutor"
+    },
+    {
+      "type": "com.hazelcast.json.internal.JsonDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.kubernetes.HazelcastKubernetesDiscoveryStrategyFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.license.util.LicenseHelper"
+    },
+    {
+      "type": "com.hazelcast.logging.Slf4jFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.map.LocalMapStats"
+    },
+    {
+      "type": "com.hazelcast.map.impl.MapDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.map.impl.record.CachedSimpleRecord"
+    },
+    {
+      "type": "com.hazelcast.multimap.impl.MultiMapDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.projection.impl.ProjectionDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.query.impl.predicates.PredicateDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.replicatedmap.impl.operation.ReplicatedMapDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.ringbuffer.impl.RingbufferDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.scheduledexecutor.impl.ScheduledExecutorDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.discovery.multicast.MulticastDiscoveryStrategyFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.exception.PartitionMigratingException",
+      "serializable": true
+    },
+    {
+      "type": "com.hazelcast.spi.exception.RetryableHazelcastException",
+      "serializable": true
+    },
+    {
+      "type": "com.hazelcast.spi.impl.AbstractInvocationFuture"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.SpiDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.eventservice.EventPublishingService"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.eventservice.EventService"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.eventservice.impl.EventServiceImpl",
+      "fields": [
+        {
+          "name": "eventQueueCapacity"
+        },
+        {
+          "name": "eventThreadCount"
+        },
+        {
+          "name": "rejectedCount"
+        },
+        {
+          "name": "syncDeliveryFailureCount"
+        },
+        {
+          "name": "totalFailures"
+        }
+      ],
+      "methods": [
+        {
+          "name": "eventsProcessed",
+          "parameterTypes": []
+        },
+        {
+          "name": "getEventQueueSize",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.eventservice.impl.EventServiceSegment",
+      "fields": [
+        {
+          "name": "registrationIdMap"
+        },
+        {
+          "name": "totalPublishes"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.merge.SplitBrainDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationexecutor.OperationExecutor"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationexecutor.OperationHostileThread"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationexecutor.OperationRunner"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationexecutor.impl.GenericOperationThread"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationexecutor.impl.OperationExecutorImpl",
+      "methods": [
+        {
+          "name": "getExecutedOperationCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getGenericPriorityQueueSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getGenericQueueSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getGenericThreadCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPartitionThreadCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPriorityQueueSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getQueueSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRunningGenericOperationCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRunningOperationCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getRunningPartitionOperationCount",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationexecutor.impl.OperationThread",
+      "fields": [
+        {
+          "name": "completedOperationBatchCount"
+        },
+        {
+          "name": "completedOperationCount"
+        },
+        {
+          "name": "completedPacketCount"
+        },
+        {
+          "name": "completedPartitionSpecificRunnableCount"
+        },
+        {
+          "name": "completedRunnableCount"
+        },
+        {
+          "name": "completedTotalCount"
+        },
+        {
+          "name": "errorCount"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationexecutor.impl.PartitionOperationThread",
+      "methods": [
+        {
+          "name": "normalPendingCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "priorityPendingCount",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationparker.OperationParker"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationparker.impl.OperationParkerImpl",
+      "methods": [
+        {
+          "name": "getParkQueueCount",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotalParkedOperationCount",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.LiveOperationsTracker"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.Operation"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.OperationService"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.impl.BaseInvocation"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.impl.InboundResponseHandlerSupplier",
+      "methods": [
+        {
+          "name": "responseQueueSize",
+          "parameterTypes": []
+        },
+        {
+          "name": "responsesBackup",
+          "parameterTypes": []
+        },
+        {
+          "name": "responsesError",
+          "parameterTypes": []
+        },
+        {
+          "name": "responsesMissing",
+          "parameterTypes": []
+        },
+        {
+          "name": "responsesNormal",
+          "parameterTypes": []
+        },
+        {
+          "name": "responsesTimeout",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.impl.Invocation"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor",
+      "fields": [
+        {
+          "name": "backupTimeoutMillis"
+        },
+        {
+          "name": "backupTimeoutsCount"
+        },
+        {
+          "name": "delayedExecutionCount"
+        },
+        {
+          "name": "heartbeatBroadcastPeriodMillis"
+        },
+        {
+          "name": "heartbeatPacketsReceived"
+        },
+        {
+          "name": "heartbeatPacketsSent"
+        },
+        {
+          "name": "invocationScanPeriodMillis"
+        },
+        {
+          "name": "invocationTimeoutMillis"
+        },
+        {
+          "name": "normalTimeoutsCount"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.impl.InvocationRegistry",
+      "fields": [
+        {
+          "name": "invocations"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getLastCallId",
+          "parameterTypes": []
+        },
+        {
+          "name": "invocationsUsedPercentage",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.impl.OperationRunnerImpl"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.operationservice.impl.OperationServiceImpl",
+      "fields": [
+        {
+          "name": "asyncOperations"
+        },
+        {
+          "name": "callTimeoutCount"
+        },
+        {
+          "name": "failedBackupsCount"
+        },
+        {
+          "name": "operationTimeoutCount"
+        },
+        {
+          "name": "retryCount"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.impl.proxyservice.InternalProxyService"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.proxyservice.ProxyService"
+    },
+    {
+      "type": "com.hazelcast.spi.impl.proxyservice.impl.ProxyServiceImpl",
+      "fields": [
+        {
+          "name": "createdCounter"
+        },
+        {
+          "name": "destroyedCounter"
+        }
+      ],
+      "methods": [
+        {
+          "name": "getProxyCount",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.sql.impl.SqlDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.sql.impl.calcite.CalciteSqlOptimizer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "com.hazelcast.spi.impl.NodeEngine",
+            "com.hazelcast.sql.impl.JetSqlCoreBackend"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.topic.LocalTopicStats"
+    },
+    {
+      "type": "com.hazelcast.topic.impl.TopicDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.transaction.TransactionManagerService"
+    },
+    {
+      "type": "com.hazelcast.transaction.impl.TransactionDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.transaction.impl.TransactionManagerServiceImpl",
+      "fields": [
+        {
+          "name": "commitCount"
+        },
+        {
+          "name": "rollbackCount"
+        },
+        {
+          "name": "startCount"
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.wan.impl.WanDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.web.WebDataSerializerHook",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.AESCipher$General",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ARCFOURCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.ChaCha20Cipher$ChaCha20Poly1305",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DESCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DESedeCipher",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.DHParameters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.GaloisCounterMode$AESGCM",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HKDFKeyDerivation$HKDFSHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "javax.crypto.KDFParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.HmacCore$HmacSHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.crypto.provider.TlsMasterSecretGenerator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.GarbageCollectorMXBean"
+    },
+    {
+      "type": "com.sun.management.GcInfo"
+    },
+    {
+      "type": "com.sun.management.HotSpotDiagnosticMXBean",
+      "methods": [
+        {
+          "name": "getVMOption",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.OperatingSystemMXBean",
+      "methods": [
+        {
+          "name": "getFreePhysicalMemorySize",
+          "parameterTypes": []
+        },
+        {
+          "name": "getSystemCpuLoad",
+          "parameterTypes": []
+        },
+        {
+          "name": "getTotalPhysicalMemorySize",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.ThreadMXBean"
+    },
+    {
+      "type": "com.sun.management.UnixOperatingSystemMXBean"
+    },
+    {
+      "type": "com.sun.management.VMOption",
+      "methods": [
+        {
+          "name": "getName",
+          "parameterTypes": []
+        },
+        {
+          "name": "getOrigin",
+          "parameterTypes": []
+        },
+        {
+          "name": "getValue",
+          "parameterTypes": []
+        },
+        {
+          "name": "isWriteable",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.VMOption$Origin",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "ATTACH_ON_DEMAND"
+        },
+        {
+          "name": "CONFIG_FILE"
+        },
+        {
+          "name": "DEFAULT"
+        },
+        {
+          "name": "ENVIRON_VAR"
+        },
+        {
+          "name": "ERGONOMIC"
+        },
+        {
+          "name": "MANAGEMENT"
+        },
+        {
+          "name": "OTHER"
+        },
+        {
+          "name": "VM_CREATION"
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.internal.DiagnosticCommandArgumentInfo",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "boolean",
+            "boolean",
+            "int"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.internal.DiagnosticCommandArgumentInfo[]"
+    },
+    {
+      "type": "com.sun.management.internal.DiagnosticCommandInfo",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.String",
+            "java.lang.String",
+            "boolean",
+            "java.util.List"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.internal.DiagnosticCommandInfo[]"
+    },
+    {
+      "type": "com.sun.management.internal.Flag",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.Object",
+            "boolean",
+            "boolean",
+            "com.sun.management.VMOption$Origin"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.sun.management.internal.GarbageCollectorExtImpl"
+    },
+    {
+      "type": "com.sun.management.internal.HotSpotDiagnostic"
+    },
+    {
+      "type": "com.sun.management.internal.HotSpotThreadImpl"
+    },
+    {
+      "type": "com.sun.management.internal.OperatingSystemImpl"
+    },
+    {
+      "type": "com.sun.management.internal.VirtualThreadSchedulerImpls$VirtualThreadSchedulerImpl"
+    },
+    {
+      "type": "double[]"
+    },
+    {
+      "type": "float[]"
+    },
+    {
+      "type": "int[]"
+    },
+    {
+      "type": "io.qalipsis.core.head.campaign.scheduler.HazelcastCampaignSchedulerImpl$CampaignScheduleTask",
+      "fields": [
+        {
+          "name": "campaignKey"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.core.head.campaign.scheduler.HazelcastCampaignSchedulerImpl$CampaignScheduleTaskFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.core.head.campaign.states.DistributedDelayedFeedbackManager$DelayedFeedbackTaskFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.AutoCloseable"
+    },
+    {
+      "type": "java.lang.Boolean",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ],
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "boolean"
+          ]
+        },
+        {
+          "name": "getBoolean",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Byte",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Character",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Class",
+      "methods": [
+        {
+          "name": "getModule",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.ClassLoader",
+      "fields": [
+        {
+          "name": "classLoaderValueMap"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Deprecated"
+    },
+    {
+      "type": "java.lang.Double",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Exception",
+      "serializable": true
+    },
+    {
+      "type": "java.lang.Float",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Integer",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Iterable"
+    },
+    {
+      "type": "java.lang.Long",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Module",
+      "methods": [
+        {
+          "name": "getName",
+          "parameterTypes": []
+        },
+        {
+          "name": "isOpen",
+          "parameterTypes": [
+            "java.lang.String",
+            "java.lang.Module"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.ModuleLayer",
+      "methods": [
+        {
+          "name": "boot",
+          "parameterTypes": []
+        },
+        {
+          "name": "modules",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Object"
+    },
+    {
+      "type": "java.lang.Runnable"
+    },
+    {
+      "type": "java.lang.Runtime",
+      "methods": [
+        {
+          "name": "version",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Runtime$Version",
+      "methods": [
+        {
+          "name": "major",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.RuntimeException",
+      "serializable": true
+    },
+    {
+      "type": "java.lang.Short",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.StackTraceElement",
+      "serializable": true
+    },
+    {
+      "type": "java.lang.StackTraceElement[]",
+      "serializable": true
+    },
+    {
+      "type": "java.lang.String",
+      "serializable": true
+    },
+    {
+      "type": "java.lang.String[]"
+    },
+    {
+      "type": "java.lang.Thread"
+    },
+    {
+      "type": "java.lang.Throwable",
+      "serializable": true
+    },
+    {
+      "type": "java.lang.Void",
+      "fields": [
+        {
+          "name": "TYPE"
+        }
+      ]
+    },
+    {
+      "type": "java.lang.management.BufferPoolMXBean"
+    },
+    {
+      "type": "java.lang.management.ClassLoadingMXBean"
+    },
+    {
+      "type": "java.lang.management.CompilationMXBean"
+    },
+    {
+      "type": "java.lang.management.LockInfo"
+    },
+    {
+      "type": "java.lang.management.MemoryMXBean"
+    },
+    {
+      "type": "java.lang.management.MemoryManagerMXBean"
+    },
+    {
+      "type": "java.lang.management.MemoryPoolMXBean"
+    },
+    {
+      "type": "java.lang.management.MemoryUsage"
+    },
+    {
+      "type": "java.lang.management.MonitorInfo"
+    },
+    {
+      "type": "java.lang.management.PlatformLoggingMXBean"
+    },
+    {
+      "type": "java.lang.management.RuntimeMXBean"
+    },
+    {
+      "type": "java.lang.management.ThreadInfo"
+    },
+    {
+      "type": "java.math.BigDecimal"
+    },
+    {
+      "type": "java.math.BigInteger"
+    },
+    {
+      "type": "java.security.AlgorithmParametersSpi"
+    },
+    {
+      "type": "java.security.KeyStoreSpi"
+    },
+    {
+      "type": "java.security.interfaces.RSAPrivateKey"
+    },
+    {
+      "type": "java.security.interfaces.RSAPublicKey"
+    },
+    {
+      "type": "java.util.Arrays",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "asList",
+          "parameterTypes": [
+            "java.lang.Object[]"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.util.Collections$EmptyList",
+      "serializable": true
+    },
+    {
+      "type": "java.util.Date"
+    },
+    {
+      "type": "java.util.concurrent.AbstractExecutorService"
+    },
+    {
+      "type": "java.util.concurrent.Executor"
+    },
+    {
+      "type": "java.util.concurrent.ExecutorService"
+    },
+    {
+      "type": "java.util.concurrent.ThreadPoolExecutor"
+    },
+    {
+      "type": "java.util.function.Consumer"
+    },
+    {
+      "type": "java.util.function.Supplier"
+    },
+    {
+      "type": "javax.cache.Caching"
+    },
+    {
+      "type": "javax.management.MBeanOperationInfo"
+    },
+    {
+      "type": "javax.management.MBeanServerBuilder",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "javax.management.ObjectName"
+    },
+    {
+      "type": "javax.management.StandardEmitterMBean"
+    },
+    {
+      "type": "javax.management.openmbean.CompositeData"
+    },
+    {
+      "type": "javax.management.openmbean.CompositeData[]"
+    },
+    {
+      "type": "javax.management.openmbean.OpenMBeanOperationInfoSupport"
+    },
+    {
+      "type": "javax.management.openmbean.TabularData"
+    },
+    {
+      "type": "jdk.internal.misc.Unsafe"
+    },
+    {
+      "type": "jdk.management.VirtualThreadSchedulerMXBean"
+    },
+    {
+      "type": "jdk.management.jfr.ConfigurationInfo"
+    },
+    {
+      "type": "jdk.management.jfr.EventTypeInfo"
+    },
+    {
+      "type": "jdk.management.jfr.FlightRecorderMXBean"
+    },
+    {
+      "type": "jdk.management.jfr.FlightRecorderMXBeanImpl"
+    },
+    {
+      "type": "jdk.management.jfr.RecordingInfo"
+    },
+    {
+      "type": "jdk.management.jfr.SettingDescriptorInfo"
+    },
+    {
+      "type": "long[]"
+    },
+    {
+      "type": "short[]"
+    },
+    {
+      "type": "sun.management.ClassLoadingImpl"
+    },
+    {
+      "type": "sun.management.CompilationImpl"
+    },
+    {
+      "type": "sun.management.ManagementFactoryHelper$1"
+    },
+    {
+      "type": "sun.management.ManagementFactoryHelper$PlatformLoggingImpl"
+    },
+    {
+      "type": "sun.management.MemoryImpl"
+    },
+    {
+      "type": "sun.management.MemoryManagerImpl"
+    },
+    {
+      "type": "sun.management.MemoryPoolImpl"
+    },
+    {
+      "type": "sun.management.RuntimeImpl"
+    },
+    {
+      "type": "sun.management.VMManagementImpl",
+      "jniAccessible": true,
+      "fields": [
+        {
+          "name": "compTimeMonitoringSupport"
+        },
+        {
+          "name": "currentThreadCpuTimeSupport"
+        },
+        {
+          "name": "objectMonitorUsageSupport"
+        },
+        {
+          "name": "otherThreadCpuTimeSupport"
+        },
+        {
+          "name": "remoteDiagnosticCommandsSupport"
+        },
+        {
+          "name": "synchronizerUsageSupport"
+        },
+        {
+          "name": "threadAllocatedMemorySupport"
+        },
+        {
+          "name": "threadContentionMonitoringSupport"
+        }
+      ]
+    },
+    {
+      "type": "sun.misc.Unsafe",
+      "fields": [
+        {
+          "name": "theUnsafe"
+        }
+      ]
+    },
+    {
+      "type": "sun.net.www.content.text.plain",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.nio.ch.SelectorImpl"
+    },
+    {
+      "type": "sun.reflect.misc.Trampoline",
+      "methods": [
+        {
+          "name": "invoke",
+          "parameterTypes": [
+            "java.lang.reflect.Method",
+            "java.lang.Object",
+            "java.lang.Object[]"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.pkcs12.PKCS12KeyStore",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.pkcs12.PKCS12KeyStore$DualFormatPKCS12",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.DSA$SHA224withDSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.DSA$SHA256withDSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.JavaKeyStore$DualFormatJKS",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.JavaKeyStore$JKS",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.NativePRNG",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.security.SecureRandomParameters"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA2$SHA224",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA2$SHA256",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA5$SHA384",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA5$SHA512",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.X509Factory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.certpath.PKIXCertPathValidator",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.PSSParameters",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSAKeyFactory$Legacy",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSAPSSSignature",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSASignature$SHA224withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.rsa.RSASignature$SHA256withRSA",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.KeyManagerFactoryImpl$SunX509",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.SSLContextImpl$DefaultSSLContext",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.ssl.TrustManagerFactoryImpl$PKIXFactory",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.AuthorityInfoAccessExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.AuthorityKeyIdentifierExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.BasicConstraintsExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.CRLDistributionPointsExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.CertificatePoliciesExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.ExtendedKeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.KeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.NetscapeCertTypeExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.PrivateKeyUsageExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.SubjectAlternativeNameExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.x509.SubjectKeyIdentifierExtension",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": [
+            "java.lang.Boolean",
+            "java.lang.Object"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "com.hazelcast.spi.merge.DiscardMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.ExpirationTimeMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.HigherHitsMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.HyperLogLogMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.LatestAccessMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.LatestUpdateMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.PassThroughMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.PutIfAbsentMergePolicy",
+      "allPublicConstructors": true
+    },
+    {
+      "type": "com.hazelcast.spi.merge.SplitBrainMergePolicy",
+      "allPublicConstructors": true
+    }
+  ],
+  "resources": [
+    {
+      "glob": "META-INF/services/com.hazelcast.DataSerializerHook"
+    },
+    {
+      "glob": "META-INF/services/com.hazelcast.PortableHook"
+    },
+    {
+      "glob": "META-INF/services/com.hazelcast.SerializerHook"
+    },
+    {
+      "glob": "META-INF/services/com.hazelcast.client.impl.protocol.MessageTaskFactoryProvider"
+    },
+    {
+      "glob": "META-INF/services/com.hazelcast.instance.impl.NodeExtension"
+    },
+    {
+      "glob": "META-INF/services/com.hazelcast.spi.discovery.DiscoveryStrategyFactory"
+    },
+    {
+      "glob": "META-INF/services/com.hazelcast.spi.impl.servicemanager.ServiceDescriptorProvider"
+    },
+    {
+      "glob": "META-INF/services/com.hazelcast.spi.tenantcontrol.TenantControlFactory"
+    },
+    {
+      "glob": "hazelcast-default.yaml"
+    },
+    {
+      "glob": "hazelcast-download.properties"
+    },
+    {
+      "glob": "hazelcast-qalipsis.yml"
+    },
+    {
+      "glob": "jet-runtime.properties"
+    },
+    {
+      "glob": "hazelcast-config-*.xsd"
+    }
+  ]
+}

@@ -1,0 +1,764 @@
+{
+  "reflection": [
+    {
+      "type": "byte[][]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Box[]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Circle[]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Interval[]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Line[]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Lseg[]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Path[]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Point[]"
+    },
+    {
+      "type": "io.r2dbc.postgresql.codec.Polygon[]"
+    },
+    {
+      "type": "java.lang.Boolean[]"
+    },
+    {
+      "type": "java.lang.Byte[]"
+    },
+    {
+      "type": "java.lang.Character[]"
+    },
+    {
+      "type": "java.lang.Double[]"
+    },
+    {
+      "type": "java.lang.Float[]"
+    },
+    {
+      "type": "java.lang.Integer[]"
+    },
+    {
+      "type": "java.lang.Long[]"
+    },
+    {
+      "type": "java.lang.Object[]"
+    },
+    {
+      "type": "java.lang.Short[]"
+    },
+    {
+      "type": "java.lang.String[]"
+    },
+    {
+      "type": "java.math.BigDecimal[]"
+    },
+    {
+      "type": "java.math.BigInteger[]"
+    },
+    {
+      "type": "java.net.InetAddress[]"
+    },
+    {
+      "type": "java.net.URI[]"
+    },
+    {
+      "type": "java.net.URL[]"
+    },
+    {
+      "type": "java.nio.ByteBuffer[]"
+    },
+    {
+      "type": "java.sql.Statement[]"
+    },
+    {
+      "type": "java.time.Instant[]"
+    },
+    {
+      "type": "java.time.LocalDateTime[]"
+    },
+    {
+      "type": "java.time.LocalDate[]"
+    },
+    {
+      "type": "java.time.LocalTime[]"
+    },
+    {
+      "type": "java.time.MonthDay[]"
+    },
+    {
+      "type": "java.time.OffsetDateTime[]"
+    },
+    {
+      "type": "java.time.OffsetTime[]"
+    },
+    {
+      "type": "java.time.Period[]"
+    },
+    {
+      "type": "java.time.YearMonth[]"
+    },
+    {
+      "type": "java.time.ZoneId[]"
+    },
+    {
+      "type": "java.time.ZonedDateTime[]"
+    },
+    {
+      "type": "java.util.Date[]"
+    },
+    {
+      "type": "java.util.UUID[]"
+    },
+    {
+      "type": "org.thymeleaf.extras.java8time.expression.Temporals",
+      "allPublicMethods": true
+    },
+    {
+      "type": {
+        "proxy": [
+          "java.sql.Connection"
+        ]
+      }
+    },
+    {
+      "type": "liquibase.changeset.StandardChangeSetService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.core.head.campaign.scheduler.DailyScheduling",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.campaign.scheduler.HourlyScheduling",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.campaign.scheduler.MonthlyScheduling",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.campaign.scheduler.Scheduling",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.factory.FactoryHealth",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.entity.DataSeriesEntity",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.entity.DataSeriesFilterEntity",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.entity.FactoryStateValue",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.entity.ScenarioEntity",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.entity.ScenarioParameterEntity",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.entity.ScenarioParameterEntity$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.repository.CampaignRepository$CampaignKeyAndName",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.repository.CampaignRepository$CampaignResultCount",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.repository.CampaignsInstantsAndDuration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.jdbc.repository.FactoryStateRepository$FactoryStateCount",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.AggregationOperationDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.AggregationOperationDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Campaign",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.CampaignConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.CampaignConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.CampaignExecutionDetails",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ColorDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ColorDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataComponent",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataComponentCreationAndUpdateRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataComponentType",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataSeries",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataSeriesCreationRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataSeriesFilter",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataTable",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataTable$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataTableCreationAndUpdateRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DataTableCreationAndUpdateRequest$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DefaultValuesCampaignConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Diagram",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Diagram$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DiagramCreationAndUpdateRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DiagramCreationAndUpdateRequest$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DisplayFormatDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DisplayFormatDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DisplayNameDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.DisplayNameDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Factory",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.FieldNameDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.FieldNameDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.FiltersDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.FiltersDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Profile",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Report",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ReportCreationAndUpdateRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ReportTask",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ReportTaskStatus",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Scenario",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ScenarioExecutionDetails",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ScenarioRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.SharingModeDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.SharingModeDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Stage",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.StepExecutionDetails",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Tenant",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.TimeframeUnitDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.TimeframeUnitDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Validation",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ValueNameDataSeriesPatch",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.ValueNameDataSeriesPatch$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.Zone",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.AcceleratingExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.AcceleratingExternalExecutionProfileConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.ExecutionProfileType",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.ExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.ImmediatelyExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.ImmediatelyExternalExecutionProfileConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.PercentageStageExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.PercentageStageExternalExecutionProfileConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.ProgressiveVolumeExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.ProgressiveVolumeExternalExecutionProfileConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.RegularExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.RegularExternalExecutionProfileConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.StageExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.StageExternalExecutionProfileConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.TimeFrameExternalExecutionProfileConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.model.configuration.TimeFrameExternalExecutionProfileConfiguration$Companion",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.AggregationQueryExecutionRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.CampaignData",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.CampaignReportData",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.CampaignReportDetail",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.CampaignSummaryResult",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.DataRetrievalQueryExecutionRequest",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.DataType",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.FactoryState",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.HtmlReportMeterRows",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.HtmlReportMeterRows$GroupStart",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.HtmlReportMeterRows$MeterRow",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.ScenarioReportData",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.SharingMode",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.chart.DataSeriesDrawingConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.report.chart.PlotCompositeKey",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.web.handler.ErrorResponse",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.web.handler.ValidationErrorResponse",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.core.head.web.handler.ValidationErrorResponse$ValidationError",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ],
+  "resources": [
+    {
+      "glob": "application-*.yml"
+    },
+    {
+      "glob": "hazelcast-qalipsis.yml"
+    },
+    {
+      "glob": "db/**"
+    },
+    {
+      "glob": "views/**"
+    },
+    {
+      "glob": "public/**"
+    }
+  ]
+}

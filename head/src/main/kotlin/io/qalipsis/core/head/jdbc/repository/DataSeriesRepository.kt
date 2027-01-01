@@ -65,7 +65,7 @@ interface DataSeriesRepository : CoroutineCrudRepository<DataSeriesEntity, Long>
             FROM data_series
             WHERE reference = :reference AND EXISTS (SELECT 1 FROM tenant WHERE data_series.tenant_id = tenant.id AND (tenant.reference = :tenant OR tenant.reference = '${Defaults.TENANT}'))"""
     )
-    suspend fun findByTenantOrDefaultTenantAndReference(tenant: String, reference: String): DataSeriesEntity
+    suspend fun findByTenantOrDefaultTenantAndReference(tenant: String, reference: String): DataSeriesEntity?
 
     @Query(
         """SELECT 

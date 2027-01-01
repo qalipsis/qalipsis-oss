@@ -1,0 +1,10 @@
+{
+  "resources": [
+    {
+      "glob": "application-*.yml"
+    },
+    {
+      "glob": "redis/*.lua"
+    }
+  ]
+}

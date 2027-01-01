@@ -33,6 +33,7 @@ pluginManagement {
         id("com.palantir.git-version") version "5.2.0"
 
         id("com.github.node-gradle.node") version "7.1.0"
+        id("org.graalvm.buildtools.native") version "1.1.21"
     }
 }
 
@@ -59,6 +60,7 @@ include(
     ":qalipsis-runtime",
     ":qalipsis-scenario-descriptor",
     ":qalipsis-plugin-platform",
+    ":qalipsis-native",
 
     ":qalipsis-webapp",
 )
@@ -81,5 +83,7 @@ project(":qalipsis-factory").projectDir = rootDir.resolve("factory")
 project(":qalipsis-runtime").projectDir = rootDir.resolve("runtime")
 project(":qalipsis-scenario-descriptor").projectDir = rootDir.resolve("scenario-descriptor")
 project(":qalipsis-plugin-platform").projectDir = rootDir.resolve("plugin-platform")
+
+project(":qalipsis-native").projectDir = rootDir.resolve("native")
 
 project(":qalipsis-webapp").projectDir = rootDir.resolve("webapp")

@@ -388,7 +388,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         }
 
         // when
-        val updated = fetched.copy(
+        val updated = fetched!!.copy(
             displayName = "my other name",
             color = "#000000",
             filters = setOf(DataSeriesFilterEntity("campaign", QueryClauseOperator.IS_NOT, "AAA")),

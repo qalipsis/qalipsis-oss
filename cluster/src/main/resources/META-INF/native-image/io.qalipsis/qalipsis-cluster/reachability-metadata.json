@@ -1,0 +1,22 @@
+{
+  "reflection": [
+    {
+      "type": "io.qalipsis.cluster.scenarios.Scenario",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.cluster.security.DisabledSecurityConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    },
+    {
+      "type": "io.qalipsis.cluster.security.SecurityConfiguration",
+      "allDeclaredConstructors": true,
+      "allDeclaredMethods": true,
+      "allDeclaredFields": true
+    }
+  ]
+}

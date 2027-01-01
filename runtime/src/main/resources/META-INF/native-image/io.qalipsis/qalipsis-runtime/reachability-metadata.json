@@ -1,0 +1,1110 @@
+{
+  "reflection": [
+    {
+      "type": "ch.qos.logback.classic.AsyncAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.LoggerContext",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.PatternLayout",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.boolex.ExceptionMatchEvaluator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.boolex.MarkerList",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.boolex.OnErrorEvaluator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.boolex.OnMarkerEvaluator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.boolex.StubEventEvaluator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.encoder.JsonEncoder",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.encoder.PatternLayoutEncoder",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.filter.LevelFilter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.filter.ThresholdFilter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.html.DefaultCssBuilder",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.html.DefaultThrowableRenderer",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.html.HTMLLayout",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.html.UrlCssBuilder",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.jul.LevelChangePropagator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.layout.TTLLLayout",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.net.SSLSocketAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.net.SocketAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.net.SyslogAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.CallerDataConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.ClassNameOnlyAbbreviator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.ClassOfCallerConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.ContextNameConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.DateConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.EnsureExceptionHandling",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.EpochConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.ExtendedThrowableProxyConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.FileOfCallerConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.KeyValuePairConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.LevelConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.LineOfCallerConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.LineSeparatorConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.LocalSequenceNumberConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.LoggerConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.MDCConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.MarkerConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.MaskedKeyValuePairConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.MessageConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.MethodOfCallerConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.MicrosecondConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.NopThrowableInformationConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.PrefixCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.PropertyConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.RelativeTimeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.RootCauseFirstThrowableProxyConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.SequenceNumberConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.SyslogStartConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.TargetLengthBasedClassNameAbbreviator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.TargetLengthBasedClassNameAbbreviator2",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.ThreadConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.ThrowableProxyConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.pattern.color.HighlightingCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.sift.ContextBasedDiscriminator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.sift.MDCBasedDiscriminator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.sift.SiftingAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.spi.LoggingEvent",
+      "fields": [
+        {
+          "name": "mdcPropertyMap"
+        }
+      ]
+    },
+    {
+      "type": "ch.qos.logback.classic.turbo.DuplicateMessageFilter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.turbo.DynamicThresholdFilter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.turbo.MDCFilter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.turbo.MDCValueLevelPair",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.classic.turbo.MarkerFilter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.AsyncAppenderBase",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.ConsoleAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.FileAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.OutputStreamAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.boolex.ExpressionPropertyCondition",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.boolex.IsPropertyDefinedCondition",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.boolex.IsPropertyNullCondition",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.boolex.PropertyEqualityCondition",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.encoder.EchoEncoder",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.encoder.LayoutWrappingEncoder",
+      "methods": [
+        {
+          "name": "setCharset",
+          "parameterTypes": [
+            "java.nio.charset.Charset"
+          ]
+        }
+      ],
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.filter.EvaluatorFilter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.hook.DefaultShutdownHook",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.html.NOPThrowableRenderer",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.layout.EchoLayout",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.IdentityCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.LiteralConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.PatternLayoutEncoderBase",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.ReplacingCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BlackCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BlueCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BoldBlueCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BoldCyanCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BoldGreenCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BoldMagentaCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BoldRedCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BoldWhiteCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.BoldYellowCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.CyanCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.GrayCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.GreenCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.MagentaCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.RedCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.WhiteCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.pattern.color.YellowCompositeConverter",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.DefaultTimeBasedFileNamingAndTriggeringPolicy",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.FixedWindowRollingPolicy",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.RollingFileAppender",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.SizeAndTimeBasedFNATP",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.SizeAndTimeBasedFileNamingAndTriggeringPolicy",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.rolling.TimeBasedRollingPolicy",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.sift.DefaultDiscriminator",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.status.NopStatusListener",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.status.OnConsoleStatusListener",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.status.OnErrorConsoleStatusListener",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.status.OnFileStatusListener",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.util.Duration",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "ch.qos.logback.core.util.FileSize",
+      "allPublicConstructors": true,
+      "allPublicMethods": true
+    },
+    {
+      "type": "com.github.benmanes.caffeine.cache.SSLA",
+      "fields": [
+        {
+          "name": "FACTORY"
+        },
+        {
+          "name": "expiresAfterAccessNanos"
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.context.env.ClasspathPropertySourceImporter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.context.env.ClasspathWildcardPropertySourceImporter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.context.env.ConfigTreePropertySourceImporter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.context.env.EnvPropertySourceImporter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.context.env.FilePropertySourceImporter",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.context.env.hocon.HoconPropertySourceLoader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.core.async.ReactiveStreamsTypeInformationProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.health.HealthStatus",
+      "methods": [
+        {
+          "name": "toString",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.http.hateoas.AbstractResource",
+      "methods": [
+        {
+          "name": "getEmbedded",
+          "parameterTypes": []
+        },
+        {
+          "name": "getLinks",
+          "parameterTypes": []
+        }
+      ],
+      "fields": [
+        {
+          "name": "embeddedMap"
+        },
+        {
+          "name": "linkMap"
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.http.hateoas.DefaultLink",
+      "methods": [
+        {
+          "name": "isTemplated",
+          "parameterTypes": []
+        }
+      ],
+      "fields": [
+        {
+          "name": "deprecation"
+        },
+        {
+          "name": "href"
+        },
+        {
+          "name": "hreflang"
+        },
+        {
+          "name": "name"
+        },
+        {
+          "name": "profile"
+        },
+        {
+          "name": "title"
+        },
+        {
+          "name": "type"
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.http.hateoas.JsonError",
+      "methods": [
+        {
+          "name": "getLogref",
+          "parameterTypes": []
+        },
+        {
+          "name": "getPath",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.http.util.HttpTypeInformationProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.inject.provider.ProviderTypeInformationProvider",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.jackson.core.env.CloudFoundryVcapApplicationPropertySourceLoader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.jackson.core.env.CloudFoundryVcapServicesPropertySourceLoader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.jackson.core.env.EnvJsonPropertySourceLoader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.jackson.core.env.JsonPropertySourceLoader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.management.health.indicator.DefaultHealthResult",
+      "fields": [
+        {
+          "name": "details"
+        },
+        {
+          "name": "healthStatus"
+        },
+        {
+          "name": "name"
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.reactor.convert.ReactorConverterRegistrar",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.micronaut.security.converters.SecurityTypeConvertersRegistrar",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.netty.util.internal.shaded.org.jctools.queues.varhandle.BaseMpscLinkedVarHandleArrayQueueColdProducerFields",
+      "fields": [
+        {
+          "name": "producerLimit"
+        }
+      ]
+    },
+    {
+      "type": "io.netty.util.internal.shaded.org.jctools.queues.varhandle.BaseMpscLinkedVarHandleArrayQueueConsumerFields",
+      "fields": [
+        {
+          "name": "consumerIndex"
+        }
+      ]
+    },
+    {
+      "type": "io.netty.util.internal.shaded.org.jctools.queues.varhandle.BaseMpscLinkedVarHandleArrayQueueProducerFields",
+      "fields": [
+        {
+          "name": "producerIndex"
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.core.configuration.FirstMatchConfigurationLoader",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.runtime.bootstrap.DeploymentRoleAutoCompletion",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.runtime.bootstrap.QalipsisBootstrap",
+      "allDeclaredFields": true,
+      "allDeclaredMethods": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.runtime.bootstrap.VersionProviderWithVariables",
+      "allDeclaredFields": true,
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.qalipsis.runtime.logging.FileSystemConfigurer",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Boolean",
+      "methods": [
+        {
+          "name": "getBoolean",
+          "parameterTypes": [
+            "java.lang.String"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.Enum",
+      "methods": [
+        {
+          "name": "name",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.lang.invoke.MethodHandles",
+      "methods": [
+        {
+          "name": "byteArrayViewVarHandle",
+          "parameterTypes": [
+            "java.lang.Class",
+            "java.nio.ByteOrder"
+          ]
+        },
+        {
+          "name": "byteBufferViewVarHandle",
+          "parameterTypes": [
+            "java.lang.Class",
+            "java.nio.ByteOrder"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.invoke.MethodHandles$Lookup",
+      "methods": [
+        {
+          "name": "findVarHandle",
+          "parameterTypes": [
+            "java.lang.Class",
+            "java.lang.String",
+            "java.lang.Class"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "java.lang.invoke.VarHandle",
+      "methods": [
+        {
+          "name": "acquireFence",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "java.time.Duration",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.time.Instant",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.AbstractCollection",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.ArrayList",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.Collection",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.Collections$SingletonList",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.Collections$SingletonMap",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.Collections$UnmodifiableMap",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.HashMap",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.HashMap$Node",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.LinkedHashMap",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.LinkedHashMap$Entry",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.LinkedHashSet",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.List",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.Map",
+      "allPublicMethods": true
+    },
+    {
+      "type": "java.util.Map$Entry",
+      "allPublicMethods": true
+    },
+    {
+      "type": "kotlin.Pair",
+      "allPublicMethods": true
+    },
+    {
+      "type": "kotlin.collections.EmptyList",
+      "allPublicMethods": true
+    },
+    {
+      "type": "kotlin.collections.EmptyMap",
+      "allPublicMethods": true
+    },
+    {
+      "type": "kotlin.collections.EmptySet",
+      "allPublicMethods": true
+    },
+    {
+      "type": "liquibase.database.core.PostgresDatabase",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "liquibase.datatype.core.DecimalType",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "liquibase.datatype.core.SmallIntType",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.h2.mvstore.Page$PageReference",
+      "fields": [
+        {
+          "name": "page"
+        }
+      ]
+    },
+    {
+      "type": "org.postgresql.Driver",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "org.thymeleaf.standard.expression.MultiplicationDivisionRemainderExpression",
+      "methods": [
+        {
+          "name": "isLeftAllowed",
+          "parameterTypes": [
+            "org.thymeleaf.standard.expression.IStandardExpression"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.security.provider.SHA3$SHA512",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "glob": "application*.yml"
+    },
+    {
+      "glob": "banners/*.txt"
+    },
+    {
+      "glob": "build.properties"
+    },
+    {
+      "glob": "logback.xml"
+    },
+    {
+      "glob": "qalipsis-logback.xml"
+    },
+    {
+      "glob": "config/qalipsis-logback.xml"
+    },
+    {
+      "glob": "META-INF/services/qalipsis/*"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "resources": [
+    {
+      "glob": "application-gui.yml"
+    },
+    {
+      "glob": "public/**"
+    }
+  ]
+}

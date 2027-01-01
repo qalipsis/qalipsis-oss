@@ -2081,6 +2081,34 @@ internal class ReportServiceImplTest {
         }
 
     @Test
+    internal fun `given no minions count series when rendering then the data components are unchanged`() =
+        testDispatcherProvider.runTest {
+            // given
+            val reportService = buildReportService()
+            coEvery { reportRepository.findByTenantAndReference("my-tenant", "qoi78wizened") } returns reportEntityPrototype
+            coEvery { dataSeriesRepository.findByTenantOrDefaultTenantAndReference("my-tenant", "minions.count") } returns null
+            coEvery { idGenerator.short() } returns "report-task-1"
+            coEvery { reportTaskRepository.save(any<ReportTaskEntity>()) } returns reportTaskEntity
+            val latch = Latch(true)
+            coEvery { reportGenerator.processTaskGeneration(any(), any(), any(), any(), any()) } coAnswers { latch.release() }
+
+            // when
+            reportService.render("my-tenant", "user", "qoi78wizened")
+            latch.await()
+
+            // then
+            coVerifyOnce {
+                reportGenerator.processTaskGeneration(
+                    "my-tenant",
+                    "user",
+                    "qoi78wizened",
+                    eq(reportEntityPrototype),
+                    refEq(reportTaskEntity)
+                )
+            }
+        }
+
+    @Test
     internal fun `given a private report of another user when rendering then it is refused`() =
         testDispatcherProvider.runTest {
             // given
