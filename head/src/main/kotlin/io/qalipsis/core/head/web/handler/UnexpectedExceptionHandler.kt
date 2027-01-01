@@ -28,6 +28,7 @@ import io.micronaut.http.HttpStatus
 import io.micronaut.http.MutableHttpResponse
 import io.micronaut.http.annotation.Produces
 import io.micronaut.http.server.exceptions.ExceptionHandler
+import io.qalipsis.api.logging.LoggerHelper.logger
 import jakarta.inject.Singleton
 
 /**
@@ -44,7 +45,15 @@ import jakarta.inject.Singleton
 class UnexpectedExceptionHandler : ExceptionHandler<RuntimeException, MutableHttpResponse<*>> {
 
     override fun handle(request: HttpRequest<*>, exception: RuntimeException): MutableHttpResponse<*> {
+        // The details are only logged, next to the trace ID returned as error ID, and never exposed to the client.
+        log.error(exception) { "An unexpected error occurred while processing ${request.method} ${request.path}" }
         return HttpResponse.status<ErrorResponse>(HttpStatus.INTERNAL_SERVER_ERROR)
             .body(ErrorResponse("An unexpected error occurred"))
+    }
+
+    private companion object {
+
+        val log = logger()
+
     }
 }

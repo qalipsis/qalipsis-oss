@@ -51,6 +51,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
 
     api("ch.qos.logback:logback-classic")
+    implementation("io.opentelemetry.instrumentation:opentelemetry-logback-mdc-1.0")
     api("info.picocli:picocli")
     api("io.micronaut.picocli:micronaut-picocli")
     api("jakarta.annotation:jakarta.annotation-api")

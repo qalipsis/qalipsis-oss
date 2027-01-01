@@ -651,7 +651,7 @@ internal class ReportControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.body.get()
+                "${it.body.get()}".withoutErrorId()
             }.isEqualTo("""{"errors":["Encountered an error while generating report file"]}""")
         }
         confirmVerified(reportService)

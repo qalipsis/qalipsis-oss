@@ -34,9 +34,15 @@ dependencies {
     api(platform(project(":qalipsis-dev-platform")))
     api("io.micronaut.redis:micronaut-redis-lettuce")
     api("org.apache.commons:commons-lang3")
+    // Traces the HTTP exchanges with OpenTelemetry; the spans are only exported when an exporter is configured.
+    api("io.micronaut.tracing:micronaut-tracing-opentelemetry-http")
+    api("io.micronaut.tracing:micronaut-tracing-opentelemetry-annotation")
+    api("io.opentelemetry:opentelemetry-extension-kotlin")
+    runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp")
 
     compileOnly("io.aeris-consulting:catadioptre-annotations")
     compileOnly("io.swagger.core.v3:swagger-annotations")
+    compileOnly("io.micronaut:micronaut-http-server")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive")
     implementation(project(":qalipsis-api-common"))

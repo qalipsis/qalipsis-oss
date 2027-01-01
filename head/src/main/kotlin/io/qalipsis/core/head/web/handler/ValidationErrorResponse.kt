@@ -21,11 +21,14 @@
 
 package io.qalipsis.core.head.web.handler
 
+import io.qalipsis.core.web.ErrorIds
+
 /**
  * Class to transport validation errors to the clients.
  */
 data class ValidationErrorResponse(
-    val errors: Collection<ValidationError>
+    val errors: Collection<ValidationError>,
+    val errorId: String? = ErrorIds.current()
 ) {
     constructor(error: ValidationError) : this(listOf(error))
 

@@ -266,7 +266,7 @@ internal class CampaignControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.response.getBody(String::class.java).get()
+                it.response.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"campaign.name","message":"size must be between 3 and 300"}]}""")
         }
         confirmVerified(
@@ -1074,7 +1074,7 @@ internal class CampaignControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.response.getBody(String::class.java).get()
+                it.response.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"configuration.name","message":"size must be between 3 and 300"}]}""")
         }
         confirmVerified(
