@@ -72,8 +72,6 @@ class SerializationAnnotationProcessor : AbstractProcessor() {
 
         const val SERIALIZABLE_CLASS_NAME = "kotlinx.serialization.Serializable"
 
-        const val SERIALIZERS_PATH = "META-INF/services/qalipsis/serializers"
-
         // Property pointing to the folder where Kapt generates sources.
         const val KAPT_KOTLIN_GENERATED_OPTION_NAME = "kapt.kotlin.generated"
     }
@@ -92,6 +90,11 @@ class SerializationAnnotationProcessor : AbstractProcessor() {
     private var autoFormat: Format = JSON
 
     private var autoModeSerializationStatements: SerializationStatements = JsonSerializationStatements
+
+    /**
+     * Names of all the generated wrappers, declared in the service file at the end of the processing.
+     */
+    private val generatedWrappers = mutableSetOf<String>()
 
     override fun getSupportedSourceVersion(): SourceVersion? {
         return SourceVersion.latestSupported()
@@ -128,6 +131,10 @@ class SerializationAnnotationProcessor : AbstractProcessor() {
         // Processes the elements having the native Kotlin annotation.
         roundEnv.getElementsAnnotatedWith(Serializable::class.java).forEach(this::proceedQalipsisSerialization)
 
+        if (roundEnv.processingOver() && generatedWrappers.isNotEmpty()) {
+            processingEnv.filer.createResource(StandardLocation.CLASS_OUTPUT, "", ServiceFiles.SERIALIZATION_WRAPPERS)
+                .openWriter().use { it.write(ServiceFiles.content(generatedWrappers)) }
+        }
         return true
     }
 
@@ -183,12 +190,7 @@ class SerializationAnnotationProcessor : AbstractProcessor() {
             val serializationWrapperClassName = "${annotatedType.simpleName}SerializationWrapper"
             generateKotlinWrapper(packageName, serializationWrapperClassName, annotatedType, serializationStatements)
 
-            // Write an empty resource file named after the wrapper class FQN. The provider discovers
-            // serializers by listing this directory, which keeps annotation processing incremental.
-            val wrapperFqn = "${packageName}.${serializationWrapperClassName}"
-            processingEnv.filer.createResource(
-                StandardLocation.CLASS_OUTPUT, "", "$SERIALIZERS_PATH/$wrapperFqn"
-            ).openOutputStream().close()
+            generatedWrappers += "${packageName}.${serializationWrapperClassName}"
         } else {
             processingEnv.messager.printMessage(
                 Diagnostic.Kind.WARNING,
@@ -262,7 +264,7 @@ class SerializationAnnotationProcessor : AbstractProcessor() {
                         ParameterSpec.builder(
                             "json",
                             ClassName("kotlinx.serialization.json", "Json")
-                        ).build()
+                        ).defaultValue("%T.json", ClassName("io.qalipsis.api.serialization", "JsonSerializers")).build()
                     )
                     .addStatement("this.json = json")
                     .build()
@@ -300,7 +302,8 @@ class SerializationAnnotationProcessor : AbstractProcessor() {
                         ParameterSpec.builder(
                             "protobuf",
                             ClassName("kotlinx.serialization.protobuf", "ProtoBuf")
-                        ).build()
+                        ).defaultValue("%T.protobuf", ClassName("io.qalipsis.api.serialization", "ProtobufSerializers"))
+                            .build()
                     )
                     .addStatement("this.protobuf = protobuf")
                     .build()

@@ -26,11 +26,6 @@ package io.qalipsis.api.processors
 internal object ScenarioMetadata {
 
     /**
-     * Folder of the JSON metadata of the scenarios, one file per scenario named after its loader.
-     */
-    const val SCENARIOS_DIR = "META-INF/services/qalipsis/scenarios"
-
-    /**
      * Package of the generated loaders of the scenarios.
      */
     const val LOADER_PACKAGE = "io.qalipsis.api.scenariosloader"
@@ -54,26 +49,6 @@ internal object ScenarioMetadata {
      * Creates a version for a scenario declared without one, increasing at each compilation.
      */
     fun createVersion() = "0.${(System.currentTimeMillis() / 1000) - QALIPSIS_EPOCH}"
-
-    /**
-     * Content of the JSON metadata file of a scenario.
-     */
-    fun json(name: String, description: String, version: String, loader: String): String =
-        """
-            |{
-            |  "name": "${escapeJson(name)}",
-            |  "description": "${escapeJson(description)}",
-            |  "version": "${escapeJson(version)}",
-            |  "loader": "${escapeJson(loader)}"
-            |}
-        """.trimMargin()
-
-    private fun escapeJson(value: String): String = value
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t")
 
     /**
      * Type of a scenario parameter as declared to the head, by the qualified names of the types of its values.

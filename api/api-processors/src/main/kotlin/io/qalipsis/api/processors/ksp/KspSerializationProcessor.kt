@@ -41,20 +41,21 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.STAR
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.ksp.toClassName
 import com.squareup.kotlinpoet.ksp.writeTo
+import io.qalipsis.api.processors.ServiceFiles
 import kotlin.reflect.KClass
 
 /**
  * Symbol processor generating the serialization wrappers of the classes annotated with
  * [kotlinx.serialization.Serializable], and of the types listed by [io.qalipsis.api.serialization.Serializable].
  *
- * Each wrapper is listed by an empty resource file named after it under
- * `META-INF/services/qalipsis/serializers`.
+ * The wrappers are declared in the service file [ServiceFiles.SERIALIZATION_WRAPPERS].
  *
  * @author Eric Jessé
  */
@@ -64,6 +65,8 @@ internal class KspSerializationProcessor(
 ) : SymbolProcessor {
 
     private val generatedWrappers = mutableSetOf<String>()
+
+    private val wrappersSources = mutableSetOf<KSFile>()
 
     /**
      * Format used for [Format.AUTO]: Protobuf when it is in the classpath of the compiled sources, JSON otherwise.
@@ -138,15 +141,27 @@ internal class KspSerializationProcessor(
         logger.info("Generating the serialization wrapper for the class $qualifiedName using the format $selectedFormat")
         val dependencies = Dependencies(false, *listOfNotNull(source, declaration.containingFile).distinct().toTypedArray())
         wrapperFile(packageName, wrapperName, declaration.toClassName(), selectedFormat).writeTo(codeGenerator, dependencies)
-        codeGenerator.createNewFileByPath(
-            dependencies, "${SERIALIZERS_PATH}/$wrapperQualifiedName", ""
-        ).close()
+        wrappersSources += dependencies.originatingFiles
+    }
+
+    override fun finish() {
+        if (generatedWrappers.isNotEmpty()) {
+            // The service file aggregates all the wrappers: any change of a source reprocesses all of them.
+            codeGenerator.createNewFileByPath(
+                Dependencies(true, *wrappersSources.toTypedArray()), ServiceFiles.SERIALIZATION_WRAPPERS, ""
+            ).bufferedWriter(Charsets.UTF_8).use { it.write(ServiceFiles.content(generatedWrappers)) }
+        }
     }
 
     private fun wrapperFile(packageName: String, wrapperName: String, entity: ClassName, format: Format): FileSpec {
         val (wrapperInterface, formatProperty, formatType) = when (format) {
             Format.PROTOBUF -> Triple(PROTOBUF_WRAPPER, "protobuf", PROTOBUF)
             else -> Triple(JSON_WRAPPER, "json", JSON)
+        }
+        // The default format gives the wrapper the constructor without argument required by the ServiceLoader.
+        val defaultFormat = when (format) {
+            Format.PROTOBUF -> CodeBlock.of("%T.protobuf", PROTOBUF_SERIALIZERS)
+            else -> CodeBlock.of("%T.json", JSON_SERIALIZERS)
         }
         val (serialization, deserialization) = when (format) {
             Format.PROTOBUF -> "return protobuf.encodeToByteArray(entity)" to "return protobuf.decodeFromByteArray(source)"
@@ -155,7 +170,11 @@ internal class KspSerializationProcessor(
         val wrapper = TypeSpec.classBuilder(wrapperName)
             .addAnnotation(EXPERIMENTAL_SERIALIZATION_API)
             .addSuperinterface(wrapperInterface.parameterizedBy(entity))
-            .primaryConstructor(FunSpec.constructorBuilder().addParameter(formatProperty, formatType).build())
+            .primaryConstructor(
+                FunSpec.constructorBuilder()
+                    .addParameter(ParameterSpec.builder(formatProperty, formatType).defaultValue(defaultFormat).build())
+                    .build()
+            )
             .addProperty(PropertySpec.builder(formatProperty, formatType).initializer(formatProperty).build())
             .addFunction(
                 FunSpec.builder("serialize").addModifiers(KModifier.OVERRIDE)
@@ -196,7 +215,6 @@ internal class KspSerializationProcessor(
 
         const val KOTLINX_SERIALIZABLE = "kotlinx.serialization.Serializable"
 
-        const val SERIALIZERS_PATH = "META-INF/services/qalipsis/serializers"
 
         val STRING_TYPES = setOf("kotlin.String", "java.lang.String")
 
@@ -205,6 +223,10 @@ internal class KspSerializationProcessor(
         val PROTOBUF_WRAPPER = ClassName("io.qalipsis.api.serialization", "ProtobufSerialFormatWrapper")
 
         val JSON = ClassName("kotlinx.serialization.json", "Json")
+
+        val JSON_SERIALIZERS = ClassName("io.qalipsis.api.serialization", "JsonSerializers")
+
+        val PROTOBUF_SERIALIZERS = ClassName("io.qalipsis.api.serialization", "ProtobufSerializers")
 
         val PROTOBUF = ClassName("kotlinx.serialization.protobuf", "ProtoBuf")
 

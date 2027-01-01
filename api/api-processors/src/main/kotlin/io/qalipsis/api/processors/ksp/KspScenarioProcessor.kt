@@ -26,18 +26,18 @@ import com.google.devtools.ksp.processing.SymbolProcessor
 import com.google.devtools.ksp.processing.SymbolProcessorEnvironment
 import com.google.devtools.ksp.processing.SymbolProcessorProvider
 import com.google.devtools.ksp.symbol.KSAnnotated
+import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.validate
 import com.squareup.kotlinpoet.ksp.writeTo
-import io.qalipsis.api.processors.ScenarioMetadata
+import io.qalipsis.api.processors.ServiceFiles
 
 /**
  * Symbol processor registering the functions creating scenarios, in order to load them at startup.
  *
  * For each function annotated with [io.qalipsis.api.annotations.Scenario], it generates an implementation of
- * [io.qalipsis.api.scenario.ScenarioLoader] and its JSON metadata file under [ScenarioMetadata.SCENARIOS_DIR], named
- * after the loader class. The arguments of the function, and of the constructor of its class, are injected from the
- * Micronaut runtime.
+ * [io.qalipsis.api.scenario.ScenarioLoader], declared in the service file [ServiceFiles.SCENARIO_LOADERS]. The
+ * arguments of the function, and of the constructor of its class, are injected from the Micronaut runtime.
  *
  * @author Eric Jessé
  */
@@ -47,6 +47,10 @@ internal class KspScenarioProcessor(
 ) : SymbolProcessor {
 
     private val processedNames = mutableSetOf<String>()
+
+    private val loaders = mutableSetOf<String>()
+
+    private val loadersSources = mutableSetOf<KSFile>()
 
     override fun process(resolver: Resolver): List<KSAnnotated> {
         val (valid, deferred) = resolver.getSymbolsWithAnnotation(SCENARIO_ANNOTATION).partition { it.validate() }
@@ -62,12 +66,16 @@ internal class KspScenarioProcessor(
         }
         val sources = listOfNotNull(function.containingFile).toTypedArray()
         loader.file.writeTo(codeGenerator, Dependencies(false, *sources))
-        codeGenerator.createNewFileByPath(
-            Dependencies(false, *sources), "${ScenarioMetadata.SCENARIOS_DIR}/${loader.qualifiedClassName}", "json"
-        ).bufferedWriter(Charsets.UTF_8).use {
-            it.write(
-                ScenarioMetadata.json(loader.scenarioName, loader.description, loader.version, loader.qualifiedClassName)
-            )
+        loaders += loader.qualifiedClassName
+        loadersSources += sources
+    }
+
+    override fun finish() {
+        if (loaders.isNotEmpty()) {
+            // The service file aggregates all the scenarios: any change of a source reprocesses all of them.
+            codeGenerator.createNewFileByPath(
+                Dependencies(true, *loadersSources.toTypedArray()), ServiceFiles.SCENARIO_LOADERS, ""
+            ).bufferedWriter(Charsets.UTF_8).use { it.write(ServiceFiles.content(loaders)) }
         }
     }
 

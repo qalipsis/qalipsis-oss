@@ -18,8 +18,8 @@
 
 package io.qalipsis.api.scenario
 
-import io.qalipsis.api.services.ServicesFiles
 import java.time.Instant
+import java.util.ServiceLoader
 import kotlin.LazyThreadSafetyMode.SYNCHRONIZED
 
 /**
@@ -96,14 +96,10 @@ interface ScenarioFactory {
 }
 
 /**
- * Dynamically created instance of [ScenarioFactory].
+ * Instance of [ScenarioFactory] declared as service in the classpath.
  */
 private val scenarioFactory: ScenarioFactory by lazy(SYNCHRONIZED) {
-    ConfigurableScenarioSpecification::class.java.classLoader
-        .getResourceAsStream("META-INF/services/qalipsis/scenarioFactory")!!.use { stream ->
-            val scenarioFactoryClass = ServicesFiles.readFile(stream).first()
-            Class.forName(scenarioFactoryClass).getConstructor().newInstance() as ScenarioFactory
-        }
+    ServiceLoader.load(ScenarioFactory::class.java, ConfigurableScenarioSpecification::class.java.classLoader).first()
 }
 
 /**

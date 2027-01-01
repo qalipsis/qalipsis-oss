@@ -2,8 +2,7 @@
   "resources": {
     "includes": [
       { "pattern": "scenarios" },
-      { "pattern": "scenarios/.*" },
-      { "pattern": "META-INF/services/qalipsis/scenarioLoaderProviders" }
+      { "pattern": "scenarios/.*" }
     ]
   }
 }

@@ -261,7 +261,7 @@ internal class QalipsisBootstrapIntegrationTest {
     }
 
     private fun declareProvider(classpathRoot: File, provider: Class<out ScenarioLoaderProvider>) {
-        File(classpathRoot, "META-INF/services/qalipsis/scenarioLoaderProviders").apply { parentFile.mkdirs() }
+        File(classpathRoot, "META-INF/services/${ScenarioLoaderProvider::class.java.name}").apply { parentFile.mkdirs() }
             .writeText(provider.name)
     }
 

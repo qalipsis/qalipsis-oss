@@ -19,22 +19,15 @@
 package io.qalipsis.api.scenario
 
 import io.qalipsis.api.context.ScenarioName
-import io.qalipsis.api.scenario.ClasspathScenarioInitializer.Companion.SCENARIOS_DIR
-import io.qalipsis.api.services.ServicesFiles
-import java.io.File
-import java.net.JarURLConnection
-import java.net.URL
+import java.util.ServiceLoader
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Semaphore
 
 /**
  * Class in charge of initializing the scenarios from the classpath.
  *
- * Scenarios are discovered by scanning all JSON files under [SCENARIOS_DIR] in the classpath.
- * Each file is named after the fully qualified loader class (compatible with [Class.forName]),
- * with inner classes using `$` as separator instead of `.`.
- *
- * Additional scenarios are contributed by the [ScenarioLoaderProvider]s declared in the classpath.
+ * The [ScenarioLoader]s generated for the scenarios and the [ScenarioLoaderProvider]s contributing additional ones
+ * are declared as services, in the standard files `META-INF/services` loaded with [ServiceLoader].
  */
 class ClasspathScenarioInitializer : ScenarioFactory {
 
@@ -47,10 +40,6 @@ class ClasspathScenarioInitializer : ScenarioFactory {
     }
 
     companion object {
-
-        private const val SCENARIOS_DIR = "META-INF/services/qalipsis/scenarios"
-
-        private const val LOADER_PROVIDERS_FILE = "META-INF/services/qalipsis/scenarioLoaderProviders"
 
         private const val SCENARIOS_LOADERS_PACKAGE_PREFIX = "io.qalipsis.api.scenariosloader."
 
@@ -130,63 +119,25 @@ class ClasspathScenarioInitializer : ScenarioFactory {
         }
 
         /**
-         * Scans the classpath for individual scenario JSON files and instantiates the
-         * corresponding [ScenarioLoader] classes identified by the file names.
+         * Instantiates the [ScenarioLoader]s generated for the scenarios of the classpath.
          */
-        private fun loadScenariosFromClasspath(): List<ScenarioLoader> {
-            return this::class.java.classLoader.getResources(SCENARIOS_DIR)
-                .asSequence()
-                .flatMap { url -> listScenarioClassNames(url) }
-                // The same classes might be present several times in the classpath.
-                .distinct()
-                .map { className -> newInstance<ScenarioLoader>(className) }
-                .toList()
-        }
+        private fun loadScenariosFromClasspath(): List<ScenarioLoader> = loadServices(ScenarioLoader::class.java)
 
         /**
          * Collects the loaders of all the [ScenarioLoaderProvider]s declared in the classpath, with their origins.
          */
         private fun loadScenariosFromProviders(injector: Injector): Map<ScenarioLoader, String> {
-            return this::class.java.classLoader.getResources(LOADER_PROVIDERS_FILE)
-                .asSequence()
-                .flatMap { url -> ServicesFiles.readFile(url.openStream()) }
-                .distinct()
-                .flatMap { className ->
-                    newInstance<ScenarioLoaderProvider>(className).loaders(injector).map { it to "$it from $className" }
-                }
+            return loadServices(ScenarioLoaderProvider::class.java)
+                .flatMap { provider -> provider.loaders(injector).map { it to "$it from ${provider.javaClass.name}" } }
                 .toMap()
         }
 
-        @Suppress("UNCHECKED_CAST")
-        private fun <T> newInstance(className: String): T = Class.forName(className).getConstructor().newInstance() as T
-
         /**
-         * Lists the scenario loader class names found at the given classpath [URL],
-         * supporting both file-system directories and JAR entries.
+         * Instantiates the implementations of [service] declared in the classpath, once each even when a declaration
+         * is present several times.
          */
-        private fun listScenarioClassNames(url: URL): Sequence<String> {
-            return when (url.protocol) {
-                "file" -> {
-                    val dir = File(url.toURI())
-                    dir.listFiles { file -> file.name.endsWith(".json") }
-                        ?.asSequence()
-                        ?.map { it.name.removeSuffix(".json") }
-                        ?: emptySequence()
-                }
-
-                "jar" -> {
-                    val connection = url.openConnection() as JarURLConnection
-                    val prefix = connection.entryName + "/"
-                    connection.jarFile.entries().asSequence()
-                        .filter { !it.isDirectory && it.name.startsWith(prefix) && it.name.endsWith(".json") }
-                        .map { it.name.removePrefix(prefix).removeSuffix(".json") }
-                        .toList()
-                        .asSequence()
-                }
-
-                else -> emptySequence()
-            }
-        }
+        private fun <T> loadServices(service: Class<T>): List<T> =
+            ServiceLoader.load(service, this::class.java.classLoader).toList()
 
         /**
          * Recreates all the scenario specifications from the [ScenarioLoader] in the classpath.
