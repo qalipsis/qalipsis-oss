@@ -24,7 +24,8 @@ package io.qalipsis.runtime.test
 import io.aerisconsulting.catadioptre.invokeInvisible
 
 /**
- * Utils to execute scenarios in a concrete runtime.
+ * Utils to execute scenarios in a concrete runtime: in the JVM of the test, or with the native executable set in the system
+ * property `qalipsis.native-executable`. The latter only supports the declarative scenarios of the folder `scenarios`.
  *
  * @author Eric Jessé
  */
@@ -104,14 +105,11 @@ internal class ConfigurableQalipsisTestRunnerImpl : ConfigurableQalipsisTestRunn
             allArgs += scenarios.joinToString(separator = ",", transform = String::trim)
         }
 
-        allArgs += "-e"
-        allArgs += "test"
-        environments.forEach {
+        // Also adds each env with the suffix -test.
+        val allEnvironments = listOf("test") + environments.map(String::trim).flatMap { listOf(it, "$it-test") }
+        allEnvironments.forEach {
             allArgs += "-e"
-            allArgs += it.trim()
-            // Also adds each env with the suffix -test.
-            allArgs += "-e"
-            allArgs += "${it.trim()}-test"
+            allArgs += it
         }
 
         configuration.forEach {
@@ -120,10 +118,13 @@ internal class ConfigurableQalipsisTestRunnerImpl : ConfigurableQalipsisTestRunn
         }
 
         allArgs += args.toList()
-        return bootstrapClassConstructor.newInstance().invokeInvisible("start", allArgs.toTypedArray())
+        return System.getProperty(NATIVE_EXECUTABLE_PROPERTY)?.let { NativeTestProcess(it).execute(allArgs, allEnvironments) }
+            ?: bootstrapClassConstructor.newInstance().invokeInvisible("start", allArgs.toTypedArray())
     }
 
     private companion object {
+
+        const val NATIVE_EXECUTABLE_PROPERTY = "qalipsis.native-executable"
 
         /**
          * Default constructor of [io.qalipsis.runtime.bootstrap.QalipsisBootstrap], not accessible outside the module.
