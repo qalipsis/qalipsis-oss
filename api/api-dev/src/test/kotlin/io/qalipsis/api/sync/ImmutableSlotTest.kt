@@ -29,7 +29,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -48,7 +48,7 @@ internal class ImmutableSlotTest {
 
     @Test
     @Timeout(3)
-    internal fun `should block calls at start until a value is set`() = runBlockingTest {
+    internal fun `should block calls at start until a value is set`() = runTest {
         // given
         val slot = ImmutableSlot<Unit>()
         assertTrue(slot.isEmpty())
@@ -79,7 +79,7 @@ internal class ImmutableSlotTest {
 
     @Test
     @Timeout(3)
-    internal fun `should not block calls at start until a value is set`() = runBlockingTest {
+    internal fun `should not block calls at start until a value is set`() = runTest(UnconfinedTestDispatcher()) {
         // given
         val slot = ImmutableSlot<Unit>(Unit)
         assertFalse(slot.isEmpty())
@@ -109,7 +109,7 @@ internal class ImmutableSlotTest {
 
     @Test
     @Timeout(3)
-    internal fun `should throw an error when setting a value and one is already present`() = runBlockingTest {
+    internal fun `should throw an error when setting a value and one is already present`() = runTest {
         // given
         val slot = ImmutableSlot(Unit)
 
@@ -122,7 +122,7 @@ internal class ImmutableSlotTest {
 
     @Test
     @Timeout(3)
-    internal fun `should throw an error when setting the value twice`() = runBlockingTest {
+    internal fun `should throw an error when setting the value twice`() = runTest {
         // given
         val slot = ImmutableSlot<Unit>()
 
@@ -152,7 +152,7 @@ internal class ImmutableSlotTest {
 
     @Test
     @Timeout(3)
-    internal fun `should throw a timeout exception`() = runBlockingTest {
+    internal fun `should throw a timeout exception`() = runTest {
         // given
         val slot = ImmutableSlot<Unit>()
 

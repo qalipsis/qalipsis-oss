@@ -21,7 +21,7 @@
 
 package io.qalipsis.core.scenario.descriptor.schema
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.qalipsis.api.scenario.descriptor.CommonStepProperties
 import io.qalipsis.api.scenario.descriptor.PropertiesDeclaration
 import io.qalipsis.api.scenario.descriptor.PropertyDeclaration

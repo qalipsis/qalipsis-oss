@@ -87,10 +87,11 @@ internal class DeadEndStepTest {
             step.complete(ctx)
 
             //then
+            val completionTimestamp = Instant.ofEpochMilli(4353443L)
             coVerifyOnce {
                 factoryCampaignManager.notifyCompleteMinion(
                     "my-minion",
-                    Instant.ofEpochMilli(4353443L),
+                    completionTimestamp,
                     "my-campaign",
                     "my-scenario",
                     "this-is-my-dag"

@@ -23,12 +23,14 @@ package io.qalipsis.core.head.web
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.isNotNull
 import assertk.assertions.contains
 import assertk.assertions.isDataClassEqualTo
 import assertk.assertions.isEqualTo
 import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.type.Argument
+import io.micronaut.http.HttpMethod
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.MediaType
@@ -137,7 +139,7 @@ internal class DataSeriesControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(createdDataSeries)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(createdDataSeries)
         }
         confirmVerified(dataSeriesService)
     }
@@ -180,7 +182,7 @@ internal class DataSeriesControllerIntegrationTest {
         }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(createdDataSeries)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(createdDataSeries)
         }
         confirmVerified(dataSeriesService)
     }
@@ -720,7 +722,7 @@ internal class DataSeriesControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(dataSeries)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 1, listOf(dataSeries)))
         }
     }
 
@@ -810,7 +812,7 @@ internal class DataSeriesControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 2, listOf(dataSeries, dataSeries2)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 2, listOf(dataSeries, dataSeries2)))
         }
     }
 
@@ -868,7 +870,7 @@ internal class DataSeriesControllerIntegrationTest {
 
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 2, listOf(dataSeries2, dataSeries)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 2, listOf(dataSeries2, dataSeries)))
         }
     }
 
@@ -878,7 +880,7 @@ internal class DataSeriesControllerIntegrationTest {
         coJustRun { dataSeriesService.refresh() }
 
         // when
-        val response = httpClient.toBlocking().exchange(HttpRequest.PATCH("/refresh-all", null), Unit::class.java)
+        val response = httpClient.toBlocking().exchange(HttpRequest.create<Any>(HttpMethod.PATCH, "/refresh-all"), Unit::class.java)
 
 
         // then

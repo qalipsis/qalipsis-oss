@@ -21,6 +21,8 @@
 
 package io.qalipsis.core.factory.communication
 
+import io.opentelemetry.context.Context
+import io.opentelemetry.extension.kotlin.asContextElement
 import io.qalipsis.api.Executors.ORCHESTRATION_EXECUTOR_NAME
 import io.qalipsis.api.coroutines.contextualLaunch
 import io.qalipsis.api.lang.concurrentSet
@@ -80,14 +82,14 @@ abstract class ChannelSubscriber(
             val mdcContextMap = (directive as? CampaignManagementDirective)?.let {
                 mapOf("tenant" to it.tenant, "campaign" to it.campaignKey)
             } ?: emptyMap()
-            orchestrationCoroutineScope.launch(MDCContext(mdcContextMap)) {
+            orchestrationCoroutineScope.launch(MDCContext(mdcContextMap) + Context.current().asContextElement()) {
                 log.trace { "Dispatching the directive of type ${directive::class}" }
                 val eligibleListeners = directiveListeners.filter { it.accept(directive) }
                 if (eligibleListeners.isNotEmpty()) {
                     directiveRegistry.prepareAfterReceived(directive)?.let { preparedDirective ->
                         eligibleListeners.forEach { listener ->
                             log.trace { "Providing the directive of type ${directive::class} to ${listener::class}" }
-                            orchestrationCoroutineScope.contextualLaunch {
+                            orchestrationCoroutineScope.contextualLaunch(Context.current().asContextElement()) {
                                 (listener as DirectiveListener<Directive>).notify(preparedDirective)
                             }
                         }
@@ -107,7 +109,7 @@ abstract class ChannelSubscriber(
             try {
                 log.trace { "Dispatching the handshake response" }
                 handshakeResponseListeners.forEach { listener ->
-                    orchestrationCoroutineScope.launch { listener.notify(response) }
+                    orchestrationCoroutineScope.launch(Context.current().asContextElement()) { listener.notify(response) }
                 }
             } catch (e: Exception) {
                 log.error(e) { "An error occurred while processing a handshake response: $response" }

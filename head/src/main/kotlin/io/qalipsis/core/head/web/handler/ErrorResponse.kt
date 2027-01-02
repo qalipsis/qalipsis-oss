@@ -21,11 +21,16 @@
 
 package io.qalipsis.core.head.web.handler
 
+import io.qalipsis.core.web.ErrorIds
+
 /**
  * Class to transport errors to the clients.
+ *
+ * @property errorId identifier of the error in the logs, see [ErrorIds]
  */
 data class ErrorResponse(
-    val errors: Collection<String>
+    val errors: Collection<String>,
+    val errorId: String? = ErrorIds.current()
 ) {
     constructor(error: String) : this(listOf(error))
 }

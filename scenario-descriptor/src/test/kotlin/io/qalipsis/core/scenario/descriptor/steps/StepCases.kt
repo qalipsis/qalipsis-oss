@@ -154,7 +154,7 @@ internal val STEP_CASES: List<StepCase> = listOf(
         it.order().execute<Map<String, Any>, Any?> { context ->
             val input = context.receive()
             val values = (input["items"] as List<*>).flatMap { item -> listOf("$item-${input["id"]}", context.stepIterationIndex) }
-            context.sendEach(*values.toTypedArray())
+            context.sendEach(*values.toTypedArray<Any>())
         }
     },
     case("pipe-root", "- pipe:\n- map: \"'piped'\"", "piped") { it.pipe<Unit>().map { "piped" } },

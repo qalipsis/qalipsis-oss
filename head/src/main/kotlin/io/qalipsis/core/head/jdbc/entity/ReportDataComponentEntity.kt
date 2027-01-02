@@ -26,13 +26,13 @@ import io.micronaut.data.annotation.Id
 import io.micronaut.data.annotation.MappedEntity
 import io.micronaut.data.annotation.Relation
 import io.micronaut.data.annotation.Relation.Cascade
-import io.micronaut.data.jdbc.annotation.JoinColumn
-import io.micronaut.data.jdbc.annotation.JoinTable
+import io.micronaut.data.annotation.sql.JoinColumn
+import io.micronaut.data.annotation.sql.JoinTable
 import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.core.head.model.DataComponentType
-import javax.validation.Valid
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
 
 
 /**

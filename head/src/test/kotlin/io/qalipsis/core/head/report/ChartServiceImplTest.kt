@@ -25,6 +25,7 @@ import assertk.all
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotNull
+import assertk.assertions.isNull
 import assertk.assertions.prop
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
@@ -400,7 +401,7 @@ internal class ChartServiceImplTest {
                 dataSet = dataset1
                 dataSeriesDrawingIndicesByCampaign = mutableMapOf("campaign-1" to 0, "campaign-2" to 1)
             },
-            "data-series-2" to DataSeriesDrawingConfiguration(seriesIndex = 1).apply {
+            "minions.count" to DataSeriesDrawingConfiguration(seriesIndex = 1).apply {
                 color = Color(255, 100, 0)
                 dataSet = XYSeriesCollection()
                 dataSeriesDrawingIndicesByCampaign = mutableMapOf("campaign-3" to 0, "campaign-4" to 1)
@@ -418,6 +419,8 @@ internal class ChartServiceImplTest {
         assertThat(plot.datasetCount).isEqualTo(2)
         assertThat(plot.getDataset(0)).isEqualTo(dataset1)
         assertThat(plot.getDataset(1)).isEqualTo(XYSeriesCollection())
+        assertThat(plot.getRangeAxis(0).label).isNull()
+        assertThat(plot.getRangeAxis(1).label).isEqualTo("Minions count")
         assertThat(plot.getRangeAxis(0).labelPaint).isEqualTo(Color(0, 100, 0))
         assertThat(plot.getRangeAxis(1).labelPaint).isEqualTo(Color(255, 100, 0))
         assertThat(plot.getRenderer(0).getSeriesPaint(0)).isEqualTo(Color(0, 100, 0))

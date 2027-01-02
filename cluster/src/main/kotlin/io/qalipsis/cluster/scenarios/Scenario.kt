@@ -2,7 +2,7 @@ package io.qalipsis.cluster.scenarios
 
 import io.micronaut.core.annotation.Introspected
 import java.time.Instant
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  *  Model of a scenario

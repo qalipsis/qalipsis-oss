@@ -261,7 +261,7 @@ internal class QalipsisBootstrapIntegrationTest {
     }
 
     private fun declareProvider(classpathRoot: File, provider: Class<out ScenarioLoaderProvider>) {
-        File(classpathRoot, "META-INF/services/qalipsis/scenarioLoaderProviders").apply { parentFile.mkdirs() }
+        File(classpathRoot, "META-INF/services/${ScenarioLoaderProvider::class.java.name}").apply { parentFile.mkdirs() }
             .writeText(provider.name)
     }
 
@@ -329,13 +329,7 @@ internal class QalipsisBootstrapIntegrationTest {
             )
         )
         assertEquals(0, exitCode)
-        assertThat(
-            qalipsisBootstrap.applicationContext.environment.getRequiredProperty(
-                "property.test",
-                String::class.java
-            )
-        )
-            .isEqualTo(randomValue)
+        assertThat(TestPropertyRecorder.recordedValue).isEqualTo(randomValue)
     }
 
     @Test

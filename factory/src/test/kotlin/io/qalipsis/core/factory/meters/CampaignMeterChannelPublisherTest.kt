@@ -25,7 +25,7 @@ import assertk.assertThat
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isSameInstanceAs
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.mockk.coJustRun
 import io.mockk.every
 import io.mockk.impl.annotations.MockK

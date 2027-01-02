@@ -27,7 +27,7 @@ import assertk.assertions.hasSize
 import assertk.assertions.index
 import assertk.assertions.isBetween
 import assertk.assertions.isEqualTo
-import assertk.assertions.isGreaterThan
+import assertk.assertions.isGreaterThanOrEqualTo
 import assertk.assertions.isLessThan
 import assertk.assertions.isNotEmpty
 import assertk.assertions.isNotNull
@@ -75,8 +75,9 @@ abstract class AbstractDeploymentIntegrationTest {
                 prop(ScenarioReport::scenarioName).isEqualTo("deployment-test")
                 prop(ScenarioReport::start).isBetween(before, after)
                 prop(ScenarioReport::end).isNotNull().isBetween(before, after)
+                // The report shows the duration in seconds: a fast execution lasts 0s.
                 prop(ScenarioReport::duration).isNotNull().all {
-                    isGreaterThan(Duration.ZERO)
+                    isGreaterThanOrEqualTo(Duration.ZERO)
                     isLessThan(Duration.between(before, after))
                 }
                 prop(ScenarioReport::startedMinions).isEqualTo(500)

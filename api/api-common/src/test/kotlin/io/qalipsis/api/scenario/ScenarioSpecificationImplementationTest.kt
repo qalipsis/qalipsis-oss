@@ -33,7 +33,7 @@ import io.qalipsis.api.steps.SingletonConfiguration
 import io.qalipsis.api.steps.SingletonStepSpecification
 import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.test.mockk.relaxedMockk
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -48,7 +48,7 @@ internal class ScenarioSpecificationImplementationTest {
 
     @Test
     @Timeout(3)
-    internal fun `should register step with a name`() = runBlockingTest {
+    internal fun `should register step with a name`() = runTest {
         val scenario = ScenarioSpecificationImplementation("my-scenario")
         val step = TestStep()
         step.scenario = scenario

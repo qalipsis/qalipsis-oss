@@ -18,46 +18,31 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     `java-test-fixtures`
 }
 
 description = "QALIPSIS API Kotlin DSL"
 
-kapt {
-    useBuildCache = false
-}
-
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "io.qalipsis.api.annotations.Spec"
-    )
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-kapt.useBuildCache = false
-
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
-    compileOnly("org.graalvm.nativeimage:svm")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
 
     implementation(project(":qalipsis-api-dev"))
     implementation("cool.graph:cuid-java")
-    implementation("javax.annotation:javax.annotation-api")
+    implementation("jakarta.annotation:jakarta.annotation-api")
     implementation("io.micronaut:micronaut-inject-java")
-    implementation("io.micronaut:micronaut-validation")
+    implementation("io.micronaut.validation:micronaut-validation")
 
     // Required to make the scenario projects build.
     api("io.micronaut:micronaut-runtime")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
-    kapt("io.micronaut:micronaut-graal")
-    kapt("io.aeris-consulting:catadioptre-annotations")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
 
     testImplementation(project(":qalipsis-test"))
     testImplementation(testFixtures(project(":qalipsis-api-common")))

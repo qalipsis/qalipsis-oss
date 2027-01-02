@@ -31,67 +31,61 @@ import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.PropertySource
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.qalipsis.core.configuration.ExecutionEnvironments
-import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import java.time.Duration
 
-internal class RedisMetersConfigurationIntegrationTest {
+@MicronautTest(
+    environments = [ExecutionEnvironments.FACTORY, ExecutionEnvironments.REDIS],
+    packages = ["io.qalipsis.core.factory.redis.meters"],
+    startApplication = false
+)
+internal class RedisMetersConfigurationDefaultConfigurationIntegrationTest {
 
-    @MicronautTest(
-        environments = [ExecutionEnvironments.FACTORY, ExecutionEnvironments.REDIS],
-        packages = ["io.qalipsis.core.factory.redis.meters"],
-        startApplication = false
-    )
-    @Nested
-    inner class DefaultConfiguration {
-
-        @Test
-        @Timeout(10)
-        fun `given the redis environment when no property is set then the configuration has the default values`(
-            configuration: RedisMetersConfiguration,
-        ) {
-            assertThat(configuration).all {
-                prop(RedisMetersConfiguration::enabled).isTrue()
-                prop(RedisMetersConfiguration::linger).isEqualTo(Duration.ofSeconds(1))
-                prop(RedisMetersConfiguration::finalTimeout).isEqualTo(Duration.ofSeconds(10))
-                prop(RedisMetersConfiguration::keysTtl).isEqualTo(Duration.ofMinutes(1))
-                prop(RedisMetersConfiguration::registryTtl).isEqualTo(Duration.ofHours(24))
-                prop(RedisMetersConfiguration::shardedPubSub).isTrue()
-                prop(RedisMetersConfiguration::shards).isEqualTo(16)
-            }
+    @Test
+    @Timeout(10)
+    fun `given the redis environment when no property is set then the configuration has the default values`(
+        configuration: RedisMetersConfiguration,
+    ) {
+        assertThat(configuration).all {
+            prop(RedisMetersConfiguration::enabled).isTrue()
+            prop(RedisMetersConfiguration::linger).isEqualTo(Duration.ofSeconds(1))
+            prop(RedisMetersConfiguration::finalTimeout).isEqualTo(Duration.ofSeconds(10))
+            prop(RedisMetersConfiguration::keysTtl).isEqualTo(Duration.ofMinutes(1))
+            prop(RedisMetersConfiguration::registryTtl).isEqualTo(Duration.ofHours(24))
+            prop(RedisMetersConfiguration::shardedPubSub).isTrue()
+            prop(RedisMetersConfiguration::shards).isEqualTo(16)
         }
     }
+}
 
-    @MicronautTest(
-        environments = [ExecutionEnvironments.FACTORY, ExecutionEnvironments.REDIS],
-        packages = ["io.qalipsis.core.factory.redis.meters"],
-        startApplication = false
-    )
-    @PropertySource(
-        Property(name = "meters.redis.enabled", value = "false"),
-        Property(name = "meters.redis.linger", value = "500ms"),
-        Property(name = "meters.redis.final-timeout", value = "20s"),
-        Property(name = "meters.redis.keys-ttl", value = "2m"),
-        Property(name = "meters.redis.registry-ttl", value = "12h"),
-        Property(name = "meters.redis.sharded-pub-sub", value = "false"),
-        Property(name = "meters.redis.shards", value = "8"),
-    )
-    @Nested
-    inner class CustomConfiguration {
+@MicronautTest(
+    environments = [ExecutionEnvironments.FACTORY, ExecutionEnvironments.REDIS],
+    packages = ["io.qalipsis.core.factory.redis.meters"],
+    startApplication = false
+)
+@PropertySource(
+    Property(name = "meters.redis.enabled", value = "false"),
+    Property(name = "meters.redis.linger", value = "500ms"),
+    Property(name = "meters.redis.final-timeout", value = "20s"),
+    Property(name = "meters.redis.keys-ttl", value = "2m"),
+    Property(name = "meters.redis.registry-ttl", value = "12h"),
+    Property(name = "meters.redis.sharded-pub-sub", value = "false"),
+    Property(name = "meters.redis.shards", value = "8"),
+)
+internal class RedisMetersConfigurationCustomConfigurationIntegrationTest {
 
-        @Test
-        @Timeout(10)
-        fun `given the properties when creating the configuration then they are bound`(configuration: RedisMetersConfiguration) {
-            assertThat(configuration).all {
-                prop(RedisMetersConfiguration::enabled).isFalse()
-                prop(RedisMetersConfiguration::linger).isEqualTo(Duration.ofMillis(500))
-                prop(RedisMetersConfiguration::finalTimeout).isEqualTo(Duration.ofSeconds(20))
-                prop(RedisMetersConfiguration::keysTtl).isEqualTo(Duration.ofMinutes(2))
-                prop(RedisMetersConfiguration::registryTtl).isEqualTo(Duration.ofHours(12))
-                prop(RedisMetersConfiguration::shardedPubSub).isFalse()
-                prop(RedisMetersConfiguration::shards).isEqualTo(8)
-            }
+    @Test
+    @Timeout(10)
+    fun `given the properties when creating the configuration then they are bound`(configuration: RedisMetersConfiguration) {
+        assertThat(configuration).all {
+            prop(RedisMetersConfiguration::enabled).isFalse()
+            prop(RedisMetersConfiguration::linger).isEqualTo(Duration.ofMillis(500))
+            prop(RedisMetersConfiguration::finalTimeout).isEqualTo(Duration.ofSeconds(20))
+            prop(RedisMetersConfiguration::keysTtl).isEqualTo(Duration.ofMinutes(2))
+            prop(RedisMetersConfiguration::registryTtl).isEqualTo(Duration.ofHours(12))
+            prop(RedisMetersConfiguration::shardedPubSub).isFalse()
+            prop(RedisMetersConfiguration::shards).isEqualTo(8)
         }
     }
 }

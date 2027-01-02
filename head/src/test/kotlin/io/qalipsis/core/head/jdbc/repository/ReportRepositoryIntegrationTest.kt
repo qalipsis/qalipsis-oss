@@ -49,7 +49,7 @@ import io.qalipsis.core.head.report.DataType
 import io.qalipsis.core.head.report.SharingMode
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import io.micronaut.data.exceptions.DataAccessException
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.toList
@@ -295,7 +295,7 @@ internal class ReportRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         )
 
         // when
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             reportRepository.save(
                 ReportEntity(
                     reference = "my-report-2",
@@ -325,7 +325,7 @@ internal class ReportRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         )
 
         // when
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             reportRepository.save(
                 ReportEntity(
                     reference = "report-ref",
@@ -551,7 +551,7 @@ internal class ReportRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         assertThat(reportRepository.findAll().count()).isEqualTo(1)
 
         // when
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             userRepository.deleteById(creator.id)
         }
 

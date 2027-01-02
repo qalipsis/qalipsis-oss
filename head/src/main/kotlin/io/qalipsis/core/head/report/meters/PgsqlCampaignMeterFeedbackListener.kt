@@ -23,7 +23,7 @@ package io.qalipsis.core.head.report.meters
 
 import io.micronaut.context.annotation.Requirements
 import io.micronaut.context.annotation.Requires
-import io.micronaut.transaction.jdbc.DelegatingDataSource
+import io.micronaut.data.connection.jdbc.advice.DelegatingDataSource
 import io.qalipsis.api.config.MetersConfig.EXPORT_CONFIGURATION
 import io.qalipsis.core.configuration.ExecutionEnvironments.TRANSIENT
 import jakarta.inject.Named

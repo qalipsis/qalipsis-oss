@@ -38,7 +38,7 @@ import javax.lang.model.element.VariableElement
 import javax.lang.model.type.DeclaredType
 import javax.lang.model.type.TypeMirror
 import javax.tools.Diagnostic.Kind.ERROR
-import javax.validation.constraints.NotNull
+import jakarta.validation.constraints.NotNull
 
 /**
  * Facility class to generate a [TypeSpec] representing a class with the scenario metadata and supplier.
@@ -161,7 +161,7 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
                 "The scenario name on the function $qualifiedMethodName is empty"
             )
         }
-        if (!scenarioName.matches(SCENARIO_NAME_VALIDATION_REGEX)) {
+        if (!scenarioName.matches(ScenarioMetadata.SCENARIO_NAME_VALIDATION_REGEX)) {
             messager.printMessage(
                 ERROR,
                 "The scenario name '$scenarioName' on the function $qualifiedMethodName is not a valid kebab-case string"
@@ -170,7 +170,7 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
         val description = scenario.description.trim().takeIf(String::isNotBlank)
         scenarioDescription = description ?: ""
         scenarioVersion =
-            scenario.version.takeIf(String::isNotBlank) ?: createVersion()
+            scenario.version.takeIf(String::isNotBlank) ?: ScenarioMetadata.createVersion()
 
         return this.overrideNameProvider(scenarioName)
             .overrideDescriptionProvider(description)
@@ -286,8 +286,6 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
         }
     }
 
-    private fun createVersion() = "0.${(System.currentTimeMillis() / 1000) - QALIPSIS_EPOCH}"
-
     private fun TypeSpec.Builder.overrideNameProvider(scenarioName: String): TypeSpec.Builder {
         val method = MethodSpec.methodBuilder("getName")
             .addAnnotation(Override::class.java)
@@ -335,16 +333,6 @@ new ${executableMethod.scenarioClass.qualifiedName}(${addConstructorParameters(e
     }
 
     private companion object {
-
-        /**
-         * EPOCH for QALIPSIS, to create new version.
-         */
-        const val QALIPSIS_EPOCH = 1704067200
-
-        /**
-         * Validation rule for kebab-case scenario names.
-         */
-        val SCENARIO_NAME_VALIDATION_REGEX = Regex("^[-a-z0-9-]+$")
 
         /**
          * Supertype of injector for properties and dependencies.

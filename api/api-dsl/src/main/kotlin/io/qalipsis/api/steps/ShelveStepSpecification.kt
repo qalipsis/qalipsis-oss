@@ -19,7 +19,7 @@
 package io.qalipsis.api.steps
 
 import io.micronaut.core.annotation.Introspected
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Specification for a [io.qalipsis.core.factory.steps.ShelveStep].

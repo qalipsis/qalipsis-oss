@@ -12,6 +12,7 @@ import io.mockk.coEvery
 import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.feedbacks.CampaignManagementFeedback
@@ -36,7 +37,8 @@ internal class DistributedDelayedFeedbackManagerIntegrationTest {
     @MockK
     lateinit var headChannel: HeadChannel
 
-    @MockK
+    // Relaxed, since Micronaut binds the configuration properties to the replacing bean.
+    @RelaxedMockK
     lateinit var configuration: HeadConfiguration
 
     @MockK

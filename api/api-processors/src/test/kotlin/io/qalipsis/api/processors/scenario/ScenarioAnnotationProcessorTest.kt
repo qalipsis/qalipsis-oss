@@ -42,11 +42,10 @@ import io.qalipsis.api.scenario.Secret
 import io.qalipsis.test.mockk.relaxedMockk
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
-import java.io.File
-import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.time.Instant
 import java.util.Optional
+import java.util.ServiceLoader
 import java.util.function.Supplier
 
 /**
@@ -58,52 +57,27 @@ internal class ScenarioAnnotationProcessorTest {
      * Verified methods are from the class [ScenarioClass].
      */
     @Test
-    internal fun `annotated methods should have been listed at compilation time`() {
-        val scenariosUrl = this.javaClass.classLoader.getResource("META-INF/services/qalipsis/scenarios")
-        Assertions.assertNotNull(scenariosUrl)
+    internal fun `annotated methods should have been declared as services at compilation time`() {
+        val loaders = createScenariosLoader().associateBy { it.javaClass.name }
 
-        val scenariosDir = File(scenariosUrl!!.toURI())
-        val jsonFiles = scenariosDir.listFiles { file -> file.name.endsWith(".json") }!!
-            .associate { it.name.removeSuffix(".json") to it.readText(StandardCharsets.UTF_8) }
-
-        Assertions.assertEquals(3, jsonFiles.size)
-
-        // Verify file names correspond to the loader class names.
-        assertThat(jsonFiles.keys).containsOnly(
+        assertThat(loaders.keys).containsOnly(
             "io.qalipsis.api.scenariosloader.ScenarioClassKt\$\$aMethodOutsideAClass",
             "io.qalipsis.api.scenariosloader.ScenarioClass\$\$aMethodInsideAClass",
             "io.qalipsis.api.scenariosloader.ScenarioDeclaration\$\$aMethodInsideAnObject"
         )
-
-        // Verify JSON content of each scenario file.
-        val outsideAClass = jsonFiles["io.qalipsis.api.scenariosloader.ScenarioClassKt\$\$aMethodOutsideAClass"]!!
-        assertThat(outsideAClass).all {
-            transform { it.contains(""""name": "a-method-outside-a-class"""") }.isEqualTo(true)
-            transform { it.contains(""""description": "Scenario in a file"""") }.isEqualTo(true)
-            transform { it.contains(""""version": "0.1"""") }.isEqualTo(true)
-            transform { it.contains(""""loader": "io.qalipsis.api.scenariosloader.ScenarioClassKt${'$'}${'$'}aMethodOutsideAClass"""") }.isEqualTo(
-                true
-            )
+        assertThat(loaders.getValue("io.qalipsis.api.scenariosloader.ScenarioClassKt\$\$aMethodOutsideAClass")).all {
+            prop(ScenarioLoader::name).isEqualTo("a-method-outside-a-class")
+            prop(ScenarioLoader::description).isEqualTo("Scenario in a file")
+            prop(ScenarioLoader::version).isEqualTo("0.1")
         }
-
-        val insideAClass = jsonFiles["io.qalipsis.api.scenariosloader.ScenarioClass\$\$aMethodInsideAClass"]!!
-        assertThat(insideAClass).all {
-            transform { it.contains(""""name": "a-method-inside-a-class"""") }.isEqualTo(true)
-            transform { it.contains(""""description": "Scenario in a class"""") }.isEqualTo(true)
-            transform { it.contains(""""version": "0.2.3"""") }.isEqualTo(true)
-            transform { it.contains(""""loader": "io.qalipsis.api.scenariosloader.ScenarioClass${'$'}${'$'}aMethodInsideAClass"""") }.isEqualTo(
-                true
-            )
+        assertThat(loaders.getValue("io.qalipsis.api.scenariosloader.ScenarioClass\$\$aMethodInsideAClass")).all {
+            prop(ScenarioLoader::name).isEqualTo("a-method-inside-a-class")
+            prop(ScenarioLoader::description).isEqualTo("Scenario in a class")
+            prop(ScenarioLoader::version).isEqualTo("0.2.3")
         }
-
-        val insideAnObject = jsonFiles["io.qalipsis.api.scenariosloader.ScenarioDeclaration\$\$aMethodInsideAnObject"]!!
-        assertThat(insideAnObject).all {
-            transform { it.contains(""""name": "a-method-inside-an-object"""") }.isEqualTo(true)
-            transform { it.contains(""""description": """"") }.isEqualTo(true)
-            transform { it.contains(""""version": "1.34"""") }.isEqualTo(true)
-            transform { it.contains(""""loader": "io.qalipsis.api.scenariosloader.ScenarioDeclaration${'$'}${'$'}aMethodInsideAnObject"""") }.isEqualTo(
-                true
-            )
+        assertThat(loaders.getValue("io.qalipsis.api.scenariosloader.ScenarioDeclaration\$\$aMethodInsideAnObject")).all {
+            prop(ScenarioLoader::name).isEqualTo("a-method-inside-an-object")
+            prop(ScenarioLoader::version).isEqualTo("1.34")
         }
     }
 
@@ -257,13 +231,6 @@ internal class ScenarioAnnotationProcessorTest {
     /**
      * Loads the scenarios and inject the relevant resources.
      */
-    private fun createScenariosLoader(): Collection<ScenarioLoader> {
-        val scenariosUrl = this.javaClass.classLoader.getResource("META-INF/services/qalipsis/scenarios")!!
-        val scenariosDir = File(scenariosUrl.toURI())
-        return scenariosDir.listFiles { file -> file.name.endsWith(".json") }!!
-            .map { file ->
-                val loaderClass = file.name.removeSuffix(".json")
-                Class.forName(loaderClass).getConstructor().newInstance() as ScenarioLoader
-            }
-    }
+    private fun createScenariosLoader(): Collection<ScenarioLoader> =
+        ServiceLoader.load(ScenarioLoader::class.java, this.javaClass.classLoader).toList()
 }

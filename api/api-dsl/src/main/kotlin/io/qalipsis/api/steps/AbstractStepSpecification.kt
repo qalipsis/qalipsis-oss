@@ -24,9 +24,9 @@ import io.qalipsis.api.context.StepName
 import io.qalipsis.api.retry.RetryPolicy
 import io.qalipsis.api.scenario.StepSpecificationRegistry
 import java.time.Duration
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.NotNull
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Positive
 
 /**
  * Generic specification for the step specifications. The actual operations are added by extensions.

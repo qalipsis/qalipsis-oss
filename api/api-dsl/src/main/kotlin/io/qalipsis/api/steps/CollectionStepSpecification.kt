@@ -22,7 +22,7 @@ import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.constraints.PositiveDuration
 import io.qalipsis.api.lang.isLongerThan
 import java.time.Duration
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.PositiveOrZero
 
 /**
  * Specification for a [io.qalipsis.core.factory.steps.CollectionStep].

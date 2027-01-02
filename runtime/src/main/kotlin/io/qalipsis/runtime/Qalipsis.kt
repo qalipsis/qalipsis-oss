@@ -35,7 +35,13 @@ object Qalipsis {
 
     @JvmStatic
     fun main(args: Array<String>) {
+        if (System.getProperty(JAVA_HOME) == null) {
+            // A native executable has no Java home, but the JDK requires one to look for the fonts of the PDF reports.
+            System.setProperty(JAVA_HOME, System.getProperty("user.dir"))
+        }
         qalipsisBootstrap = QalipsisBootstrap()
         exitProcess(qalipsisBootstrap.start(args))
     }
+
+    private const val JAVA_HOME = "java.home"
 }

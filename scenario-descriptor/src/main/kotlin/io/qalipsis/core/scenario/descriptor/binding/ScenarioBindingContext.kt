@@ -42,7 +42,7 @@ import io.qalipsis.api.steps.StepMonitoringConfiguration
 import io.qalipsis.api.steps.StepSpecification
 import java.util.Collections
 import java.util.IdentityHashMap
-import javax.validation.Validator
+import jakarta.validation.Validator
 
 /**
  * [BindingContext] of a single scenario.

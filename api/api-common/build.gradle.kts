@@ -19,25 +19,17 @@
 plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     `java-test-fixtures`
 }
 
 description = "QALIPSIS API - Common module"
 
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around"
-    )
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-kapt.useBuildCache = false
-
 dependencies {
-    compileOnly("org.graalvm.nativeimage:svm")
     compileOnly("io.swagger.core.v3:swagger-annotations")
+    compileOnly("com.fasterxml.jackson.core:jackson-annotations")
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-json")
     compileOnly("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
@@ -48,16 +40,16 @@ dependencies {
     api(project(":qalipsis-api-dsl"))
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core")
     api("io.micronaut:micronaut-inject-java")
-    api("javax.annotation:javax.annotation-api")
-    api("io.micronaut:micronaut-validation")
+    api("jakarta.annotation:jakarta.annotation-api")
+    api("io.micronaut.validation:micronaut-validation")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
-    kapt("io.micronaut:micronaut-graal")
-    kapt("io.aeris-consulting:catadioptre-annotations")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
 
     implementation("cool.graph:cuid-java")
+    implementation("tools.jackson.core:jackson-databind")
     implementation("com.google.guava:guava")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-core-jvm")
     implementation("org.apache.commons:commons-text:1.11.0")

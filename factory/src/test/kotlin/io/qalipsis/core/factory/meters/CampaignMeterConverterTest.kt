@@ -23,7 +23,7 @@ package io.qalipsis.core.factory.meters
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.databind.ObjectMapper
 import io.qalipsis.api.meters.DistributionMeasurementMetric
 import io.qalipsis.api.meters.Measurement
 import io.qalipsis.api.meters.Meter

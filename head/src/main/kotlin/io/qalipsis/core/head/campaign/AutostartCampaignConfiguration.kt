@@ -31,9 +31,9 @@ import io.qalipsis.api.context.CampaignKey
 import io.qalipsis.api.context.ScenarioName
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import java.time.Duration
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.PositiveOrZero
 
 /**
  * Configuration of a campaign to start. When the environment [ExecutionEnvironments.AUTOSTART] is active,

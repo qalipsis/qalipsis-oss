@@ -7,6 +7,7 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
+import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.mockk
 import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.feedbacks.CampaignManagementFeedback
@@ -28,7 +29,8 @@ internal class InMemoryDelayedFeedbackManagerIntegrationTest {
     @MockK
     lateinit var headChannel: HeadChannel
 
-    @MockK
+    // Relaxed, since Micronaut binds the configuration properties to the replacing bean.
+    @RelaxedMockK
     lateinit var configuration: HeadConfiguration
 
     @Inject

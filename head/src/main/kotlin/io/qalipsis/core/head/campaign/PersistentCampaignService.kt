@@ -156,7 +156,7 @@ class PersistentCampaignService(
         // the start is null for the campaigns that never started, and the database would list them first.
         val sorting = sort?.takeIf(String::isNotBlank)?.let { SortingUtil.sort(CampaignEntity::class, it) }
             ?: Sort.of(Sort.Order.desc(CampaignEntity::creation.name))
-        val pageable = Pageable.from(page, size, sorting)
+        val pageable = Pageable.from(page, size, SortingUtil.columnNames(sorting, "campaign_entity_"))
 
         val entitiesPage = if (filters.isNotEmpty()) {
             campaignRepository.findAll(

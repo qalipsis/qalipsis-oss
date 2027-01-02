@@ -21,25 +21,13 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
     kotlin("plugin.allopen")
     `java-test-fixtures`
-    id("me.champeau.jmh") version "0.7.2"
+    id("me.champeau.jmh") version "0.7.4"
 }
 
 description = "QALIPSIS declarative scenarios"
-
-allOpen {
-    annotations(
-        "jakarta.inject.Singleton",
-        "org.openjdk.jmh.annotations.State"
-    )
-}
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
 
 jmh {
     includeTests.set(true)
@@ -73,13 +61,12 @@ dependencies {
     implementation("dev.cel:runtime")
     implementation("com.google.re2j:re2j")
     implementation("io.micronaut:micronaut-core")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
-    implementation("io.micronaut:micronaut-validation")
+    implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.dataformat:jackson-dataformat-yaml")
+    implementation("io.micronaut.validation:micronaut-validation")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
 
     testFixturesImplementation(platform(project(":qalipsis-dev-platform")))
     testFixturesImplementation(project(":qalipsis-shared"))
@@ -93,7 +80,7 @@ dependencies {
     testRuntimeOnly(project(":qalipsis-head"))
     testRuntimeOnly(project(":qalipsis-factory"))
 
-    kaptTest(platform(project(":qalipsis-dev-platform")))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest(project(":qalipsis-api-processors"))
+    kspTest(platform(project(":qalipsis-dev-platform")))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest(project(":qalipsis-api-processors"))
 }

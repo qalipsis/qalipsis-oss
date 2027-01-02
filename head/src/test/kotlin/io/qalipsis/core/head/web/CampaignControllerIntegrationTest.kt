@@ -23,6 +23,7 @@ package io.qalipsis.core.head.web
 
 import assertk.all
 import assertk.assertThat
+import assertk.assertions.isNotNull
 import assertk.assertions.contains
 import assertk.assertions.containsOnly
 import assertk.assertions.isDataClassEqualTo
@@ -31,6 +32,7 @@ import assertk.assertions.prop
 import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.PropertySource
 import io.micronaut.core.type.Argument
+import io.micronaut.http.HttpMethod
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.client.HttpClient
@@ -264,7 +266,7 @@ internal class CampaignControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.response.getBody(String::class.java).get()
+                it.response.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"campaign.name","message":"size must be between 3 and 300"}]}""")
         }
         confirmVerified(
@@ -388,7 +390,7 @@ internal class CampaignControllerIntegrationTest {
         coVerifyOnce { campaignService.search(Defaults.TENANT, emptyList(), null, 0, 20, emptyList()) }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
         }
         confirmVerified(
             campaignService,
@@ -441,7 +443,7 @@ internal class CampaignControllerIntegrationTest {
         coVerifyOnce { campaignService.search(Defaults.TENANT, listOf("an*", "other"), null, 0, 20, emptyList()) }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
         }
         confirmVerified(
             campaignService,
@@ -497,7 +499,7 @@ internal class CampaignControllerIntegrationTest {
         coVerifyOnce { campaignService.search(Defaults.TENANT, listOf("campaign"), "name", 0, 20, emptyList()) }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 1, listOf(campaign)))
         }
         confirmVerified(
             campaignService,
@@ -512,7 +514,7 @@ internal class CampaignControllerIntegrationTest {
     @Test
     fun `should successfully abort the campaign`() {
         // given
-        val abortRequest = HttpRequest.POST("/first_campaign/abort", null)
+        val abortRequest = HttpRequest.create<Any>(HttpMethod.POST, "/first_campaign/abort")
 
         // when
         val response = httpClient.toBlocking().exchange(abortRequest, Unit::class.java)
@@ -538,7 +540,7 @@ internal class CampaignControllerIntegrationTest {
     @Test
     fun `should successfully abort the campaign hard`() {
         // given
-        val abortRequest = HttpRequest.POST("/first_campaign/abort?hard=true", null)
+        val abortRequest = HttpRequest.create<Any>(HttpMethod.POST, "/first_campaign/abort?hard=true")
 
         // when
         val response = httpClient.toBlocking().exchange(abortRequest, Unit::class.java)
@@ -892,7 +894,7 @@ internal class CampaignControllerIntegrationTest {
             )
         )
         val runningCampaign = RunningCampaign(tenant = "my-tenant", key = "my-campaign-new")
-        val replayRequest = HttpRequest.POST("/my-campaign/replay", null)
+        val replayRequest = HttpRequest.create<Any>(HttpMethod.POST, "/my-campaign/replay")
         coEvery {
             campaignExecutor.replay(Defaults.TENANT, Defaults.USERNAME, "my-campaign")
         } returns runningCampaign
@@ -943,7 +945,7 @@ internal class CampaignControllerIntegrationTest {
         }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(campaignConfiguration)
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(campaignConfiguration)
         }
         confirmVerified(
             campaignService,
@@ -1072,7 +1074,7 @@ internal class CampaignControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.response.getBody(String::class.java).get()
+                it.response.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"configuration.name","message":"size must be between 3 and 300"}]}""")
         }
         confirmVerified(
@@ -1247,7 +1249,7 @@ internal class CampaignControllerIntegrationTest {
         coVerifyOnce { campaignService.search(Defaults.TENANT, emptyList(), null, 0, 20, listOf(SUCCESSFUL)) }
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.OK)
-            transform("body") { it.body() }.isDataClassEqualTo(Page(0, 1, 1, listOf(campaign2)))
+            transform("body") { it.body() }.isNotNull().isDataClassEqualTo(Page(0, 1, 1, listOf(campaign2)))
         }
         confirmVerified(
             campaignService,

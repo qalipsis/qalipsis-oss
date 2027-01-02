@@ -27,6 +27,9 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
          http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.4.xsd">
     <changeSet id="00" author="pbril">
+        <!-- The checksum set by fix-create-tenant-liquibase-check-sum.xml, then the one computed by Liquibase 5. -->
+        <validCheckSum>8:8ac1c49fe76addadd69f83538471136d</validCheckSum>
+        <validCheckSum>8:7677208c28c34857b4f3e945bc239a29</validCheckSum>
         <createSequence sequenceName="tenant_seq" schemaName="qalipsis"/>
         <createTable tableName="tenant" schemaName="qalipsis">
             <column name="id" type="BIGINT" valueSequenceNext="tenant_seq">

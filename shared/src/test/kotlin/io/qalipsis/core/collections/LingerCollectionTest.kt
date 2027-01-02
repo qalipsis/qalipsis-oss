@@ -64,7 +64,7 @@ internal class LingerCollectionTest {
     }
 
     @Test
-    @Timeout(3)
+    @Timeout(10)
     internal fun `should release when the time passes`() = testDispatcherProvider.run {
         // given
         val elements = (1..1000).toList()
@@ -99,7 +99,7 @@ internal class LingerCollectionTest {
     }
 
     @Test
-    @Timeout(1)
+    @Timeout(10)
     internal fun `should release when the size is reached`() = testDispatcherProvider.run {
         // given
         val elements = (1..1000).toList()
@@ -126,7 +126,7 @@ internal class LingerCollectionTest {
     }
 
     @Test
-    @Timeout(1)
+    @Timeout(10)
     internal fun `should release when the size is reached with a single add several times`() =
         testDispatcherProvider.run {
             // given

@@ -33,15 +33,15 @@ import io.lettuce.core.ExperimentalLettuceCoroutinesApi
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.qalipsis.api.report.ReportMessageSeverity
 import io.qalipsis.core.configuration.ExecutionEnvironments
-import io.qalipsis.core.factory.redis.catadioptre.flush
 import io.qalipsis.core.redis.AbstractRedisIntegrationTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
+import io.qalipsis.test.lang.coInvokeOnKotlinClass
 import jakarta.inject.Inject
+import java.util.concurrent.TimeoutException
 import kotlinx.coroutines.flow.toList
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.util.concurrent.TimeoutException
 
 @ExperimentalLettuceCoroutinesApi
 @MicronautTest(environments = [ExecutionEnvironments.REDIS, ExecutionEnvironments.FACTORY], startApplication = false)
@@ -285,7 +285,7 @@ internal class RedisCampaignReportLiveStateRegistryIntegrationTest : AbstractRed
         assertThat(redisCoroutinesCommands.hget("my-campaign-report:my-scenario-1", "__started-minions")).isNull()
 
         // when
-        registry.flush()
+        registry.coInvokeOnKotlinClass<Unit>("flush")
 
         // then the aggregated values are pushed at once.
         assertThat(
@@ -300,12 +300,12 @@ internal class RedisCampaignReportLiveStateRegistryIntegrationTest : AbstractRed
     }
 
     private suspend fun getCounter(key: String, field: String): Int? {
-        registry.flush()
+        registry.coInvokeOnKotlinClass<Unit>("flush")
         return redisCoroutinesCommands.hget(key, field)?.toInt()
     }
 
     private suspend fun getCounters(key: String): Map<String, Int?> {
-        registry.flush()
+        registry.coInvokeOnKotlinClass<Unit>("flush")
         return redisCoroutinesCommands.hgetall(key).toList().associate { it.key to it.value?.toIntOrNull() }
     }
 

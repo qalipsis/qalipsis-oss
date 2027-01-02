@@ -41,6 +41,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import java.time.Duration
 import java.util.concurrent.Callable
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
@@ -57,7 +58,7 @@ internal class FactoryDeploymentIntegrationTest : AbstractDeploymentIntegrationT
     internal fun `should start factory and wait for the handshake response`() {
         // when
         val qalipsisBootstrap = QalipsisBootstrap()
-        val exitCodeFuture = CompletableFuture.supplyAsync {
+        val exitCodeFuture = CompletableFuture.supplyAsync({
             qalipsisBootstrap.start(
                 arrayOf(
                     "factory",
@@ -65,7 +66,7 @@ internal class FactoryDeploymentIntegrationTest : AbstractDeploymentIntegrationT
                     "redis.uri=${REDIS_CONTAINER.testProperties()["redis.uri"]}"
                 )
             )
-        }
+        }, FACTORY_EXECUTOR)
 
         // then
         await.await("Await for the application context to be initialized")
@@ -116,7 +117,7 @@ internal class FactoryDeploymentIntegrationTest : AbstractDeploymentIntegrationT
     @Test
     internal fun `should start factory and remain active after the handshake timeout in normal mode`() {
         // when
-        val exitCodeFuture = CompletableFuture.supplyAsync {
+        val exitCodeFuture = CompletableFuture.supplyAsync({
             QalipsisBootstrap().start(
                 arrayOf(
                     "factory",
@@ -127,7 +128,7 @@ internal class FactoryDeploymentIntegrationTest : AbstractDeploymentIntegrationT
                     "-c", "dry-run.enabled=false"
                 )
             )
-        }
+        }, FACTORY_EXECUTOR)
 
         // then
         assertThrows<TimeoutException> { exitCodeFuture.get(8, TimeUnit.SECONDS) }
@@ -156,6 +157,12 @@ internal class FactoryDeploymentIntegrationTest : AbstractDeploymentIntegrationT
         @JvmStatic
         @Container
         val REDIS_CONTAINER = RedisRuntimeConfiguration.createContainer()
+
+        /**
+         * Factories that keep running after their test must not occupy the common pool, which the factories use
+         * themselves and has a single thread on a runner with two processors.
+         */
+        private val FACTORY_EXECUTOR = Executors.newThreadPerTaskExecutor(Thread.ofPlatform().daemon().factory())
 
     }
 }

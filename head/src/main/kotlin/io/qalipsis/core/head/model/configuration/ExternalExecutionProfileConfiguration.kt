@@ -7,9 +7,9 @@ import io.qalipsis.api.executionprofile.CompletionMode
 import io.qalipsis.core.executionprofile.PercentageStage
 import io.qalipsis.core.executionprofile.Stage
 import io.swagger.v3.oas.annotations.media.Schema
-import javax.validation.Valid
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.Positive
+import jakarta.validation.Valid
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Positive
 
 /**
  * Interface of execution profile configuration.

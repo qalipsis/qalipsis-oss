@@ -48,7 +48,7 @@ import java.util.IdentityHashMap
  */
 internal class NodeConverter(
     private val engine: ExpressionEngine,
-    private val conversionService: ConversionService<*>,
+    private val conversionService: ConversionService,
     private val configuration: ScenarioConfiguration = ScenarioConfiguration.EMPTY
 ) {
 

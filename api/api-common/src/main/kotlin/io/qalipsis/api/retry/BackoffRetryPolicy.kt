@@ -22,7 +22,7 @@ import io.qalipsis.api.constraints.PositiveDuration
 import io.qalipsis.api.context.StepContext
 import kotlinx.coroutines.delay
 import java.time.Duration
-import javax.validation.constraints.Min
+import jakarta.validation.constraints.Min
 
 /**
  * Retry policy that allows for limit-based retries when a step fails.

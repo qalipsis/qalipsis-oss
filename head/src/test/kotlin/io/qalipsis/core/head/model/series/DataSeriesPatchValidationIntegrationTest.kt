@@ -41,7 +41,7 @@ import jakarta.inject.Inject
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import java.time.Duration
-import javax.validation.ConstraintViolation
+import jakarta.validation.ConstraintViolation
 
 @MicronautTest(environments = [ExecutionEnvironments.HEAD, ExecutionEnvironments.SINGLE_HEAD], startApplication = false)
 internal class DataSeriesPatchValidationIntegrationTest {

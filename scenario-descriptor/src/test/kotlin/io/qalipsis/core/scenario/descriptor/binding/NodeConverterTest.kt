@@ -29,7 +29,7 @@ import io.micronaut.core.annotation.Introspected
 import io.micronaut.core.convert.ConversionService
 import io.micronaut.core.type.Argument
 import io.micronaut.runtime.converters.time.TimeConverterRegistrar
-import io.micronaut.core.convert.DefaultConversionService
+import io.micronaut.core.convert.MutableConversionService
 import io.qalipsis.api.executionprofile.CompletionMode
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
@@ -147,8 +147,8 @@ internal class NodeConverterTest {
 
     companion object {
 
-        private val conversionService: ConversionService<*> =
-            DefaultConversionService().also { TimeConverterRegistrar().register(it) }
+        private val conversionService: ConversionService =
+            MutableConversionService.create().also { TimeConverterRegistrar().register(it) }
 
         /**
          * Provides the YAML source and the expected value, whose type is the one to convert to.

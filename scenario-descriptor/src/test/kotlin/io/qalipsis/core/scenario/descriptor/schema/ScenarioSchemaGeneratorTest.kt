@@ -27,11 +27,11 @@ import assertk.assertions.contains
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEmpty
 import assertk.assertions.isNotEmpty
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
-import com.networknt.schema.JsonSchema
-import com.networknt.schema.JsonSchemaFactory
-import com.networknt.schema.SpecVersion
+import tools.jackson.databind.JsonNode
+import tools.jackson.dataformat.yaml.YAMLMapper
+import com.networknt.schema.Schema
+import com.networknt.schema.SchemaRegistry
+import com.networknt.schema.SpecificationVersion
 import io.micronaut.context.ApplicationContext
 import io.qalipsis.core.scenario.ScenarioSchemaProvider
 import io.qalipsis.core.scenario.descriptor.steps.STEP_CASES
@@ -51,13 +51,13 @@ internal class ScenarioSchemaGeneratorTest {
 
     private lateinit var schemaText: String
 
-    private lateinit var schema: JsonSchema
+    private lateinit var schema: Schema
 
     @BeforeAll
     internal fun start() {
         context = ApplicationContext.run(mapOf("scenario.target.url" to SECRET_LOOKING_VALUE))
         schemaText = context.getBean(ScenarioSchemaProvider::class.java).schema()
-        schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(schemaText)
+        schema = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12).getSchema(schemaText)
     }
 
     @AfterAll
@@ -74,7 +74,7 @@ internal class ScenarioSchemaGeneratorTest {
     @Test
     internal fun `should accept the scenario files`() {
         val files = listOf("scenarios/declarative.yaml", "scenarios/sub/declarative.json").flatMap { path ->
-            YAML.readerFor(JsonNode::class.java).readValues<JsonNode>(javaClass.classLoader.getResource(path)).readAll()
+            YAML.readerFor(JsonNode::class.java).readValues<JsonNode>(javaClass.classLoader.getResourceAsStream(path)).readAll()
         }
 
         assertThat(schema.validate(files[0])).isEmpty()

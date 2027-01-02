@@ -28,7 +28,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -222,7 +222,7 @@ internal class SlotTest {
 
     @Test
     @Timeout(3)
-    internal fun `should throw a timeout exception`() = runBlockingTest {
+    internal fun `should throw a timeout exception`() = runTest {
         // given
         val slot = Slot<String>()
 

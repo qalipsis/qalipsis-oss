@@ -33,6 +33,7 @@ import ch.qos.logback.core.rolling.RollingFileAppender
 import ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy
 import ch.qos.logback.core.util.FileSize
 import io.micronaut.context.annotation.Property
+import io.opentelemetry.instrumentation.logback.mdc.v1_0.OpenTelemetryAppender
 import io.qalipsis.api.config.EventsConfig
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.runtime.Configurer
@@ -97,12 +98,36 @@ class LogbackConfigurer(
             config.loggingLevels.forEach { (logger, level) ->
                 loggerContext.getLogger(logger).level = level
             }
+            addTraceIdentifiers(loggerContext)
+        }
+    }
+
+    /**
+     * Wraps the appenders to add the identifiers of the current OpenTelemetry trace and span to the MDC of the logs.
+     * The events are excluded, since they are logged on the hot paths of the campaigns.
+     */
+    private fun addTraceIdentifiers(loggerContext: LoggerContext) {
+        loggerContext.loggerList.filterNot { it.name == EVENTS_LOGGER }.forEach { logger ->
+            logger.iteratorForAppenders().asSequence().filterNot { it is OpenTelemetryAppender }.toList()
+                .forEach { appender ->
+                    logger.detachAppender(appender)
+                    logger.addAppender(OpenTelemetryAppender().also {
+                        it.context = loggerContext
+                        // Keeps the name, so that the appender can still be found by its name.
+                        it.name = appender.name
+                        it.setTraceIdKey(TRACE_ID_KEY)
+                        it.setSpanIdKey(SPAN_ID_KEY)
+                        it.setTraceFlagsKey(TRACE_FLAGS_KEY)
+                        it.addAppender(appender)
+                        it.start()
+                    })
+                }
         }
     }
 
     private fun configureEventsLogging(loggerContext: LoggerContext, defaultPattern: String) {
         if (enabledEventsPublisher && enabledSlf4JEventsPublisher && !config.events.path.isNullOrBlank()) {
-            loggerContext.getLogger("events").apply {
+            loggerContext.getLogger(EVENTS_LOGGER).apply {
                 addAppender(
                     /* newAppender = */ buildRollingFileAppender(
                         "eventsAppender",
@@ -159,6 +184,20 @@ class LogbackConfigurer(
     }
 
     companion object {
+
+        /**
+         * Key of the OpenTelemetry trace ID in the MDC.
+         */
+        const val TRACE_ID_KEY = "traceId"
+
+        /**
+         * Key of the OpenTelemetry span ID in the MDC.
+         */
+        const val SPAN_ID_KEY = "spanId"
+
+        private const val TRACE_FLAGS_KEY = "traceFlags"
+
+        private const val EVENTS_LOGGER = "events"
 
         @JvmStatic
         private val log = logger()

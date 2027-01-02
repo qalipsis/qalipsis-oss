@@ -37,13 +37,36 @@ plugins {
     kotlin("plugin.allopen")
     kotlin("plugin.serialization")
     kotlin("plugin.noarg")
+    id("com.google.devtools.ksp") apply false
     `maven-publish`
     id("org.jreleaser")
     id("com.github.jk1.dependency-license-report")
     id("com.palantir.git-version")
 }
 
+// KAPT only runs the processors of Micronaut in the JVM of Gradle when it is the one of the toolchain: in a worker
+// process, the JavaParser embedded in Gradle hides the one required by Micronaut.
+check(JavaVersion.current() >= JavaVersion.VERSION_25) {
+    "Gradle has to run with Java 25 or later to build QALIPSIS, but it runs with Java ${JavaVersion.current()}"
+}
+
 description = "QALIPSIS OSS"
+
+/**
+ * Annotations of the classes opened by the plugin all-open, to make the AOP of Micronaut possible.
+ */
+val openAnnotations = listOf(
+    "io.micronaut.aop.Around",
+    "jakarta.inject.Singleton",
+    "io.micronaut.context.annotation.Factory",
+    "io.micronaut.context.annotation.Bean",
+    "io.micronaut.validation.Validated",
+    "io.qalipsis.api.annotations.StepConverter",
+    "io.qalipsis.api.annotations.StepDecorator",
+    "io.qalipsis.api.annotations.PluginComponent",
+    "io.qalipsis.api.annotations.Spec",
+    "org.openjdk.jmh.annotations.State"
+)
 
 /**
  * Modules distributed under the Apache License 2.0: the API and build-time surface consumed by
@@ -105,12 +128,13 @@ licenseReport {
 
 tasks.withType<Wrapper> {
     distributionType = Wrapper.DistributionType.BIN
-    gradleVersion = "8.14.1"
+    gradleVersion = "9.9.4"
 }
 
-val testNumCpuCore: String? by project
+val testNumCpuCore = project.findProperty("testNumCpuCore") as String?
 
-val versionDetails: Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+@Suppress("UNCHECKED_CAST")
+val versionDetails = extra["versionDetails"] as Closure<com.palantir.gradle.gitversion.VersionDetails>
 val currentGitBranch = versionDetails().branchName ?: ""
 if (currentGitBranch != "main") {
     project.logger.lifecycle("Maven Central deploy disabled for branch '${currentGitBranch}' in ${project.name}")
@@ -250,7 +274,7 @@ fun Project.configureNotPlatform() {
 
     kotlin {
         javaToolchains {
-            jvmToolchain(11)
+            jvmToolchain(25)
         }
     }
 
@@ -258,12 +282,18 @@ fun Project.configureNotPlatform() {
         withJavadocJar()
         withSourcesJar()
     }
+
+    // Since Gradle 9, the JUnit Platform launcher is no longer provided by Gradle.
+    dependencies {
+        "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
+    }
+
     val project = this
     tasks {
         withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-            kotlinOptions {
+            compilerOptions {
                 javaParameters = true
-                freeCompilerArgs += listOf(
+                freeCompilerArgs.addAll(
                     "-opt-in=kotlin.RequiresOptIn",
                     "-opt-in=kotlinx.coroutines.ExperimentalCoroutinesApi",
                     "-opt-in=kotlinx.coroutines.ObsoleteCoroutinesApi",
@@ -272,7 +302,8 @@ fun Project.configureNotPlatform() {
             }
         }
 
-        val versionDetails: groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails> by extra
+        @Suppress("UNCHECKED_CAST")
+        val versionDetails = extra["versionDetails"] as groovy.lang.Closure<com.palantir.gradle.gitversion.VersionDetails>
         val gitDetails = versionDetails()
         val replacedPropertiesInResources = mapOf(
             "project.version" to project.version,
@@ -292,6 +323,9 @@ fun Project.configureNotPlatform() {
         }
 
         val integrationTest = register<Test>("integrationTest") {
+            // Since Gradle 9, a test task registered by the build no longer takes the classes of the test source set by default.
+            testClassesDirs = project.the<SourceSetContainer>()["test"].output.classesDirs
+            classpath = project.the<SourceSetContainer>()["test"].runtimeClasspath
             this.group = "verification"
             ignoreFailures = System.getProperty("ignoreIntegrationTestFailures", "false").toBoolean()
             include("**/*IntegrationTest*", "**/*IntegrationTest$*", "**/*IntegrationTest.**")
@@ -318,6 +352,8 @@ fun Project.configureNotPlatform() {
         }
 
         withType<Test> {
+            // The test tasks filter the test classes by name: a module may have none of a kind.
+            failOnNoDiscoveredTests = false
             // The benchmarks are not instrumented, to not distort their measures and profiles.
             if (listOf("QALIPSIS_METERS_BENCHMARK", "QALIPSIS_STEPS_BENCHMARK").any { System.getenv(it) == "true" }) {
                 doFirst { extensions.findByType<JacocoTaskExtension>()?.isEnabled = false }
@@ -369,6 +405,29 @@ fun Project.configureNotPlatform() {
                     "${projectDir}/src/main/resources"
                 )
             }
+        }
+    }
+    pluginManager.withPlugin("org.jetbrains.kotlin.plugin.allopen") {
+        configure<org.jetbrains.kotlin.allopen.gradle.AllOpenExtension> {
+            annotations(openAnnotations)
+        }
+    }
+    pluginManager.withPlugin("com.google.devtools.ksp") {
+        // As with KAPT, the processors of the main sources also process the tests and test fixtures.
+        configurations.matching { it.name == "kspTest" || it.name == "kspTestFixtures" }.configureEach {
+            extendsFrom(configurations["ksp"])
+        }
+        // The reference of the configuration only documents the main sources, not the ones of the tests.
+        tasks.withType<com.google.devtools.ksp.gradle.KspAATask>().matching { it.name == "kspKotlin" }.configureEach {
+            val outputDir = project.layout.buildDirectory.dir("docs/configuration").get().asFile
+            val resourcesDir = project.layout.projectDirectory.dir("src/main/resources").asFile
+            commandLineArgumentProviders.add(CommandLineArgumentProvider {
+                listOf("configuration.reference.output.dir=$outputDir", "configuration.reference.resources.dir=$resourcesDir")
+            })
+        }
+        configure<com.google.devtools.ksp.gradle.KspExtension> {
+            // Micronaut does not see the classes opened by the plugin all-open, unless it knows their annotations.
+            arg("kotlin.allopen.annotations", openAnnotations.joinToString("|"))
         }
     }
 

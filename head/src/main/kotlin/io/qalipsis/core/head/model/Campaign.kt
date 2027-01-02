@@ -26,7 +26,7 @@ import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.report.ExecutionStatus
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.PositiveOrZero
 
 /**
  * External representation of a campaign.

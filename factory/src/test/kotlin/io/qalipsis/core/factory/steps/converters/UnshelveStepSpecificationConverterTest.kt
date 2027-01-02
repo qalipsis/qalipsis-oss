@@ -38,7 +38,7 @@ import io.qalipsis.core.factory.steps.UnshelveStep
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -67,7 +67,7 @@ internal class UnshelveStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name to step`() = runBlockingTest {
+    internal fun `should convert spec with name to step`() = runTest {
         // given
         val keys = listOf("value-1", "value-2")
         val spec = UnshelveStepSpecification<String, Map<String, Any?>>(keys, true, false)
@@ -89,7 +89,7 @@ internal class UnshelveStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name to step`() = runBlockingTest {
+    internal fun `should convert spec without name to step`() = runTest {
         // given
         val keys = listOf("value-1", "value-2")
         val spec = UnshelveStepSpecification<String, Map<String, Any?>>(keys, false, false)
@@ -108,7 +108,7 @@ internal class UnshelveStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert singular spec without name to step`() = runBlockingTest {
+    internal fun `should convert singular spec without name to step`() = runTest {
         // given
         val keys = listOf("value-1")
         val spec = UnshelveStepSpecification<String, Map<String, Any?>>(keys, true, true)

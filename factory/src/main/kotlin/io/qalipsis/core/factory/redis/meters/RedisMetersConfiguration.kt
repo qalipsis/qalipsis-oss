@@ -24,7 +24,7 @@ package io.qalipsis.core.factory.redis.meters
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.qalipsis.api.constraints.PositiveDuration
 import java.time.Duration
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 
 /**
  * Configuration of the combination of the meters in Redis, when a campaign runs on several factories.

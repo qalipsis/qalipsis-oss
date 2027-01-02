@@ -21,8 +21,8 @@ package io.qalipsis.api.scenario
 /**
  * Source of scenarios, in addition to the ones declared with the annotation `@Scenario`.
  *
- * The implementations require a public constructor without argument. Their class names have to be listed, one per line,
- * in the resource files `META-INF/services/qalipsis/scenarioLoaderProviders`.
+ * The implementations require a public constructor without argument. They are declared as services, in the resource
+ * files `META-INF/services/io.qalipsis.api.scenario.ScenarioLoaderProvider`.
  *
  * The name of a scenario has to be unique across all the sources. The function `toString()` of the loaders describes
  * where the scenario comes from, when a name is used several times.

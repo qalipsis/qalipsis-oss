@@ -23,6 +23,7 @@ package io.qalipsis.core.head.utils
 
 import io.micronaut.core.beans.BeanIntrospection
 import io.micronaut.data.model.Sort
+import io.micronaut.data.model.naming.NamingStrategies
 import io.qalipsis.core.head.jdbc.entity.Entity
 import java.time.Instant
 import kotlin.reflect.KClass
@@ -67,16 +68,28 @@ object SortingUtil {
      */
     fun sort(type: KClass<out Entity>, property: String): Sort? {
         val properties = property.trim().split(":")
-        val sortProperty = BeanIntrospection.getIntrospection(type.java).beanProperties
-            .firstOrNull {
-                it.name == properties.first()
-            }
-        val sortOrder = properties.last().lowercase()
-        val ignoreCase = sortProperty?.type != Instant::class.java
-        return if ("desc" == sortOrder) {
-            Sort.of(Sort.Order.desc(sortProperty?.name, ignoreCase))
+        val sortProperty = requireNotNull(
+            BeanIntrospection.getIntrospection(type.java).beanProperties.firstOrNull { it.name == properties.first() }
+        ) { "The property ${properties.first()} cannot be used for sorting" }
+        val ignoreCase = sortProperty.type != Instant::class.java
+        val order = if ("desc" == properties.last().lowercase()) {
+            Sort.Order.desc(sortProperty.name, ignoreCase)
         } else {
-            Sort.of(Sort.Order.asc(sortProperty?.name, ignoreCase))
+            Sort.Order.asc(sortProperty.name, ignoreCase)
         }
+        return Sort.of(order)
     }
+
+    /**
+     * Converts the properties of [sort] into the names of the columns, as required by the native queries, where
+     * Micronaut Data uses the sorting properties as they are.
+     *
+     * @param tableAlias alias of the sorted table in the query, without which a column existing in several tables is
+     * ambiguous and a column named as a reserved word, such as `end`, is refused.
+     */
+    fun columnNames(sort: Sort, tableAlias: String): Sort = Sort.of(sort.orderBy.map { order ->
+        Sort.Order("$tableAlias.${COLUMN_NAMING.mappedName(order.property)}", order.direction, order.isIgnoreCase)
+    })
+
+    private val COLUMN_NAMING = NamingStrategies.UnderScoreSeparatedLowerCase()
 }

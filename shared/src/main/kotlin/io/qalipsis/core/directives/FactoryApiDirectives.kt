@@ -28,7 +28,7 @@ import io.qalipsis.core.campaigns.RunningCampaign
 import io.qalipsis.core.configuration.AbortRunningCampaign
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import javax.validation.constraints.NotEmpty
+import jakarta.validation.constraints.NotEmpty
 
 /**
  * Directive notifying a unique factory of the DAGs assigned to it in the context of a new campaign.

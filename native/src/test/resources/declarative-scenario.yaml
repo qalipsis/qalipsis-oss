@@ -1,0 +1,12 @@
+qalipsis: 1
+scenario:
+  name: declarative-native-sample
+  minionsCount: 10
+  profile:
+    regular: { periodMs: 50, minionsCountProLaunch: 5 }
+load:
+  - returns: { value: A }
+  - delay: 20ms
+  - verify:
+      name: verify-value
+      that: input == 'A'

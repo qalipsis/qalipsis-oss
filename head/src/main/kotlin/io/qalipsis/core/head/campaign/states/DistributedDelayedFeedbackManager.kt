@@ -29,6 +29,8 @@ import com.hazelcast.nio.serialization.DataSerializableFactory
 import com.hazelcast.nio.serialization.IdentifiedDataSerializable
 import com.hazelcast.scheduledexecutor.IScheduledExecutorService
 import io.micronaut.context.annotation.Requires
+import io.opentelemetry.context.Context
+import io.opentelemetry.extension.kotlin.asContextElement
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.core.annotations.LogInput
 import io.qalipsis.core.directives.DispatcherChannel
@@ -38,6 +40,7 @@ import io.qalipsis.core.head.communication.HeadChannel
 import io.qalipsis.core.head.configuration.HeadConfiguration
 import io.qalipsis.core.head.hazelcast.disposeExecutedTasks
 import io.qalipsis.core.serialization.ControlPlaneSerializer
+import io.qalipsis.core.tracing.TaskTracing
 import jakarta.annotation.PostConstruct
 import jakarta.inject.Singleton
 import kotlinx.coroutines.runBlocking
@@ -55,7 +58,8 @@ class DistributedDelayedFeedbackManager(
     private val hazelcastInstance: HazelcastInstance,
     private val headChannel: HeadChannel,
     private val configuration: HeadConfiguration,
-    private val serializer: ControlPlaneSerializer
+    private val serializer: ControlPlaneSerializer,
+    private val taskTracing: TaskTracing,
 ) : DelayedFeedbackManager {
 
     /**
@@ -71,13 +75,15 @@ class DistributedDelayedFeedbackManager(
         listenerId = hazelcastInstance.getReliableTopic<DelayedFeedbackTask>(DELAYED_FEEDBACK_TOPIC)
             .addMessageListener { message ->
                 val delayedFeedback = message.messageObject
-                log.debug { "Publishing a delayed feedback to channel ${delayedFeedback.channelName} for the campaign ${delayedFeedback.campaignKey}" }
-                runBlocking {
-                    headChannel.publishFeedback(
-                        channelName = delayedFeedback.channelName,
-                        campaignKey = delayedFeedback.campaignKey,
-                        serializedFeedback = delayedFeedback.serializedFeedback
-                    )
+                taskTracing.inNewTrace(DELAYED_FEEDBACK_TASK) {
+                    log.debug { "Publishing a delayed feedback to channel ${delayedFeedback.channelName} for the campaign ${delayedFeedback.campaignKey}" }
+                    runBlocking(Context.current().asContextElement()) {
+                        headChannel.publishFeedback(
+                            channelName = delayedFeedback.channelName,
+                            campaignKey = delayedFeedback.campaignKey,
+                            serializedFeedback = delayedFeedback.serializedFeedback
+                        )
+                    }
                 }
             }
     }
@@ -97,6 +103,8 @@ class DistributedDelayedFeedbackManager(
     companion object {
 
         private const val DELAYED_FEEDBACK_TOPIC = "delayed-feedbacks"
+
+        private const val DELAYED_FEEDBACK_TASK = "delayed-feedback"
 
         private val log = logger()
     }

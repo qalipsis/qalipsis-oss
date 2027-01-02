@@ -23,7 +23,7 @@ package io.qalipsis.core.factory.steps
 
 import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -33,7 +33,7 @@ internal class SimpleStepTest {
 
     @Test
     @Timeout(1)
-    fun `should just execute the closure`() = runBlockingTest {
+    fun `should just execute the closure`() = runTest {
         val step =
             SimpleStep<Long, Long>("", null) { context -> context.send(context.receive()) }
         val ctx = StepTestHelper.createStepContext<Long, Long>(input = 123L)
@@ -52,7 +52,7 @@ internal class SimpleStepTest {
         val ctx = StepTestHelper.createStepContext<Long, Long>(input = -1L)
 
         Assertions.assertThrows(RuntimeException::class.java) {
-            runBlockingTest {
+            runTest {
                 step.execute(ctx)
             }
         }

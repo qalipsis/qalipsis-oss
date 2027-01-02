@@ -11,6 +11,8 @@ import com.hazelcast.scheduledexecutor.ScheduledTaskHandler
 import io.aerisconsulting.catadioptre.KTestable
 import io.micronaut.context.annotation.Replaces
 import io.micronaut.context.annotation.Requires
+import io.opentelemetry.context.Context
+import io.opentelemetry.extension.kotlin.asContextElement
 import io.qalipsis.api.Executors.ORCHESTRATION_EXECUTOR_NAME
 import io.qalipsis.api.context.CampaignKey
 import io.qalipsis.api.lang.tryAndLog
@@ -23,6 +25,7 @@ import io.qalipsis.core.head.hazelcast.disposeExecutedTasks
 import io.qalipsis.core.head.jdbc.repository.CampaignRepository
 import io.qalipsis.core.head.security.TenantProvider
 import io.qalipsis.core.head.security.UserProvider
+import io.qalipsis.core.tracing.TaskTracing
 import jakarta.annotation.PostConstruct
 import jakarta.inject.Named
 import jakarta.inject.Singleton
@@ -55,7 +58,8 @@ class HazelcastCampaignSchedulerImpl(
     campaignRepository: CampaignRepository,
     factoryService: FactoryService,
     campaignPreparator: CampaignPreparator,
-    @Named(ORCHESTRATION_EXECUTOR_NAME) coroutineScope: CoroutineScope
+    @Named(ORCHESTRATION_EXECUTOR_NAME) coroutineScope: CoroutineScope,
+    private val taskTracing: TaskTracing,
 ) : AbstractCampaignScheduler(
     userProvider, campaignExecutor, tenantProvider, campaignRepository,
     factoryService, campaignPreparator, coroutineScope
@@ -74,10 +78,12 @@ class HazelcastCampaignSchedulerImpl(
                 val handlerUrn =
                     hazelcastInstance.getMap<String, String>(SCHEDULE_HANDLERS_MAP).remove(campaignKey)
                 if (handlerUrn != null) {
-                    log.debug { "Processing scheduled campaign $campaignKey" }
-                    coroutineScope.launch {
-                        tryAndLog(log) {
-                            executeCampaign(campaignKey)
+                    taskTracing.inNewTrace(SCHEDULED_CAMPAIGN_TASK) {
+                        log.debug { "Processing scheduled campaign $campaignKey" }
+                        coroutineScope.launch(Context.current().asContextElement()) {
+                            tryAndLog(log) {
+                                executeCampaign(campaignKey)
+                            }
                         }
                     }
                 }
@@ -112,6 +118,8 @@ class HazelcastCampaignSchedulerImpl(
     companion object {
 
         private const val CAMPAIGN_SCHEDULE_TOPIC = "campaign-schedules"
+
+        private const val SCHEDULED_CAMPAIGN_TASK = "scheduled-campaign"
 
         private const val SCHEDULE_HANDLERS_MAP = "campaign-schedule-handlers"
 

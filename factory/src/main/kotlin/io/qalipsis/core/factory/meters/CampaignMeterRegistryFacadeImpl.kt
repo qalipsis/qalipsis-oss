@@ -82,7 +82,6 @@ class CampaignMeterRegistryFacadeImpl(
     /**
      * Cache of the meters scoped to a scenario and a step of the current campaign, cleared when the campaign changes.
      */
-    @KTestable
     private val scopedMeters = ConcurrentHashMap<ScopedMeterKey, Meter<*>>()
 
     @KTestable

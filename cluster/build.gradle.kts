@@ -19,34 +19,12 @@
  *
  */
 
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
 }
 
 description = "QALIPSIS shared library for the services implied in an advanced cluster"
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
-
-// Configure both compileKotlin and compileTestKotlin.
-tasks.withType<KotlinCompile>().configureEach {
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.majorVersion
-        javaParameters = true
-        freeCompilerArgs += "-opt-in=kotlin.RequiresOptIn,kotlinx.coroutines.ObsoleteCoroutinesApi"
-    }
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
 
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
@@ -54,15 +32,16 @@ dependencies {
     implementation(project(":qalipsis-api-dev"))
 
     compileOnly("io.swagger.core.v3:swagger-annotations")
+    compileOnly("com.fasterxml.jackson.core:jackson-annotations")
     compileOnly("io.micronaut:micronaut-core")
     compileOnly("io.micronaut:micronaut-http-server-netty")
     compileOnly("io.micronaut:micronaut-inject-java")
-    compileOnly("io.micronaut:micronaut-validation")
+    compileOnly("io.micronaut.validation:micronaut-validation")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
-    kapt("io.micronaut:micronaut-graal")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
 
 }
 

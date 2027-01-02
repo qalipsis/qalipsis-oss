@@ -43,7 +43,7 @@ import io.qalipsis.core.redaction.SecretRedactor
 import io.qalipsis.core.scenario.descriptor.configuration.DeclaredScenarioConfiguration
 import io.qalipsis.core.scenario.descriptor.loader.ScenarioDocument
 import jakarta.inject.Singleton
-import javax.validation.Validator
+import jakarta.validation.Validator
 
 /**
  * Creates the specification of a scenario from its document, with the same functions as a scenario in Kotlin.
@@ -57,7 +57,7 @@ internal class ScenarioAssembler(
     defaultsBinders: Collection<ScenarioDefaultsBinder>,
     private val aliasProviders: Collection<AliasProvider<*>>,
     expressionEngines: Collection<ExpressionEngine>,
-    private val conversionService: ConversionService<*>,
+    private val conversionService: ConversionService,
     private val validator: Validator,
     private val injector: Injector
 ) {

@@ -22,15 +22,12 @@ plugins {
 
 description = "Platform for QALIPSIS Core modules"
 
-val kotlin = "1.9.25"
-val kotlinCoroutines = "1.8.1"
-val kotlinSerialization = "1.6.3"
+val kotlin = "2.4.10"
+val kotlinCoroutines = "1.11.0"
+val kotlinSerialization = "1.9.0"
 
-val micronaut = "3.9.7"
-val micronautViews = "3.8.2"
-val jackson = "2.18.4"
+val micronaut = "5.2.11"
 val klogging = "3.0.5"
-val logback = "1.4.14"
 val guava = "33.7.2-jre"
 val caffeineCache = "3.2.0"
 val cuid = "0.1.1"
@@ -39,18 +36,13 @@ val re2j = "1.8"
 val protobuf = "4.36.2"
 val commonsLang = "3.17.0"
 
-val reactor = "2023.0.19"
-val lettuce = "6.8.2.RELEASE"
-val netty = "4.2.1.Final"
-val bouncycastle = "1.70"
-val postgresqlDriver = "42.3.1"
+val bouncycastle = "1.87"
 
-val testContainers = "2.0.3"
-val mockk = "1.13.17"
-val catadioptre = "0.6.3"
+val mockk = "1.14.13"
+val catadioptre = "1.0.0"
+val ksp = "2.3.16"
 val awaitility = "4.2.2"
 val assertk = "0.28.1"
-val jsonSchemaValidator = "1.5.7"
 
 javaPlatform {
     allowDependencies()
@@ -58,20 +50,16 @@ javaPlatform {
 
 dependencies {
     // Platform modules.
-    api(platform("io.micronaut:micronaut-bom:${micronaut}"))
-    api(platform("io.micronaut.views:micronaut-views-bom:${micronautViews}"))
-    api(platform("com.fasterxml.jackson:jackson-bom:$jackson"))
-    api(platform("org.testcontainers:testcontainers-bom:$testContainers"))
-    api(platform("io.netty:netty-bom:$netty"))
-    api(platform("io.projectreactor:reactor-bom:$reactor"))
+    // The platform of Micronaut also manages Jackson, Netty, Reactor, Logback, Lettuce, Testcontainers...
+    api(platform("io.micronaut.platform:micronaut-platform:${micronaut}"))
     api("org.jetbrains.kotlin:kotlin-stdlib:$kotlin")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:$kotlinCoroutines")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:$kotlinCoroutines")
 
     // Libraries that could be brought by other dependencies and break the compilation or execution.
     api("org.slf4j:slf4j-api")
-    api("ch.qos.logback:logback-classic:$logback")
-    api("ch.qos.logback:logback-core:$logback")
+    api("ch.qos.logback:logback-classic")
+    api("ch.qos.logback:logback-core")
     api("io.github.microutils:kotlin-logging-jvm:$klogging")
 
     constraints {
@@ -85,22 +73,17 @@ dependencies {
         api("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:$kotlinCoroutines")
         api("org.jetbrains.kotlinx:kotlinx-coroutines-jdk9:$kotlinCoroutines")
 
-        // Redis client, more recent than the one of Micronaut, to support the sharded Pub/Sub.
-        api("io.lettuce:lettuce-core:$lettuce")
-
         // Misc libraries.
         api("com.google.guava:guava:$guava")
         api("com.github.ben-manes.caffeine:caffeine:$caffeineCache")
-        api("org.postgresql:postgresql:$postgresqlDriver")
         api("cool.graph:cuid-java:$cuid")
         api("dev.cel:compiler:$cel")
         api("dev.cel:runtime:$cel")
         api("com.google.re2j:re2j:$re2j")
         api("com.google.protobuf:protobuf-java:$protobuf")
         api("org.apache.commons:commons-lang3:$commonsLang")
-        api("org.bouncycastle:bcprov-jdk15on:$bouncycastle")
-        api("org.bouncycastle:bcprov-ext-jdk15on:$bouncycastle")
-        api("org.bouncycastle:bcpkix-jdk15on:$bouncycastle")
+        api("org.bouncycastle:bcprov-jdk18on:$bouncycastle")
+        api("org.bouncycastle:bcpkix-jdk18on:$bouncycastle")
 
         // Testing libraries
         api("org.jetbrains.kotlinx:kotlinx-coroutines-debug:$kotlinCoroutines")
@@ -109,8 +92,8 @@ dependencies {
         api("com.willowtreeapps.assertk:assertk:$assertk")
         api("com.willowtreeapps.assertk:assertk-jvm:$assertk")
         api("io.aeris-consulting:catadioptre-kotlin:$catadioptre")
-        api("com.networknt:json-schema-validator:$jsonSchemaValidator")
         api("io.aeris-consulting:catadioptre-annotations:$catadioptre")
+        api("com.google.devtools.ksp:symbol-processing-api:$ksp")
         api("org.awaitility:awaitility-kotlin:$awaitility")
     }
 }

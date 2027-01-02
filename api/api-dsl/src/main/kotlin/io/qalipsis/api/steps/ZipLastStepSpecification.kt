@@ -22,7 +22,7 @@ import io.micronaut.core.annotation.Introspected
 import io.qalipsis.api.context.StepName
 import io.qalipsis.api.scenario.ScenarioSpecification
 import io.qalipsis.api.scenario.StepSpecificationRegistry
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Specification for a [io.qalipsis.core.factory.steps.ZipLastStep].

@@ -34,7 +34,6 @@ import assertk.assertions.isNotNull
 import assertk.assertions.isTrue
 import assertk.assertions.key
 import assertk.assertions.prop
-import io.aerisconsulting.catadioptre.coInvokeInvisible
 import io.lettuce.core.ExperimentalLettuceCoroutinesApi
 import io.lettuce.core.api.coroutines.RedisHashCoroutinesCommands
 import io.micronaut.context.annotation.Property
@@ -56,9 +55,10 @@ import io.qalipsis.core.configuration.ExecutionEnvironments
 import io.qalipsis.core.factory.orchestration.CampaignCompletionState
 import io.qalipsis.core.factory.orchestration.LocalAssignmentStore
 import io.qalipsis.core.factory.orchestration.ScenarioRegistry
-import io.qalipsis.core.factory.redis.catadioptre.maxMinionsCountsByScenario
 import io.qalipsis.core.redis.AbstractRedisIntegrationTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
+import io.qalipsis.test.lang.coInvokeOnKotlinClass
+import io.qalipsis.test.lang.getPropertyOnKotlinClass
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.verifyOnce
 import kotlinx.coroutines.TimeoutCancellationException
@@ -180,7 +180,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
 
             // when
             // Factory 1 has DAG-1, DAG-2 and DAG-3 for scenario 1, DAG-1 and DAG-2 for scenario 2.
-            minionAssignmentKeeper.coInvokeInvisible<Unit>(
+            minionAssignmentKeeper.coInvokeOnKotlinClass<Unit>(
                 "assignFactoryDags",
                 CAMPAIGN,
                 listOf(
@@ -203,7 +203,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                 factory1
             )
             // Factory 2 has DAG-3, DAG-4 and DAG-5 for scenario 1, DAG-1, DAG-3 and DAG-4 for scenario 2.
-            minionAssignmentKeeper.coInvokeInvisible<Unit>(
+            minionAssignmentKeeper.coInvokeOnKotlinClass<Unit>(
                 "assignFactoryDags",
                 CAMPAIGN,
                 listOf(
@@ -226,7 +226,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                 factory2
             )
             val assignedFactory1Scenario1Job = async {
-                minionAssignmentKeeper.coInvokeInvisible<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
+                minionAssignmentKeeper.coInvokeOnKotlinClass<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
                     "assign",
                     CAMPAIGN,
                     SCENARIO_1,
@@ -236,7 +236,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                 )
             }
             val assignedFactory2Scenario1Job = async {
-                minionAssignmentKeeper.coInvokeInvisible<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
+                minionAssignmentKeeper.coInvokeOnKotlinClass<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
                     "assign",
                     CAMPAIGN,
                     SCENARIO_1,
@@ -247,7 +247,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
             }
 
             val assignedFactory1Scenario2Job = async {
-                minionAssignmentKeeper.coInvokeInvisible<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
+                minionAssignmentKeeper.coInvokeOnKotlinClass<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
                     "assign",
                     CAMPAIGN,
                     SCENARIO_2,
@@ -257,7 +257,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                 )
             }
             val assignedFactory2Scenario2Job = async {
-                minionAssignmentKeeper.coInvokeInvisible<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
+                minionAssignmentKeeper.coInvokeOnKotlinClass<Map<MinionId, Collection<DirectedAcyclicGraphName>>>(
                     "assign",
                     CAMPAIGN,
                     SCENARIO_2,
@@ -690,7 +690,7 @@ internal class RedisDistributedMinionAssignmentKeeperIntegrationTest : AbstractR
                     every { isSingleton } returns false
                 }
             )
-            minionAssignmentKeeper.maxMinionsCountsByScenario().apply {
+            minionAssignmentKeeper.getPropertyOnKotlinClass<MutableMap<String, Int>>("maxMinionsCountsByScenario").apply {
                 clear()
                 this["scenario"] = 1543
             }

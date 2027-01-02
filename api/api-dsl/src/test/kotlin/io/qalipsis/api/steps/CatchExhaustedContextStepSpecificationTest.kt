@@ -22,7 +22,7 @@ import assertk.assertThat
 import assertk.assertions.isInstanceOf
 import io.qalipsis.api.context.StepContext
 import io.qalipsis.test.steps.StepTestHelper
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
@@ -42,7 +42,7 @@ internal class CatchExhaustedContextStepSpecificationTest {
     }
 
     @Test
-    internal fun `should add recover step as next`() = runBlockingTest {
+    internal fun `should add recover step as next`() = runTest {
         val previousStep = DummyStepSpecification()
         previousStep.recover()
 

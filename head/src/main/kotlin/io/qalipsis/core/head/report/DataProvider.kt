@@ -23,8 +23,8 @@ package io.qalipsis.core.head.report
 
 import io.qalipsis.api.query.QueryDescription
 import io.qalipsis.api.report.DataField
-import javax.validation.constraints.Max
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Positive
 
 interface DataProvider {
 

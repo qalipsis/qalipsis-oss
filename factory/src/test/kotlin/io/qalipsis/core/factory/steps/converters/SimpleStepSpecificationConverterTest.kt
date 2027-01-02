@@ -37,7 +37,7 @@ import io.qalipsis.core.factory.steps.SimpleStep
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -62,7 +62,7 @@ internal class SimpleStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name and retry policy to step`() = runBlockingTest {
+    internal fun `should convert spec with name and retry policy to step`() = runTest {
         // given
         val blockSpecification: suspend (context: StepContext<Int, String>) -> Unit = { _ -> }
         val spec = SimpleStepSpecification(blockSpecification)
@@ -82,7 +82,7 @@ internal class SimpleStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name nor retry policy to step`() = runBlockingTest {
+    internal fun `should convert spec without name nor retry policy to step`() = runTest {
         // given
         val blockSpecification: suspend (context: StepContext<Int, String>) -> Unit = { _ -> }
         val spec = SimpleStepSpecification(blockSpecification)

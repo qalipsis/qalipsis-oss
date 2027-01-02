@@ -5,7 +5,7 @@ import jakarta.inject.Singleton
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import javax.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotBlank
 
 /**
  * Hourly implementation of [Scheduling].

@@ -25,6 +25,9 @@ import io.aerisconsulting.catadioptre.KTestable
 import io.micronaut.context.annotation.Requirements
 import io.micronaut.context.annotation.Requires
 import io.micronaut.scheduling.annotation.Scheduled
+import io.micronaut.tracing.annotation.NewSpan
+import io.opentelemetry.context.Context
+import io.opentelemetry.extension.kotlin.asContextElement
 import io.qalipsis.api.Executors
 import io.qalipsis.api.logging.LoggerHelper.logger
 import io.qalipsis.core.configuration.ExecutionEnvironments.AUTOSTART
@@ -59,9 +62,10 @@ class ReportsPurgeManager(
     /**
      * Runs at the configured time to prune stale report records, defaults to 24 hours.
      */
+    @NewSpan
     @Scheduled(cron = "\${report.records.cron:0 0 0 1/1 * ?}")
     fun executeTask() {
-        backgroundScope.async {
+        backgroundScope.async(Context.current().asContextElement()) {
             try {
                 pruneReportTaskRecords()
                 pruneReportFileRecords()

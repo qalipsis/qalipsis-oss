@@ -21,7 +21,7 @@
 
 package io.qalipsis.core.scenario.descriptor.expression.cel
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 import dev.cel.common.types.CelType
 import dev.cel.common.types.StructTypeReference
 import dev.cel.common.values.CelByteString
@@ -119,17 +119,17 @@ internal object CelValueAdapter : CelValueConverter() {
         else -> node.asText()
     }
 
-    private val propertiesOf = object : ClassValue<Map<String, BeanProperty<Any, Any?>>>() {
+    private val propertiesOf = object : ClassValue<Map<String, BeanProperty<Any, Any>>>() {
 
         // The result of a step may be an internal implementation of an introspected interface or parent class.
-        override fun computeValue(type: Class<*>): Map<String, BeanProperty<Any, Any?>> {
+        override fun computeValue(type: Class<*>): Map<String, BeanProperty<Any, Any>> {
             val hierarchy = generateSequence(type as Class<*>?) { it.superclass }.flatMap { sequenceOf(it) + interfacesOf(it) }
             return hierarchy.mapNotNull { BeanIntrospector.SHARED.findIntrospection(it).orElse(null) }
                 .firstOrNull()
                 ?.let { introspection ->
                     @Suppress("UNCHECKED_CAST")
                     (introspection as BeanIntrospection<Any>).beanProperties.filterNot { it.isWriteOnly }
-                        .associate { it.name to it as BeanProperty<Any, Any?> }
+                        .associate { it.name to it as BeanProperty<Any, Any> }
                 }.orEmpty()
         }
 
@@ -182,7 +182,7 @@ internal abstract class ObjectValue : StructValue<String, Any>() {
     }
 }
 
-internal class BeanValue(private val bean: Any, private val properties: Map<String, BeanProperty<Any, Any?>>) : ObjectValue() {
+internal class BeanValue(private val bean: Any, private val properties: Map<String, BeanProperty<Any, Any>>) : ObjectValue() {
 
     override val names get() = properties.keys
 
@@ -212,7 +212,7 @@ internal class PairValue(private val pair: Pair<*, *>) : ObjectValue() {
 
 internal class JsonValue(private val node: JsonNode) : ObjectValue() {
 
-    override val names get() = node.fieldNames().asSequence().toList()
+    override val names get() = node.propertyNames().toList()
 
     override fun value() = node
 

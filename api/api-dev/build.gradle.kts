@@ -16,38 +16,16 @@
  *
  */
 
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     `java-test-fixtures`
-    id("me.champeau.jmh") version "0.7.2"
+    id("me.champeau.jmh") version "0.7.4"
 }
 
 description = "Components to support QALIPSIS API development"
-
-allOpen {
-    annotations(
-        "org.openjdk.jmh.annotations.State"
-    )
-}
-
-kapt {
-    useBuildCache = false
-}
-
-tasks.withType<KotlinCompile> {
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.majorVersion
-        javaParameters = true
-        freeCompilerArgs += "-Xopt-in=kotlin.RequiresOptIn,kotlinx.coroutines.ExperimentalCoroutinesApi"
-    }
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir(layout.buildDirectory.dir("generated/source/kaptKotlin/catadioptre"))
-kapt.useBuildCache = false
 
 jmh {
     includeTests.set(false)
@@ -65,13 +43,10 @@ dependencies {
     api(platform(project(":qalipsis-dev-platform")))
     compileOnly("io.aeris-consulting:catadioptre-annotations")
 
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     compileOnly("io.micronaut:micronaut-runtime")
 
     testImplementation(project(":qalipsis-test"))
     testImplementation("io.aeris-consulting:catadioptre-kotlin")
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.aeris-consulting:catadioptre-annotations")
+    ksp(platform(project(":qalipsis-dev-platform")))
 }

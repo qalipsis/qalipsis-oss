@@ -46,7 +46,7 @@ import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.assertk.typedProp
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
@@ -80,7 +80,7 @@ internal class StageStepStartSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert group spec without name nor retry policy to step`() = runBlockingTest {
+    internal fun `should convert group spec without name nor retry policy to step`() = runTest {
         // given
         val spec = StageStepStartSpecification<Int>()
         every { directedAcyclicGraph.scenario.defaultRetryPolicy } returns mockedRetryPolicy
@@ -104,7 +104,7 @@ internal class StageStepStartSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert group spec with name and retry policy to step`() = runBlockingTest {
+    internal fun `should convert group spec with name and retry policy to step`() = runTest {
         // given
         val spec = StageStepStartSpecification<Int>()
         spec.name = "my-step"
@@ -128,7 +128,7 @@ internal class StageStepStartSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert end group spec without name to step`() = runBlockingTest {
+    internal fun `should convert end group spec without name to step`() = runTest {
         // given
         val startSpec = StageStepStartSpecification<Int>()
         startSpec.scenario = relaxedMockk()
@@ -155,7 +155,7 @@ internal class StageStepStartSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert end group spec with name to step`() = runBlockingTest {
+    internal fun `should convert end group spec with name to step`() = runTest {
         // given
         val startSpec = StageStepStartSpecification<Int>()
         startSpec.scenario = relaxedMockk()

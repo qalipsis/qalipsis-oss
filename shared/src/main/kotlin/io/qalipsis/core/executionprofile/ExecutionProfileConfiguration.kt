@@ -28,7 +28,7 @@ import io.qalipsis.api.executionprofile.CompletionMode
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.Positive
 
 /**
  * Configuration of the execution profile to apply to a scenario in a campaign.

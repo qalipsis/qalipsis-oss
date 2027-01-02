@@ -37,7 +37,7 @@ import io.qalipsis.core.factory.steps.ShelveStep
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.relaxedMockk
 import io.qalipsis.test.steps.AbstractStepSpecificationConverterTest
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -65,7 +65,7 @@ internal class ShelveStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec with name to step`() = runBlockingTest {
+    internal fun `should convert spec with name to step`() = runTest {
         // given
         val blockSpecification: (input: String) -> Map<String, Any?> = { mapOf() }
         val spec = ShelveStepSpecification(blockSpecification)
@@ -84,7 +84,7 @@ internal class ShelveStepSpecificationConverterTest :
     }
 
     @Test
-    internal fun `should convert spec without name to step`() = runBlockingTest {
+    internal fun `should convert spec without name to step`() = runTest {
         // given
         val blockSpecification: (input: String) -> Map<String, Any?> = { mapOf() }
         val spec = ShelveStepSpecification(blockSpecification)

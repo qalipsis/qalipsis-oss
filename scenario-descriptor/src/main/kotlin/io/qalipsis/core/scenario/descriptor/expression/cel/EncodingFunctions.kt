@@ -21,11 +21,11 @@
 
 package io.qalipsis.core.scenario.descriptor.expression.cel
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.SerializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jsonMapper
-import com.fasterxml.jackson.module.kotlin.kotlinModule
+import tools.jackson.databind.cfg.DateTimeFeature
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.SerializationFeature
+import tools.jackson.module.kotlin.jsonMapper
+import tools.jackson.module.kotlin.kotlinModule
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -107,8 +107,7 @@ internal val jsonFunctions: List<LibraryFunction> = listOf(
 
 private val mapper = jsonMapper {
     addModule(kotlinModule())
-    addModule(JavaTimeModule())
-    disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+    disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
 }
 
 /**

@@ -38,7 +38,7 @@ import io.qalipsis.api.steps.StepSpecification
 import io.qalipsis.core.factory.steps.IterativeStepDecorator
 import io.qalipsis.test.assertk.prop
 import io.qalipsis.test.mockk.WithMockk
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.time.Duration
@@ -72,7 +72,7 @@ internal class IterativeStepDecoratorSpecificationConverterTest {
     }
 
     @Test
-    internal fun `should decorate step with iterations and zero period`() = runBlockingTest {
+    internal fun `should decorate step with iterations and zero period`() = runTest {
         // given
         every { stepSpecification.iterations } returns 123
         every { stepSpecification.iterationPeriods } returns Duration.ZERO
@@ -91,7 +91,7 @@ internal class IterativeStepDecoratorSpecificationConverterTest {
     }
 
     @Test
-    internal fun `should decorate step with iterations and negative period`() = runBlockingTest {
+    internal fun `should decorate step with iterations and negative period`() = runTest {
         // given
         every { stepSpecification.iterations } returns 123
         every { stepSpecification.iterationPeriods } returns Duration.ofMillis(-12)
@@ -110,7 +110,7 @@ internal class IterativeStepDecoratorSpecificationConverterTest {
     }
 
     @Test
-    internal fun `should not decorate step without iterations`() = runBlockingTest {
+    internal fun `should not decorate step without iterations`() = runTest {
         // given
         every { stepSpecification.iterations } returns 0
         every { stepSpecification.iterationPeriods } returns Duration.ZERO
@@ -126,7 +126,7 @@ internal class IterativeStepDecoratorSpecificationConverterTest {
 
 
     @Test
-    internal fun `should not decorate step with negative iterations`() = runBlockingTest {
+    internal fun `should not decorate step with negative iterations`() = runTest {
         // given
         every { stepSpecification.iterations } returns -1
         every { stepSpecification.iterationPeriods } returns Duration.ZERO

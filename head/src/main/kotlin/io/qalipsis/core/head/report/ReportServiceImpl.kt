@@ -263,10 +263,12 @@ class ReportServiceImpl(
     override suspend fun render(tenant: String, creator: String, reference: String): ReportTask {
         val reportEntity = reportRepository.findByTenantAndReference(tenant, reference)
         require(isVisibleBy(reportEntity, creator)) { REPORT_FETCH_DENY }
-        val minionsCountSeries = dataSeriesRepository.findByTenantOrDefaultTenantAndReference(tenant, MINION_COUNT_DATA_SERIES_REFERENCE)
+        // This series is not created with the database: it only exists when it was added manually.
+        val minionsCountSeries = listOfNotNull(
+            dataSeriesRepository.findByTenantOrDefaultTenantAndReference(tenant, MINION_COUNT_DATA_SERIES_REFERENCE)
+        )
         val updatedComponents = reportEntity.dataComponents.map { component ->
-            val updatedSeries = (component.dataSeries + minionsCountSeries)
-            component.copy(dataSeries = updatedSeries)
+            component.copy(dataSeries = component.dataSeries + minionsCountSeries)
         }
         val report = reportEntity.copy(dataComponents = updatedComponents)
 

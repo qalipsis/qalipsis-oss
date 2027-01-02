@@ -37,7 +37,7 @@ import io.qalipsis.core.head.model.ReportCreationAndUpdateRequest
 import io.qalipsis.core.head.report.SharingMode
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Test
-import javax.validation.ConstraintViolation
+import jakarta.validation.ConstraintViolation
 
 /**
  * @author Joël Valère

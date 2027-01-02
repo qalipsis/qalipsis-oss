@@ -19,11 +19,10 @@
  *
  */
 
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     kotlin("plugin.serialization")
     `java-test-fixtures`
@@ -31,48 +30,19 @@ plugins {
 
 description = "QALIPSIS shared library for head and factories"
 
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
-
-// Configure both compileKotlin and compileTestKotlin.
-tasks.withType<KotlinCompile>().configureEach {
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_11.majorVersion
-        javaParameters = true
-        freeCompilerArgs += "-opt-in=kotlin.RequiresOptIn,kotlinx.coroutines.ObsoleteCoroutinesApi"
-    }
-}
-
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "jakarta.inject.Singleton",
-        "io.micronaut.context.annotation.Factory",
-        "io.qalipsis.api.annotations.StepConverter",
-        "io.qalipsis.api.annotations.StepDecorator",
-        "io.qalipsis.api.annotations.PluginComponent",
-        "io.micronaut.context.annotation.Bean",
-        "io.micronaut.validation.Validated",
-        "org.openjdk.jmh.annotations.State"
-    )
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
-
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
     api("io.micronaut.redis:micronaut-redis-lettuce")
     api("org.apache.commons:commons-lang3")
+    // Traces the HTTP exchanges with OpenTelemetry; the spans are only exported when an exporter is configured.
+    api("io.micronaut.tracing:micronaut-tracing-opentelemetry-http")
+    api("io.micronaut.tracing:micronaut-tracing-opentelemetry-annotation")
+    api("io.opentelemetry:opentelemetry-extension-kotlin")
+    runtimeOnly("io.opentelemetry:opentelemetry-exporter-otlp")
 
     compileOnly("io.aeris-consulting:catadioptre-annotations")
     compileOnly("io.swagger.core.v3:swagger-annotations")
-    compileOnly("org.graalvm.nativeimage:svm")
+    compileOnly("io.micronaut:micronaut-http-server")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive")
     implementation(project(":qalipsis-api-common"))
@@ -82,21 +52,21 @@ dependencies {
     implementation("com.google.guava:guava")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("cool.graph:cuid-java")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("io.micronaut.micrometer:micronaut-micrometer-core")
     implementation("jakarta.annotation:jakarta.annotation-api")
-    implementation("io.micronaut:micronaut-validation")
+    implementation("io.micronaut.validation:micronaut-validation")
     implementation("io.micronaut:micronaut-runtime")
+    // Since Micronaut 4, the YAML configuration files are only read when SnakeYAML is in the classpath.
+    runtimeOnly("org.yaml:snakeyaml")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
-    kapt("io.micronaut:micronaut-graal")
-    kapt(project(":qalipsis-api-processors"))
-    kapt("io.aeris-consulting:catadioptre-annotations")
-    kapt("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
+    ksp(project(":qalipsis-api-processors"))
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-test"))
@@ -109,9 +79,9 @@ dependencies {
     testImplementation(testFixtures(project(":qalipsis-runtime")))
     testImplementation("org.testcontainers:testcontainers")
 
-    kaptTest(platform(project(":qalipsis-dev-platform")))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest(project(":qalipsis-api-processors"))
+    kspTest(platform(project(":qalipsis-dev-platform")))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest(project(":qalipsis-api-processors"))
 
     testFixturesApi(platform(project(":qalipsis-dev-platform")))
     testFixturesApi("org.testcontainers:testcontainers")

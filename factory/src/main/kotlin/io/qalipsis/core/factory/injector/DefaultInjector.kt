@@ -49,44 +49,44 @@ import java.util.Optional
 @Requires(missingBeans = [Injector::class])
 class DefaultInjector(
     private val applicationContext: ApplicationContext,
-    override val conversionService: ConversionService<*>,
+    override val conversionService: ConversionService,
     @Value("\${$SECRETS_DIRECTORIES_PROPERTY:$DEFAULT_SECRETS_DIRECTORY}") private val secretsDirectories: List<String>,
     private val campaignConfiguration: CampaignConfigurationKeeper
 ) : Injector {
 
-    override fun <T> getProperty(name: String, requiredType: Class<T>): Optional<T> {
+    override fun <T : Any> getProperty(name: String, requiredType: Class<T>): Optional<T> {
         return applicationContext.getProperty(name, requiredType)
     }
 
-    override fun <T> getProperty(name: String, requiredType: Class<T>, defaultValue: T): T {
+    override fun <T : Any> getProperty(name: String, requiredType: Class<T>, defaultValue: T): T {
         return applicationContext.getProperty(name, requiredType, defaultValue)!!
     }
 
-    override fun <T> getRequiredProperty(name: String, requiredType: Class<T>): T {
+    override fun <T : Any> getRequiredProperty(name: String, requiredType: Class<T>): T {
         return applicationContext.getRequiredProperty(name, requiredType)
     }
 
-    override fun <T> getBean(beanType: Class<T>, qualifier: Qualifier<T>): T {
+    override fun <T : Any> getBean(beanType: Class<T>, qualifier: Qualifier<T>): T {
         return applicationContext.getBean(beanType, qualifier)
     }
 
-    override fun <T> getBean(beanType: Class<T>): T {
+    override fun <T : Any> getBean(beanType: Class<T>): T {
         return applicationContext.getBean(beanType)
     }
 
-    override fun <T> findBean(beanType: Class<T>, qualifier: Qualifier<T>): Optional<T> {
+    override fun <T : Any> findBean(beanType: Class<T>, qualifier: Qualifier<T>): Optional<T> {
         return applicationContext.findBean(beanType, qualifier)
     }
 
-    override fun <T> findBean(beanType: Class<T>): Optional<T> {
+    override fun <T : Any> findBean(beanType: Class<T>): Optional<T> {
         return applicationContext.findBean(beanType)
     }
 
-    override fun <T> getBeansOfType(beanType: Class<T>): Collection<T> {
+    override fun <T : Any> getBeansOfType(beanType: Class<T>): Collection<T> {
         return applicationContext.getBeansOfType(beanType)
     }
 
-    override fun <T> getBeansOfType(beanType: Class<T>, qualifier: Qualifier<T>): Collection<T> {
+    override fun <T : Any> getBeansOfType(beanType: Class<T>, qualifier: Qualifier<T>): Collection<T> {
         return applicationContext.getBeansOfType(beanType, qualifier)
     }
 

@@ -34,7 +34,7 @@ import io.swagger.v3.oas.annotations.media.Schema
     name = "Data component",
     title = "Data component to include in a report"
 )
-@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.PROPERTY, property = "type")
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXISTING_PROPERTY, property = "type")
 @JsonSubTypes(
     JsonSubTypes.Type(value = Diagram::class, name = "DIAGRAM"),
     JsonSubTypes.Type(value = DataTable::class, name = "DATA_TABLE")

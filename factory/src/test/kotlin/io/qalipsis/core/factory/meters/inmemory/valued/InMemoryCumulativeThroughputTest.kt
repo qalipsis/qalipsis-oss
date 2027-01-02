@@ -45,9 +45,7 @@ import io.qalipsis.test.mockk.WithMockk
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.time.Clock
 import java.time.Instant
-import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
@@ -63,11 +61,11 @@ internal class InMemoryCumulativeThroughputTest {
 
     @AfterEach
     fun tearDown() {
-        unmockkStatic(Clock::class)
+        unmockkStatic(Instant::class)
     }
 
     @Test
-    internal fun `should return the total of throughput of the observations`() = testDispatcherProvider.run {
+    internal fun `should return the total of throughput of the observations`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf())
@@ -119,15 +117,14 @@ internal class InMemoryCumulativeThroughputTest {
         }
 
     @Test
-    internal fun `should return the current value at any time`() = testDispatcherProvider.run {
+    internal fun `should return the current value at any time`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(2100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(2100) // Here there is a gap of 2 time slots.
+        every { Instant.now() } returns instant0
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf())
 
         // when
@@ -137,10 +134,10 @@ internal class InMemoryCumulativeThroughputTest {
         assertThat(throughput.current()).isEqualTo(0.0)
 
         // when
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
         throughput.record(6.0)
         throughput.record(2.0)
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(1.0)
 
         // then
@@ -148,15 +145,14 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
-    internal fun `should return the mean of the observations`() = testDispatcherProvider.run {
+    internal fun `should return the mean of the observations`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        every { Instant.now() } returns instant0
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf())
 
         // when
@@ -166,10 +162,10 @@ internal class InMemoryCumulativeThroughputTest {
         assertThat(throughput.mean()).isEqualTo(12.0)
 
         // when
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
         throughput.record(6.0)
         throughput.record(3.0)
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(1.0)
 
         // then
@@ -178,16 +174,15 @@ internal class InMemoryCumulativeThroughputTest {
 
 
     @Test
-    internal fun `should return the max of the observations`() = testDispatcherProvider.run {
+    internal fun `should return the max of the observations`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        every { Instant.now() } returns instant0
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf())
 
         // when
@@ -199,16 +194,16 @@ internal class InMemoryCumulativeThroughputTest {
         assertThat(throughput.max()).isEqualTo(12.0)
 
         // when
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
         throughput.record(6.0)
         throughput.record(12.0)
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
 
         // then
         assertThat(throughput.max()).isEqualTo(12.0)
 
         // when
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record()
 
         // then
@@ -239,13 +234,12 @@ internal class InMemoryCumulativeThroughputTest {
     internal fun `should return the observationPoint of the collected observations`() {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        every { Instant.now() } returns instant0
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf(75.0))
 
         // when
@@ -253,19 +247,19 @@ internal class InMemoryCumulativeThroughputTest {
         throughput.record()
         throughput.record(8)
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
 
         // Start new time slot.
         throughput.record(9)
 
         // Start new time slot.
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(4)
         throughput.record(7)
         throughput.record(11)
 
         // Start new time slot.
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record(8)
         throughput.record(3)
         throughput.record(15)
@@ -301,16 +295,15 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
-    internal fun `should build the snapshot and reset`() = testDispatcherProvider.run {
+    internal fun `should build the snapshot and reset`() = testDispatcherProvider.runTest {
         //given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(Instant.EPOCH.plusMillis(3100), ZoneId.systemDefault()) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        every { Instant.now() } returns instant0
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf(75.0))
 
         // when
@@ -318,19 +311,19 @@ internal class InMemoryCumulativeThroughputTest {
         throughput.record()
         throughput.record(8)
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
 
         // Start new time slot
         throughput.record(9)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(4)
         throughput.record(7)
         throughput.record(11)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record(8)
         throughput.record(3)
         throughput.record(15)
@@ -427,20 +420,16 @@ internal class InMemoryCumulativeThroughputTest {
     }
 
     @Test
-    internal fun `should build the snapshot and keep on cumulating`() = testDispatcherProvider.run {
+    internal fun `should build the snapshot and keep on cumulating`() = testDispatcherProvider.runTest {
         // given
         val id = Meter.Id("any-test", type = MeterType.THROUGHPUT, tags = mapOf("a" to "b", "c" to "d"))
-        mockkStatic(Clock::class)
-        val instant0 = Clock.fixed(Instant.EPOCH, ZoneId.systemDefault())
-        val instant1 = Clock.fixed(Instant.EPOCH.plusMillis(1100), ZoneId.systemDefault())
-        val instant2 =
-            Clock.fixed(
-                Instant.EPOCH.plusMillis(3100),
-                ZoneId.systemDefault()
-            ) // Here there is a gap of 2 time slots.
-        val instant3 = Clock.fixed(Instant.EPOCH.plusMillis(4100), ZoneId.systemDefault())
-        val instant4 = Clock.fixed(Instant.EPOCH.plusMillis(5100), ZoneId.systemDefault())
-        every { Clock.systemUTC() } returns instant0
+        mockkStatic(Instant::class)
+        val instant0 = Instant.EPOCH
+        val instant1 = Instant.EPOCH.plusMillis(1100)
+        val instant2 = Instant.EPOCH.plusMillis(3100) // Here there is a gap of 2 time slots.
+        val instant3 = Instant.EPOCH.plusMillis(4100)
+        val instant4 = Instant.EPOCH.plusMillis(5100)
+        every { Instant.now() } returns instant0
         val throughput = InMemoryCumulativeThroughput(id, meterReporter, ChronoUnit.SECONDS, listOf(75.0))
 
         // when
@@ -448,19 +437,19 @@ internal class InMemoryCumulativeThroughputTest {
         throughput.record()
         throughput.record(8)
         throughput.record(3)
-        every { Clock.systemUTC() } returns instant1
+        every { Instant.now() } returns instant1
 
         // Start new time slot
         throughput.record(9)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant2
+        every { Instant.now() } returns instant2
         throughput.record(4)
         throughput.record(7)
         throughput.record(11)
 
         // Start new time slot
-        every { Clock.systemUTC() } returns instant3
+        every { Instant.now() } returns instant3
         throughput.record(8)
         throughput.record(3)
         throughput.record(15)
@@ -515,7 +504,7 @@ internal class InMemoryCumulativeThroughputTest {
         throughput.record()
         throughput.record(10)
         throughput.record(13)
-        every { Clock.systemUTC() } returns instant4
+        every { Instant.now() } returns instant4
         throughput.record(15)
         result = throughput.summarize(now)
 

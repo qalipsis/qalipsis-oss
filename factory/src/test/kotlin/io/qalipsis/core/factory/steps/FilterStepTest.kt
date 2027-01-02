@@ -23,7 +23,7 @@ package io.qalipsis.core.factory.steps
 
 import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -35,7 +35,7 @@ internal class FilterStepTest {
 
     @Test
     @Timeout(1)
-    fun `should forward input when input matches`() = runBlockingTest {
+    fun `should forward input when input matches`() = runTest {
         val step = FilterStep<Long>("", null) { value -> value > 0 }
         val ctx = StepTestHelper.createStepContext<Long, Long>(input = 1L)
 
@@ -48,7 +48,7 @@ internal class FilterStepTest {
 
     @Test
     @Timeout(1)
-    fun `should close output when input does not match`() = runBlockingTest {
+    fun `should close output when input does not match`() = runTest {
         val step = FilterStep<Long>("", null) { value -> value > 0 }
         val ctx = StepTestHelper.createStepContext<Long, Long>(input = -1L)
 

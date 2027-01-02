@@ -106,13 +106,15 @@ internal class DefaultDataProviderTest {
 
         // then
         assertThat(dataProvider.searchNames("my-tenant", DataType.EVENTS, "my-campaign", filters, 10)).isEqualTo(names)
+        val expectedStart = Instant.parse("2026-12-20T09:59:00Z")
+        val expectedEnd = Instant.parse("2026-12-20T11:01:00Z")
         coVerifyOnce {
             campaignRepository.findByTenantAndKey("my-tenant", "my-campaign")
             eventProvider.searchNames(
                 "my-tenant",
                 "my-campaign",
-                Instant.parse("2026-12-20T09:59:00Z"),
-                Instant.parse("2026-12-20T11:01:00Z"),
+                expectedStart,
+                expectedEnd,
                 refEq(filters),
                 10
             )
@@ -233,13 +235,15 @@ internal class DefaultDataProviderTest {
 
         // then
         assertThat(dataProvider.searchNames("my-tenant", DataType.METERS, "my-campaign", filters, 10)).isEqualTo(names)
+        val expectedStart = Instant.parse("2026-12-20T09:59:00Z")
+        val expectedEnd = Instant.parse("2026-12-20T11:01:00Z")
         coVerifyOnce {
             campaignRepository.findByTenantAndKey("my-tenant", "my-campaign")
             meterProvider.searchNames(
                 "my-tenant",
                 "my-campaign",
-                Instant.parse("2026-12-20T09:59:00Z"),
-                Instant.parse("2026-12-20T11:01:00Z"),
+                expectedStart,
+                expectedEnd,
                 refEq(filters),
                 10
             )

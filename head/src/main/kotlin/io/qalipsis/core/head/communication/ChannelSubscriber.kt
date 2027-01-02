@@ -21,6 +21,8 @@
 
 package io.qalipsis.core.head.communication
 
+import io.opentelemetry.context.Context
+import io.opentelemetry.extension.kotlin.asContextElement
 import io.qalipsis.api.Executors.ORCHESTRATION_EXECUTOR_NAME
 import io.qalipsis.api.lang.concurrentSet
 import io.qalipsis.api.logging.LoggerHelper.logger
@@ -89,7 +91,7 @@ abstract class ChannelSubscriber(
             if (eligibleListeners.isNotEmpty()) {
                 eligibleListeners.forEach { listener ->
                     log.trace { "Dispatching the directive of type ${feedback::class} to the listener of type ${listener::class}" }
-                    orchestrationCoroutineScope.launch(MDCContext(mdcContextMap)) {
+                    orchestrationCoroutineScope.launch(MDCContext(mdcContextMap) + Context.current().asContextElement()) {
                         (listener as FeedbackListener<Feedback>).notify(feedback)
                     }
                 }
@@ -106,7 +108,7 @@ abstract class ChannelSubscriber(
         try {
             log.trace { "Dispatching the meter feedback of type ${feedback::class}" }
             meterFeedbackListeners.forEach { listener ->
-                orchestrationCoroutineScope.launch { listener.notify(feedback) }
+                orchestrationCoroutineScope.launch(Context.current().asContextElement()) { listener.notify(feedback) }
             }
         } catch (e: Exception) {
             log.error(e) { "An error occurred while processing a meter feedback: $feedback" }
@@ -120,7 +122,7 @@ abstract class ChannelSubscriber(
         try {
             log.trace { "Dispatching the handshake request ${request::class}" }
             handshakeRequestListeners.forEach { listener ->
-                orchestrationCoroutineScope.launch { listener.notify(request) }
+                orchestrationCoroutineScope.launch(Context.current().asContextElement()) { listener.notify(request) }
             }
         } catch (e: Exception) {
             log.error(e) { "An error occurred while processing a handshake request: $request" }
@@ -134,7 +136,7 @@ abstract class ChannelSubscriber(
         try {
             log.trace { "Dispatching the heartbeat $heartbeat" }
             heartbeatListeners.forEach { listener ->
-                orchestrationCoroutineScope.launch { listener.notify(heartbeat) }
+                orchestrationCoroutineScope.launch(Context.current().asContextElement()) { listener.notify(heartbeat) }
             }
         } catch (e: Exception) {
             log.error(e) { "An error occurred while processing a heartbeat: $heartbeat" }

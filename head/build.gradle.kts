@@ -21,7 +21,8 @@
 
 plugins {
     kotlin("jvm")
-    kotlin("kapt")
+    id("com.google.devtools.ksp")
+    id("io.aeris-consulting.catadioptre")
     kotlin("plugin.allopen")
     kotlin("plugin.serialization")
     kotlin("plugin.noarg")
@@ -29,31 +30,9 @@ plugins {
 
 description = "QALIPSIS Head microservice"
 
-allOpen {
-    annotations(
-        "io.micronaut.aop.Around",
-        "jakarta.inject.Singleton",
-        "io.micronaut.context.annotation.Factory",
-        "io.qalipsis.api.annotations.StepConverter",
-        "io.qalipsis.api.annotations.StepDecorator",
-        "io.qalipsis.api.annotations.PluginComponent",
-        "io.micronaut.context.annotation.Bean",
-        "io.micronaut.validation.Validated",
-        "org.openjdk.jmh.annotations.State"
-    )
-}
-
-kotlin.sourceSets["test"].kotlin.srcDir("build/generated/source/kaptKotlin/catadioptre")
-
-kapt {
-    correctErrorTypes = true
-    useBuildCache = false
-}
-
 dependencies {
     api(platform(project(":qalipsis-dev-platform")))
 
-    compileOnly("org.graalvm.nativeimage:svm")
     compileOnly("io.aeris-consulting:catadioptre-annotations")
     compileOnly("io.swagger.core.v3:swagger-annotations")
     compileOnly("io.micronaut.data:micronaut-data-jdbc")
@@ -69,26 +48,25 @@ dependencies {
     implementation("com.google.guava:guava")
     implementation("com.github.ben-manes.caffeine:caffeine")
     implementation("cool.graph:cuid-java")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
     implementation("io.micronaut.micrometer:micronaut-micrometer-core")
     implementation("io.micronaut.data:micronaut-data-r2dbc")
+    implementation("io.micronaut.data:micronaut-data-connection-jdbc")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
     implementation("jakarta.annotation:jakarta.annotation-api")
     implementation("io.micronaut.cache:micronaut-cache-caffeine")
-    implementation("io.micronaut:micronaut-validation")
+    implementation("io.micronaut.validation:micronaut-validation")
     implementation("io.micronaut:micronaut-runtime")
     implementation("io.micronaut:micronaut-http-server-netty")
+    implementation("io.micronaut:micronaut-jackson-databind")
     implementation("io.micronaut:micronaut-http-client")
     implementation("io.micronaut.reactor:micronaut-reactor")
     implementation("io.micronaut.kotlin:micronaut-kotlin-runtime")
     implementation("io.micronaut.kotlin:micronaut-kotlin-extension-functions")
-    implementation("io.micronaut.rxjava3:micronaut-rxjava3")
     implementation("io.micronaut.liquibase:micronaut-liquibase")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
-    implementation("com.fasterxml.jackson.module:jackson-module-paranamer")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.apache.commons:commons-lang3")
     implementation("org.postgresql:postgresql")
     implementation("io.micronaut.views:micronaut-views-thymeleaf")
@@ -110,15 +88,13 @@ dependencies {
     runtimeOnly("io.r2dbc:r2dbc-pool")
     runtimeOnly("org.postgresql:r2dbc-postgresql")
 
-    kapt(platform(project(":qalipsis-dev-platform")))
-    kapt("io.micronaut:micronaut-inject-java")
-    kapt("io.micronaut:micronaut-validation")
-    kapt("io.micronaut:micronaut-graal")
-    kapt(project(":qalipsis-api-processors"))
-    kapt("io.aeris-consulting:catadioptre-annotations")
-    kapt("io.micronaut.data:micronaut-data-processor")
-    kapt("io.micronaut.openapi:micronaut-openapi")
-    kapt("org.jetbrains.kotlinx:kotlinx-serialization-protobuf")
+    ksp(platform(project(":qalipsis-dev-platform")))
+    ksp("io.micronaut:micronaut-inject-kotlin")
+    ksp("io.micronaut.validation:micronaut-validation-processor")
+    ksp("io.micronaut:micronaut-graal")
+    ksp(project(":qalipsis-api-processors"))
+    ksp("io.micronaut.data:micronaut-data-processor")
+    ksp("io.micronaut.openapi:micronaut-openapi")
 
     testImplementation(platform(project(":qalipsis-dev-platform")))
     testImplementation(project(":qalipsis-test"))
@@ -132,8 +108,8 @@ dependencies {
     testImplementation(testFixtures(project(":qalipsis-shared")))
     testImplementation("org.testcontainers:testcontainers")
 
-    kaptTest(platform(project(":qalipsis-dev-platform")))
-    kaptTest("io.micronaut:micronaut-inject-java")
-    kaptTest(project(":qalipsis-api-processors"))
+    kspTest(platform(project(":qalipsis-dev-platform")))
+    kspTest("io.micronaut:micronaut-inject-kotlin")
+    kspTest(project(":qalipsis-api-processors"))
 }
 

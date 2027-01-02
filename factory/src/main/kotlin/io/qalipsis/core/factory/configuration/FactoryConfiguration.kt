@@ -24,8 +24,8 @@ package io.qalipsis.core.factory.configuration
 import io.micronaut.context.annotation.ConfigurationProperties
 import io.qalipsis.api.constraints.PositiveDuration
 import java.time.Duration
-import javax.validation.constraints.NotEmpty
-import javax.validation.constraints.Positive
+import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Positive
 
 @ConfigurationProperties("factory")
 class FactoryConfiguration {

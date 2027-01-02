@@ -27,7 +27,7 @@ import io.qalipsis.api.report.ExecutionStatus
 import io.qalipsis.api.report.TimeSeriesMeter
 import io.swagger.v3.oas.annotations.media.Schema
 import java.time.Instant
-import javax.validation.constraints.PositiveOrZero
+import jakarta.validation.constraints.PositiveOrZero
 
 /**
  * Aggregated report of all the scenarios of a campaign.

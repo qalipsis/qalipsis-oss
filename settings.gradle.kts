@@ -20,18 +20,26 @@
  */
 pluginManagement {
     plugins {
-        kotlin("jvm") version "1.9.25"
-        kotlin("kapt") version "1.9.25"
-        kotlin("plugin.allopen") version "1.9.25"
-        kotlin("plugin.serialization") version "1.9.25"
-        kotlin("plugin.noarg") version "1.9.25"
+        kotlin("jvm") version "2.4.10"
+        kotlin("kapt") version "2.4.10"
+        kotlin("plugin.allopen") version "2.4.10"
+        kotlin("plugin.serialization") version "2.4.10"
+        kotlin("plugin.noarg") version "2.4.10"
+        id("com.google.devtools.ksp") version "2.3.16"
+        id("io.aeris-consulting.catadioptre") version "1.0.0"
 
-        id("org.jreleaser") version "1.18.0"
-        id("com.github.jk1.dependency-license-report") version "2.9"
-        id("com.palantir.git-version") version "3.0.0"
+        id("org.jreleaser") version "1.27.0"
+        id("com.github.jk1.dependency-license-report") version "3.1.6"
+        id("com.palantir.git-version") version "5.2.0"
 
-        id("com.github.node-gradle.node") version "7.0.2"
+        id("com.github.node-gradle.node") version "7.1.0"
+        id("org.graalvm.buildtools.native") version "1.1.21"
     }
+}
+
+plugins {
+    // Provisions the JDK toolchain of the build when it is not installed locally.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 rootProject.name = "qalipsis-oss"
@@ -52,6 +60,7 @@ include(
     ":qalipsis-runtime",
     ":qalipsis-scenario-descriptor",
     ":qalipsis-plugin-platform",
+    ":qalipsis-native",
 
     ":qalipsis-webapp",
 )
@@ -74,5 +83,7 @@ project(":qalipsis-factory").projectDir = rootDir.resolve("factory")
 project(":qalipsis-runtime").projectDir = rootDir.resolve("runtime")
 project(":qalipsis-scenario-descriptor").projectDir = rootDir.resolve("scenario-descriptor")
 project(":qalipsis-plugin-platform").projectDir = rootDir.resolve("plugin-platform")
+
+project(":qalipsis-native").projectDir = rootDir.resolve("native")
 
 project(":qalipsis-webapp").projectDir = rootDir.resolve("webapp")

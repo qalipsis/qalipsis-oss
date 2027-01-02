@@ -30,6 +30,7 @@ hs_err_pid*
 # Gradle
 /**/.gradle/
 /.gradle/
+/.kotlin/
 /build/
 /*/build/
 /*/*/build/

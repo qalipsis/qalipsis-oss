@@ -47,9 +47,10 @@ import io.qalipsis.core.head.jdbc.entity.DataSeriesFilterEntity
 import io.qalipsis.core.head.jdbc.entity.Defaults
 import io.qalipsis.core.head.report.DataType
 import io.qalipsis.core.head.report.SharingMode
+import io.qalipsis.core.head.utils.SortingUtil
 import io.qalipsis.core.postgres.AbstractPostgreSQLTest
 import io.qalipsis.test.coroutines.TestDispatcherProvider
-import io.r2dbc.spi.R2dbcDataIntegrityViolationException
+import io.micronaut.data.exceptions.DataAccessException
 import jakarta.inject.Inject
 import kotlinx.coroutines.flow.count
 import kotlinx.coroutines.flow.toList
@@ -191,7 +192,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         )
 
         // when
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             dataSeriesRepository.save(
                 DataSeriesEntity(
                     reference = "other-series",
@@ -225,7 +226,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         )
 
         // when
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             dataSeriesRepository.save(
                 DataSeriesEntity(
                     reference = "my-series",
@@ -387,7 +388,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         }
 
         // when
-        val updated = fetched.copy(
+        val updated = fetched!!.copy(
             displayName = "my other name",
             color = "#000000",
             filters = setOf(DataSeriesFilterEntity("campaign", QueryClauseOperator.IS_NOT, "AAA")),
@@ -453,7 +454,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         assertThat(dataSeriesRepository.findAll().count()).isEqualTo(1)
 
         // when
-        assertThrows<R2dbcDataIntegrityViolationException> {
+        assertThrows<DataAccessException> {
             userRepository.deleteById(creator.id)
         }
 
@@ -474,7 +475,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         val dataSeriesEntities = dataSeriesRepository.searchDataSeries(
             tenant = tenant.reference,
             username = creator.username,
-            pageable = Pageable.from(0, 1, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 1, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -482,6 +483,39 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             hasSize(1)
             index(0).prop(DataSeriesEntity::id).isEqualTo(dataSeries.id)
         }
+    }
+
+    @Test
+    fun `should fetch all data series sorted by a column of several joined tables ignoring the case`() = testDispatcherProvider.run {
+        // given
+        val tenant = tenantRepository.save(tenantPrototype.copy())
+        val creator = userRepository.save(userPrototype.copy())
+        listOf("b-series", "A-series", "C-series").forEach { name ->
+            dataSeriesRepository.save(
+                dataSeriesPrototype.copy(tenantId = tenant.id, creatorId = creator.id, displayName = name, reference = name)
+            )
+        }
+        val sorting = SortingUtil.columnNames(
+            SortingUtil.sort(DataSeriesEntity::class, "displayName:asc")!!, "data_series_entity_"
+        )
+
+        // when
+        val dataSeries = dataSeriesRepository.searchDataSeries(
+            tenant = tenant.reference,
+            username = creator.username,
+            pageable = Pageable.from(0, 3, sorting)
+        )
+        val filteredDataSeries = dataSeriesRepository.searchDataSeries(
+            tenant = tenant.reference,
+            username = creator.username,
+            filters = listOf("%series%"),
+            pageable = Pageable.from(0, 3, sorting)
+        )
+
+        // then
+        val expectedNames = listOf("A-series", "b-series", "C-series")
+        assertThat(dataSeries.content.map { it.displayName }).isEqualTo(expectedNames)
+        assertThat(filteredDataSeries.content.map { it.displayName }).isEqualTo(expectedNames)
     }
 
     @Test
@@ -568,7 +602,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             val dataSeriesEntities = dataSeriesRepository.searchDataSeries(
                 tenant = tenant.reference,
                 username = creator.username,
-                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -607,7 +641,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         val dataSeriesEntities = dataSeriesRepository.searchDataSeries(
             tenant = otherTenant.reference,
             username = creator.username,
-            pageable = Pageable.from(0, 1, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 1, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -647,7 +681,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%I_l%1%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -688,7 +722,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%A_u%1%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -729,7 +763,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%even%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -770,7 +804,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%my-naME%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -810,7 +844,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%another%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -849,7 +883,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%unique%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -889,7 +923,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%minionsCount%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
 
         //then
@@ -936,7 +970,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             tenant = tenant.reference,
             username = creator.username,
             filters = listOf("%foo%", "%uNIQ%"),
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         ).content
         assertThat(dataSeriesEntities.size).isEqualTo(2)
 
@@ -1124,7 +1158,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 tenant = tenant.reference,
                 username = creator.username,
                 filters = listOf("%foo%", "%uNIQ%", "%DEfAu%"),
-                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("display_name")))
             ).content
             assertThat(dataSeriesEntities.size).isEqualTo(3)
             assertThat(dataSeriesEntities.contains(defaultDataSeries))
@@ -1199,7 +1233,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             val dataSeriesEntities = dataSeriesRepository.searchDataSeries(
                 tenant = tenant.reference,
                 username = creator.username,
-                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("display_name")))
             ).content
             assertThat(dataSeriesEntities.size).isEqualTo(3)
             assertThat(dataSeriesEntities.contains(defaultDataSeries))
@@ -1276,7 +1310,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 tenant = tenant.reference,
                 username = creator.username,
                 filters = listOf("%foo%", "%uNIQ%", "%DEfAu%"),
-                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("display_name")))
             ).content
             assertThat(dataSeriesEntities.size).isEqualTo(2)
             assertThat(dataSeriesEntities).doesNotContain(defaultDataSeries)
@@ -1481,7 +1515,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             val dataSeriesEntities = dataSeriesRepository.searchDataSeries(
                 tenant = tenant2.reference,
                 username = creator.username,
-                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -1544,7 +1578,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
             val dataSeriesEntities = dataSeriesRepository.searchDataSeries(
                 tenant = tenant2.reference,
                 username = creator.username,
-                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 3, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -1579,7 +1613,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
         val pagedDataSeries = dataSeriesRepository.searchDataSeries(
             tenant = tenant.reference,
             username = creator.username,
-            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("displayName")))
+            pageable = Pageable.from(0, 2, Sort.of(Sort.Order("display_name")))
         )
 
         //then
@@ -1734,7 +1768,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -1777,7 +1811,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -1830,7 +1864,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -1873,7 +1907,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = emptyList(),
                 meterNames = emptyList(),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -1914,7 +1948,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = emptyList(),
                 meterNames = emptyList(),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -1953,7 +1987,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("no-match-event"),
                 meterNames = listOf("no-match-meter"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2006,7 +2040,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2051,7 +2085,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2100,7 +2134,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2147,7 +2181,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("shared-field"),
                 meterNames = listOf("no-match"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2199,7 +2233,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             )
 
             //then
@@ -2241,7 +2275,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2290,7 +2324,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("th%fie%1%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2337,7 +2371,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%meter-f%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2384,7 +2418,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%even%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2429,7 +2463,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%sPEcIa%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2475,7 +2509,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%another%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2520,7 +2554,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%unique%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2563,7 +2597,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%no-match-at-all%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2594,7 +2628,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("no-match-event"),
                 meterNames = listOf("no-match-meter"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2649,7 +2683,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2702,7 +2736,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2758,7 +2792,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2816,7 +2850,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("foo"),
                 filters = listOf("%foo%", "%uNIQ%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -2877,7 +2911,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("event-field-1"),
                 meterNames = listOf("meter-field-1"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             )
 
             //then
@@ -2938,7 +2972,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("no-match"),
                 meterNames = listOf("cpu-usage", "memory-usage", "disk-io"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3006,7 +3040,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("user-login", "user-logout", "page-view"),
                 meterNames = listOf("no-match"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3094,7 +3128,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("user-login", "page-view"),
                 meterNames = listOf("cpu-usage", "memory-usage"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3173,7 +3207,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("user-login"),
                 meterNames = listOf("cpu-usage"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3234,7 +3268,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("no-match"),
                 meterNames = listOf("cpu-usage", "memory-usage", "disk-io"),
                 filters = listOf("%Usage%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3311,7 +3345,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("user-login", "page-view"),
                 meterNames = listOf("cpu-usage", "memory-usage"),
                 filters = listOf("%Usage%", "%Login%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3388,7 +3422,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("user-login"),
                 meterNames = listOf("cpu-usage"),
                 filters = listOf("%CPU%", "%Count%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3438,7 +3472,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("no-match"),
                 meterNames = listOf("shared-name"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3482,7 +3516,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("shared-name"),
                 meterNames = listOf("no-match"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3526,7 +3560,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("shared-name"),
                 meterNames = listOf("shared-name"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3571,7 +3605,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 username = creator.username,
                 eventNames = listOf("meter-only-name"),
                 meterNames = listOf("event-only-name"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3612,7 +3646,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("no-match"),
                 meterNames = listOf("shared-name"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3658,7 +3692,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("shared-name"),
                 meterNames = listOf("no-match"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3704,7 +3738,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("shared-name"),
                 meterNames = listOf("shared-name"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then
@@ -3751,7 +3785,7 @@ internal class DataSeriesRepositoryIntegrationTest : AbstractPostgreSQLTest() {
                 eventNames = listOf("meter-only-name"),
                 meterNames = listOf("event-only-name"),
                 filters = listOf("%matching%"),
-                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("displayName")))
+                pageable = Pageable.from(0, 10, Sort.of(Sort.Order("display_name")))
             ).content
 
             //then

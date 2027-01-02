@@ -99,7 +99,6 @@ class EvolutionVerificationStep<I>(
     /**
      * Values of each key sorted by their position, when an [orderExtractor] is set.
      */
-    @KTestable
     private val orderedValues = ConcurrentHashMap<Any, TreeMap<Position, Comparable<Any>>>()
 
     /**

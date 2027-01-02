@@ -26,7 +26,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -57,7 +57,7 @@ internal class SuspendedFutureForCompletionStageTest {
 
     @Test
     @Timeout(3)
-    internal fun `should return the exception`() = runBlockingTest {
+    internal fun `should return the exception`() = runTest {
         // given
         val completionStage = CompletableFuture<Unit>()
         val suspendedFuture = SuspendedFutureForCompletionStage(completionStage)
@@ -74,7 +74,7 @@ internal class SuspendedFutureForCompletionStageTest {
 
     @Test
     @Timeout(3)
-    internal fun `should return a timeout exception`() = runBlockingTest {
+    internal fun `should return a timeout exception`() = runTest {
         // given
         val suspendedFuture = SuspendedFutureForCompletionStage(CompletableFuture<Unit>())
 

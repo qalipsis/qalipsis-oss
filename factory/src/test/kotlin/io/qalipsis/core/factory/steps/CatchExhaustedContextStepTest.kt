@@ -23,7 +23,7 @@ package io.qalipsis.core.factory.steps
 
 import io.qalipsis.test.steps.StepTestHelper
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.test.runBlockingTest
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -36,7 +36,7 @@ internal class CatchExhaustedContextStepTest {
 
     @Test
     @Timeout(1)
-    fun `should ignore block when context is not exhausted`() = runBlockingTest {
+    fun `should ignore block when context is not exhausted`() = runTest {
         val reference = AtomicInteger(0)
         val step = CatchExhaustedContextStep<Int>("") { _ -> reference.incrementAndGet() }
         val ctx = StepTestHelper.createStepContext<Any?, Int>(input = 123)
@@ -52,7 +52,7 @@ internal class CatchExhaustedContextStepTest {
 
     @Test
     @Timeout(1)
-    fun `should execute step when context is exhausted`() = runBlockingTest {
+    fun `should execute step when context is exhausted`() = runTest {
         val reference = AtomicInteger(0)
         val step = CatchExhaustedContextStep<Int>("") { _ -> reference.incrementAndGet() }
         val ctx = StepTestHelper.createStepContext<Any?, Int>(input = 456, isExhausted = true)

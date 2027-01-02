@@ -21,13 +21,14 @@
 
 package io.qalipsis.core.scenario.descriptor.loader
 
-import com.fasterxml.jackson.core.JsonFactory
-import com.fasterxml.jackson.core.JsonLocation
-import com.fasterxml.jackson.core.JsonParser
-import com.fasterxml.jackson.core.JsonProcessingException
-import com.fasterxml.jackson.core.JsonToken
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
-import com.fasterxml.jackson.dataformat.yaml.YAMLParser
+import tools.jackson.core.JacksonException
+import tools.jackson.core.JsonParser
+import tools.jackson.core.JsonToken
+import tools.jackson.core.ObjectReadContext
+import tools.jackson.core.TokenStreamLocation
+import tools.jackson.core.json.JsonFactory
+import tools.jackson.dataformat.yaml.YAMLFactory
+import tools.jackson.dataformat.yaml.YAMLParser
 import io.qalipsis.api.scenario.descriptor.DescriptorException
 import io.qalipsis.api.scenario.descriptor.DescriptorNode
 import io.qalipsis.api.scenario.descriptor.ListNode
@@ -67,10 +68,10 @@ internal object DescriptorParser {
      */
     fun parse(source: String, content: String): List<DescriptorNode> {
         val factory = if (source.endsWith(".json", ignoreCase = true)) json else yaml
-        return factory.createParser(content).use { parser ->
+        return factory.createParser(ObjectReadContext.empty(), content).use { parser ->
             try {
                 DocumentReader(parser, source).readAll()
-            } catch (e: JsonProcessingException) {
+            } catch (e: JacksonException) {
                 throw DescriptorException(e.location.toSourceLocation(source), e.originalMessage, e)
             }
         }
@@ -79,7 +80,7 @@ internal object DescriptorParser {
     /**
      * Converts the location of Jackson, which can be absent or unknown (negative values), into a [SourceLocation].
      */
-    private fun JsonLocation?.toSourceLocation(source: String) =
+    private fun TokenStreamLocation?.toSourceLocation(source: String) =
         SourceLocation(source, this?.lineNr?.coerceAtLeast(1) ?: 1, this?.columnNr?.coerceAtLeast(1) ?: 1)
 
     /**
@@ -108,16 +109,16 @@ internal object DescriptorParser {
         private fun read(): DescriptorNode {
             val location = location()
             if ((parser as? YAMLParser)?.isCurrentAlias == true) {
-                return anchors[parser.text]
-                    ?: throw DescriptorException(location, "The anchor '${parser.text}' is not the one of an object or a list")
+                return anchors[parser.string]
+                    ?: throw DescriptorException(location, "The anchor '${parser.string}' is not the one of an object or a list")
             }
             return when (parser.currentToken()) {
                 JsonToken.START_OBJECT -> anchored { readObject(location) }
                 JsonToken.START_ARRAY -> anchored { readList(location) }
                 JsonToken.VALUE_NULL -> ScalarNode(null, "", location)
-                JsonToken.VALUE_TRUE, JsonToken.VALUE_FALSE -> ScalarNode(parser.booleanValue, parser.text, location)
-                JsonToken.VALUE_NUMBER_INT, JsonToken.VALUE_NUMBER_FLOAT -> ScalarNode(parser.numberValue, parser.text, location)
-                JsonToken.VALUE_STRING -> ScalarNode(parser.text, parser.text, location)
+                JsonToken.VALUE_TRUE, JsonToken.VALUE_FALSE -> ScalarNode(parser.booleanValue, parser.string, location)
+                JsonToken.VALUE_NUMBER_INT, JsonToken.VALUE_NUMBER_FLOAT -> ScalarNode(parser.numberValue, parser.string, location)
+                JsonToken.VALUE_STRING -> ScalarNode(parser.string, parser.string, location)
                 else -> throw DescriptorException(location, "The value is not supported")
             }
         }

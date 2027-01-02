@@ -274,7 +274,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":["Required QueryValue [campaigns] not specified"]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -300,7 +300,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":["Required QueryValue [series] not specified"]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -330,7 +330,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.contains("""{"errors":["Start instant must be before end instant; check 'from' and 'until'."]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -357,7 +357,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.contains("""{"errors":[{"property":"timeframe","message":"duration should be strictly positive but was PT0S"}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -533,7 +533,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":["Required QueryValue [campaigns] not specified"]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -563,7 +563,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":["Required QueryValue [series] not specified"]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -594,7 +594,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":["Start instant must be before end instant; check 'from' and 'until'."]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -625,7 +625,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"timeframe","message":"duration should be strictly positive but was PT0S"}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -656,7 +656,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"page","message":"must be greater than or equal to 0"}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -687,7 +687,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"size","message":"must be greater than 0"}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -718,7 +718,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"size","message":"must be less than or equal to 10000"}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -748,7 +748,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(response).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.isEqualTo("""{"errors":[{"property":"sort","message":"must match \"(?i)asc|desc\""}]}""")
         }
         confirmVerified(timeSeriesDataQueryService)
@@ -839,7 +839,7 @@ internal class TimeSeriesControllerIntegrationTest {
         coVerifyOnce {
             widgetService.aggregateCampaignResult(
                 tenant = Defaults.TENANT,
-                from = Instant.parse("2022-10-29T00:00:00.00Z"),
+                from = start,
                 until = null,
                 timeOffset = timeOffset,
                 aggregationTimeframe = Duration.ofHours(24)
@@ -887,7 +887,7 @@ internal class TimeSeriesControllerIntegrationTest {
         assertThat(exception).all {
             transform("statusCode") { it.status }.isEqualTo(HttpStatus.BAD_REQUEST)
             transform("body") {
-                it.getBody(String::class.java).get()
+                it.getBody(String::class.java).get().withoutErrorId()
             }.contains("""{"errors":["Start instant must be before end instant; check 'from' and 'until'."]}""")
         }
         coVerifyNever { widgetService.getFactoryStates(Defaults.TENANT) }

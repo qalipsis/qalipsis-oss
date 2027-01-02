@@ -13,6 +13,7 @@ import io.mockk.coEvery
 import io.mockk.impl.annotations.MockK
 import io.mockk.impl.annotations.RelaxedMockK
 import io.mockk.spyk
+import io.opentelemetry.api.OpenTelemetry
 import io.qalipsis.core.head.campaign.CampaignExecutor
 import io.qalipsis.core.head.campaign.CampaignPreparator
 import io.qalipsis.core.head.campaign.scheduler.catadioptre.executeCampaign
@@ -20,6 +21,7 @@ import io.qalipsis.core.head.factory.FactoryService
 import io.qalipsis.core.head.jdbc.repository.CampaignRepository
 import io.qalipsis.core.head.security.TenantProvider
 import io.qalipsis.core.head.security.UserProvider
+import io.qalipsis.core.tracing.TaskTracing
 import io.qalipsis.test.coroutines.TestDispatcherProvider
 import io.qalipsis.test.mockk.WithMockk
 import io.qalipsis.test.mockk.coVerifyNever
@@ -283,7 +285,8 @@ internal class HazelcastCampaignSchedulerImplIntegrationTest {
                 campaignRepository = campaignRepository,
                 factoryService = factoryService,
                 campaignPreparator = campaignPreparator,
-                coroutineScope = coroutineScope
+                coroutineScope = coroutineScope,
+                taskTracing = TaskTracing(OpenTelemetry.noop())
             ),
             recordPrivateCalls = true
         )

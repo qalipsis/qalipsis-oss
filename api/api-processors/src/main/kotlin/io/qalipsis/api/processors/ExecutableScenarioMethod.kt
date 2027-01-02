@@ -36,12 +36,8 @@ data class ExecutableScenarioMethod(
 ) {
     val scenarioClass = this.scenarioMethod.enclosingElement as TypeElement
 
-    val loaderClassName: String = "${scenarioClass.simpleName}\$\$${this.scenarioMethod.simpleName}"
+    val loaderClassName: String =
+        ScenarioMetadata.loaderClassName("${scenarioClass.simpleName}", "${this.scenarioMethod.simpleName}")
 
-    val loaderFullClassName: String = "$LOADER_PREFIX.$loaderClassName"
-
-    private companion object {
-
-        const val LOADER_PREFIX = "io.qalipsis.api.scenariosloader"
-    }
+    val loaderFullClassName: String = "${ScenarioMetadata.LOADER_PACKAGE}.$loaderClassName"
 }

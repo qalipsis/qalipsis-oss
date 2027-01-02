@@ -27,10 +27,10 @@ import io.micronaut.data.annotation.MappedEntity
 import io.micronaut.data.annotation.Version
 import io.micronaut.data.model.naming.NamingStrategies
 import java.time.Instant
-import javax.validation.constraints.Max
-import javax.validation.constraints.NotBlank
-import javax.validation.constraints.Positive
-import javax.validation.constraints.Size
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.Positive
+import jakarta.validation.constraints.Size
 
 /**
  * Details of a campaign.

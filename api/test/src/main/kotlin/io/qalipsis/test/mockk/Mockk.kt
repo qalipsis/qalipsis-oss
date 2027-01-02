@@ -75,11 +75,11 @@ annotation class WithMockk
  */
 class MockkCleanExtension : AfterEachCallback, AfterAllCallback {
 
-    override fun afterEach(context: ExtensionContext?) {
+    override fun afterEach(context: ExtensionContext) {
         clearAllMocks()
     }
 
-    override fun afterAll(context: ExtensionContext?) {
+    override fun afterAll(context: ExtensionContext) {
         unmockkAll()
     }
 }
@@ -91,11 +91,11 @@ class MockkCleanExtension : AfterEachCallback, AfterAllCallback {
  */
 class MockkCleanRecordedCallsExtension : AfterEachCallback, AfterAllCallback {
 
-    override fun afterEach(context: ExtensionContext?) {
+    override fun afterEach(context: ExtensionContext) {
         clearAllMocks(answers = false)
     }
 
-    override fun afterAll(context: ExtensionContext?) {
+    override fun afterAll(context: ExtensionContext) {
         unmockkAll()
     }
 }

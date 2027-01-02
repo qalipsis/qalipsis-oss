@@ -39,7 +39,7 @@ import io.qalipsis.core.configuration.ExecutionEnvironments
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Test
 import java.time.Instant
-import javax.validation.ConstraintViolation
+import jakarta.validation.ConstraintViolation
 
 @MicronautTest(environments = [ExecutionEnvironments.HEAD, ExecutionEnvironments.SINGLE_HEAD], startApplication = false)
 internal class CampaignReportValidationIntegrationTest {
